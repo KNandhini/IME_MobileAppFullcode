@@ -211,7 +211,7 @@ const PaymentHistoryScreen = ({ navigation }) => {
         )}
 
         {/* ── Fundraise Payments Card ── */}
-        {fundraisePayments.length > 0 && (
+        {false && fundraisePayments.length > 0 && (
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <MaterialCommunityIcons name="hand-heart-outline" size={20} color={GOLD} />

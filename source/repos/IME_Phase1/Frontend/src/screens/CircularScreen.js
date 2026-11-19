@@ -51,7 +51,22 @@ const insets = useSafeAreaInsets();
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete', style: 'destructive',
-        onPress: async () => { await circularService.delete(id); loadCirculars(); },
+        onPress: async () => {
+          try {
+            const res = await circularService.delete(id);
+            if (res?.success) {
+              Alert.alert('Deleted', res.message || 'Circular deleted successfully.');
+              loadCirculars();
+            } else {
+              Alert.alert('Error', res?.message || 'Failed to delete circular.');
+            }
+          } catch (error) {
+            Alert.alert(
+              'Error',
+              error?.response?.data?.message || 'Failed to delete circular.'
+            );
+          }
+        },
       },
     ]);
   };

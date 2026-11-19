@@ -250,10 +250,18 @@ const AchievementsScreen = ({ navigation }) => {
           style: 'destructive',
           onPress: async () => {
             try {
-              await achievementService.delete(id);
-              load();
-            } catch {
-              Alert.alert('Error', 'Failed to delete.');
+              const res = await achievementService.delete(id);
+              if (res?.success) {
+                Alert.alert('Deleted', res.message || 'Achievement deleted successfully.');
+                load();
+              } else {
+                Alert.alert('Error', res?.message || 'Failed to delete achievement.');
+              }
+            } catch (error) {
+              Alert.alert(
+                'Error',
+                error?.response?.data?.message || 'Failed to delete achievement.'
+              );
             }
           },
         },

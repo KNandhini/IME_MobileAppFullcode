@@ -59,10 +59,16 @@ const insets = useSafeAreaInsets();
             const res = await activityService.delete(activityId);
             if (res.success) {
               setActivities(p => p.filter(a => a.activityId !== activityId));
+              Alert.alert('Deleted', res.message || 'Activity deleted successfully.');
             } else {
               Alert.alert('Error', getSafeErrorMessage(res));
             }
-          } catch { Alert.alert('Error', 'Failed to delete activity.'); }
+          } catch (error) {
+            Alert.alert(
+              'Error',
+              error?.response?.data?.message || 'Failed to delete activity.'
+            );
+          }
         },
       },
     ]);
