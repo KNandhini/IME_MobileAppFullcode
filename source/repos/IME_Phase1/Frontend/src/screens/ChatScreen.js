@@ -1,3 +1,5 @@
+import ChatAvatar, { getChatPhotoUri } from '../components/ChatAvatar';
+import { memberService } from '../services/memberService';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -16,8 +18,23 @@ const ChatScreen = ({ navigation, route }) => {
     otherMemberName,
     otherMemberEmail,
     otherMemberId,
+    otherMemberPhotoPath,
   } = route.params || {};
   const { user } = useAuth();
+  const [memberPhoto, setMemberPhoto] = useState(null);
+  const photoUri = (memberPhoto?.id === otherMemberId && memberPhoto?.uri) ||
+    getChatPhotoUri({ profilePhotoPath: otherMemberPhotoPath });
+
+  useEffect(() => {
+    if (!otherMemberId) return;
+    let cancelled = false;
+    memberService.getMemberPhotosByIds([otherMemberId]).then(result => {
+      if (cancelled || !result.success) return;
+      const photo = result.data?.find(item => String(item.memberId) === String(otherMemberId));
+      setMemberPhoto({ id: otherMemberId, uri: getChatPhotoUri(photo) });
+    });
+    return () => { cancelled = true; };
+  }, [otherMemberId]);
 
   // ✅ Hooks must be called INSIDE the component body, never at module top-level.
   const insets = useSafeAreaInsets();
@@ -194,11 +211,12 @@ const ChatScreen = ({ navigation, route }) => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Text style={styles.backIcon}>←</Text>
         </TouchableOpacity>
-        <View style={styles.headerAvatar}>
-          <Text style={styles.headerAvatarLetter}>
-            {(otherMemberName || 'M').charAt(0).toUpperCase()}
-          </Text>
-        </View>
+        <ChatAvatar
+          uri={photoUri}
+          name={otherMemberName}
+          style={styles.headerAvatar}
+          initialStyle={styles.headerAvatarLetter}
+        />
         <View style={styles.headerInfo}>
           <Text style={styles.headerName}>{otherMemberName || 'Chat'}</Text>
         </View>
