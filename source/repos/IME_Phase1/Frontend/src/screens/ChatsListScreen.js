@@ -1,3 +1,4 @@
+import ChatAvatar, { getChatPhotoUri } from '../components/ChatAvatar';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
@@ -16,6 +17,8 @@ const AVATAR_COLORS = [
   '#E67E22', '#2980B9', '#C0392B', '#16A085',
 ];
 
+const getMemberId = item => item.memberId ?? item.MemberId ?? item.id ?? item.Id ?? null;
+
 const formatTime = (dateStr) => {
   if (!dateStr) return '';
   const d    = new Date(dateStr + (dateStr.endsWith('Z') ? '' : 'Z'));
@@ -31,6 +34,7 @@ const formatTime = (dateStr) => {
 const ChatsListScreen = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const [conversations, setConversations] = useState([]);
+  const [photosById, setPhotosById] = useState({});
   const [loading,       setLoading]       = useState(true);
   const [refreshing,    setRefreshing]    = useState(false);
 
@@ -43,6 +47,32 @@ const ChatsListScreen = ({ navigation }) => {
   useFocusEffect(useCallback(() => {
     loadConversations(false);
   }, []));
+
+  useEffect(() => {
+    const ids = [...new Set([
+      ...conversations.map(item => item.otherMemberId),
+      ...members.map(getMemberId),
+    ].filter(Boolean).map(String))];
+    let cancelled = false;
+
+    async function loadPhotos() {
+      const batchSize = 25;
+      for (let offset = 0; offset < ids.length && !cancelled; offset += batchSize) {
+        const batch = ids.slice(offset, offset + batchSize);
+        const result = await memberService.getMemberPhotosByIds(batch);
+        if (cancelled || !result.success) return;
+
+        const photos = Object.fromEntries(batch.map(id => [id, null]));
+        for (const photo of result.data ?? []) {
+          photos[photo.memberId] = getChatPhotoUri(photo);
+        }
+        setPhotosById(previous => ({ ...previous, ...photos }));
+      }
+    }
+
+    loadPhotos();
+    return () => { cancelled = true; };
+  }, [conversations, members]);
 
   const loadConversations = async (isRefresh = false) => {
     try {
@@ -138,12 +168,12 @@ const ChatsListScreen = ({ navigation }) => {
       otherMemberName:  member.name,
       otherMemberEmail: member.email,
       otherMemberId:    memberId,
+      otherMemberPhotoPath: member.profilePhotoPath,
     });
   };
 
   const renderItem = ({ item, index }) => {
     const color   = AVATAR_COLORS[index % AVATAR_COLORS.length];
-    const initial = (item.otherMemberName || 'M').charAt(0).toUpperCase();
     const time    = formatTime(item.lastMessageDate);
     const preview = item.lastMessage
       ? item.lastMessage.length > 45
@@ -153,9 +183,12 @@ const ChatsListScreen = ({ navigation }) => {
 
     return (
       <TouchableOpacity style={styles.row} onPress={() => openChat(item)} activeOpacity={0.75}>
-        <View style={[styles.avatar, { backgroundColor: color }]}>
-          <Text style={styles.avatarLetter}>{initial}</Text>
-        </View>
+        <ChatAvatar
+          uri={photosById[item.otherMemberId]}
+          name={item.otherMemberName}
+          style={[styles.avatar, { backgroundColor: color }]}
+          initialStyle={styles.avatarLetter}
+        />
         <View style={styles.info}>
           <View style={styles.topRow}>
             <Text style={styles.name} numberOfLines={1}>{item.otherMemberName}</Text>
@@ -165,12 +198,6 @@ const ChatsListScreen = ({ navigation }) => {
         </View>
       </TouchableOpacity>
     );
-  };
-
-  // Some APIs return the id under different keys (id / memberId / userId / Id).
-  // This checks the common variants so otherMemberId is never silently undefined.
-  const getMemberId = (item) => {
-    return item.id ?? item.memberId ?? item.userId ?? item.Id ?? null;
   };
 
   // Some APIs return the display name under different keys (name / memberName / fullName),
@@ -190,7 +217,6 @@ const ChatsListScreen = ({ navigation }) => {
   const renderMemberItem = ({ item, index }) => {
     const color       = AVATAR_COLORS[index % AVATAR_COLORS.length];
     const displayName = getMemberDisplayName(item);
-    const initial     = displayName.charAt(0).toUpperCase();
 
     return (
       <TouchableOpacity
@@ -198,9 +224,12 @@ const ChatsListScreen = ({ navigation }) => {
         onPress={() => startChatWithMember({ ...item, name: displayName })}
         activeOpacity={0.75}
       >
-        <View style={[styles.memberAvatar, { backgroundColor: color }]}>
-          <Text style={styles.memberAvatarLetter}>{initial}</Text>
-        </View>
+        <ChatAvatar
+          uri={photosById[getMemberId(item)] || getChatPhotoUri(item)}
+          name={displayName}
+          style={[styles.memberAvatar, { backgroundColor: color }]}
+          initialStyle={styles.memberAvatarLetter}
+        />
         <View style={{ flex: 1 }}>
           <Text style={styles.memberName} numberOfLines={1}>{displayName}</Text>
           {!!item.email && (
