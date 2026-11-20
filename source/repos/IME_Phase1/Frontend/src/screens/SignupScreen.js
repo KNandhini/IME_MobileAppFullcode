@@ -14,6 +14,7 @@ import { AddAdminScreenStyles as styles } from './screenStyles';
 import { getSafeErrorMessage } from '../utils/errorHandler';
 import { COLORS } from './theme'; // ← adjust this path to wherever COLORS actually lives
 import DOBField from '../components/DOBField';
+import * as FileSystem from 'expo-file-system/legacy';
 
 // Local color constants — same design system as AdminSignupScreen.
 const NAVY = COLORS.primary;
@@ -434,77 +435,108 @@ const SignupScreen = ({ navigation, route }) => {
     return !!res.data?.data?.exists;
   };
 
+  console.log('FILESYSTEM UPLOAD FUNCTION STARTED');
+  console.log('FileSystem uploadAsync:', typeof FileSystem.uploadAsync);
+  console.log('FileSystem upload type:', FileSystem.FileSystemUploadType?.MULTIPART);
+
   const uploadProfilePhotoForMember = async (memberId, photoUri) => {
+    console.log('SIGNUP PHOTO UPLOAD FUNCTION CALLED');
     try {
-      const fd = new FormData();
-      fd.append('file', { uri: photoUri, name: 'profile_photo.jpg', type: 'image/jpeg' });
-      fd.append('memberId', memberId.toString());
-      const baseUrl = api.defaults.baseURL;
-      const response = await fetch(`${baseUrl}/File/upload-profile-photo`, { method: 'POST', body: fd });
-      const json = await response.json();
-      if (!response.ok || !json.success) {
-        console.warn('Profile photo upload rejected:', response.status, json.message);
-        return response.status < 500 && json.message
-          ? json.message
-          : 'The profile photo could not be uploaded. You can update it later from your profile.';
+      const uploadUrl =
+        `${api.defaults.baseURL}/File/upload-profile-photo`;
+
+      console.log('UPLOAD URL:', uploadUrl);
+      console.log('UPLOAD MEMBER ID:', memberId);
+
+      const result = await FileSystem.uploadAsync(
+        uploadUrl,
+        photoUri,
+        {
+          httpMethod: 'POST',
+          uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+          fieldName: 'File',
+          mimeType: profilePhoto?.mimeType || 'image/jpeg',
+          parameters: {
+            MemberId: String(memberId),
+          },
+        }
+      );
+
+      console.log('UPLOAD STATUS:', result.status);
+      console.log('UPLOAD RESPONSE:', result.body);
+
+      const json = JSON.parse(result.body);
+
+      if (result.status !== 200 || !json.success) {
+        return json.message || 'Profile photo upload failed.';
       }
+
       return null;
-    } catch (e) {
-      console.warn('Profile photo upload failed:', e);
-      return 'The profile photo could not be uploaded. You can update it later from your profile.';
-    }
+    
+      } catch (error) {
+  console.log('PHOTO ERROR NAME:', error?.name);
+  console.log('PHOTO ERROR MESSAGE:', error?.message);
+  console.log('PHOTO ERROR STACK:', error?.stack);
+
+  return `Profile photo upload failed: ${error?.message}`;
+}
+    
   };
+
 
   // "Pay Later" is the only path that creates the account here — the person
   // gets an active-but-unpaid account with a grace period, same as before.
- const registerAndGoToLogin = async (payload) => {
-  setLoading(true);
-  try {
-    const response = await api.post('/Auth/signup', payload);
-    const res = response.data;
+  const registerAndGoToLogin = async (payload) => {
+    setLoading(true);
+    try {
+      const response = await api.post('/Auth/signup', payload);
+      console.log('FULL API RESPONSE:', JSON.stringify(response));
+      const res = response.data;
+      console.log('SIGNUP RESPONSE:', JSON.stringify(res));
+      console.log('SELECTED PHOTO:', profilePhoto);
+      console.log('MEMBER ID:', res?.data?.memberId);
+      if (res.success) {
+        const photoUploadError = profilePhoto?.uri
+          ? await uploadProfilePhotoForMember(res.data.memberId, profilePhoto.uri)
+          : null;
+        const paymentParams = {
+          userId: res.data.userId,
+          memberId: res.data.memberId,
+          membershipCategory: membershipCategory,
+          memberName: formData.fullName,
+          memberEmail: formData.email,
+          memberPassword: formData.password,
+          profilePhotoUri: profilePhoto?.uri ?? null,
+        };
+        await AsyncStorage.setItem('paymentGrace', JSON.stringify({
+          pending: true,
+          registeredAt: Date.now(),
+          memberId: res.data.memberId,
+          paymentParams,
+        }));
 
-    if (res.success) {
-      const photoUploadError = profilePhoto?.uri
-        ? await uploadProfilePhotoForMember(res.data.memberId, profilePhoto.uri)
-        : null;
-      const paymentParams = {
-        userId: res.data.userId,
-        memberId: res.data.memberId,
-        membershipCategory: membershipCategory,
-        memberName: formData.fullName,
-        memberEmail: formData.email,
-        memberPassword: formData.password,
-        profilePhotoUri: profilePhoto?.uri ?? null,
-      };
-      await AsyncStorage.setItem('paymentGrace', JSON.stringify({
-        pending: true,
-        registeredAt: Date.now(),
-        memberId: res.data.memberId,
-        paymentParams,
-      }));
 
-     
-  // User already chose "Pay Later" on the previous screen — don't ask
-  // Pay Now / Pay Later again. Just confirm success and send them to Login.
-  Alert.alert(
-    'Registration Successful! 🎉',
-    `Your account is active for 3 days. Please login and complete your payment before it expires.${photoUploadError ? `\n\n${photoUploadError}` : ''}`,
-    [
-      {
-        text: 'Login',
-        onPress: () => navigation.navigate('Login'),
-      },
-    ],
-  );
-} else {
-  Alert.alert('Registration Failed', getSafeErrorMessage(res));
-}
-  } catch (e) {
-    Alert.alert('Error', getSafeErrorMessage(e));
-  } finally {
-    setLoading(false);
-  }
-};
+        // User already chose "Pay Later" on the previous screen — don't ask
+        // Pay Now / Pay Later again. Just confirm success and send them to Login.
+        Alert.alert(
+          'Registration Successful! 🎉',
+          `Your account is active for 3 days. Please login and complete your payment before it expires.${photoUploadError ? `\n\n${photoUploadError}` : ''}`,
+          [
+            {
+              text: 'Login',
+              onPress: () => navigation.navigate('Login'),
+            },
+          ],
+        );
+      } else {
+        Alert.alert('Registration Failed', getSafeErrorMessage(res));
+      }
+    } catch (e) {
+      Alert.alert('Error', getSafeErrorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSignup = async () => {
     if (!validate()) return;

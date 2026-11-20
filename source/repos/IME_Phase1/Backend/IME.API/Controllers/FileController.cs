@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using IME.Core.DTOs;
 using IME.Infrastructure.Services;
 using IME.Infrastructure.Data;
-
+using IME.API.Requests;
 namespace IME.API.Controllers;
 
 [ApiController]
@@ -194,10 +194,13 @@ public class FileController : ControllerBase
 
     [HttpPost("upload-profile-photo")]
     [AllowAnonymous]
+    [Consumes("multipart/form-data")]
     public async Task<ActionResult<ApiResponse<FileUploadResponseDTO>>> UploadProfilePhoto(
-        [FromForm] IFormFile file,
-        [FromForm] int memberId)
+     [FromForm] ProfilePhotoUploadRequest request)
     {
+        var file = request.File;
+        var memberId = request.MemberId;
+
         try
         {
             if (file == null || file.Length == 0)

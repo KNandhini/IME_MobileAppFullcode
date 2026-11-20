@@ -22,12 +22,9 @@ export const memberService = {
 
   updateProfile: async (memberId, profileData) => {
     try {
-      debugger;
       const response = await api.put(`/member/profile/${memberId}`, profileData);
       return response.data;
     } catch (error) {
-      debugger;
-      console.error('Update profile error:', error);
       return toSafeServiceError(error, { source: 'memberService' });
     }
   },

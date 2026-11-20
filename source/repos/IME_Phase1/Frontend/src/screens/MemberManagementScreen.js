@@ -1,10 +1,9 @@
 import { COLORS } from './theme';
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { View, FlatList, RefreshControl, Alert, Image, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '../components/IMEText';
-import { Card, IconButton, Searchbar, Chip, FAB } from 'react-native-paper';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Card, Searchbar, Chip, FAB } from 'react-native-paper';
 import { memberService } from '../services/memberService';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { MemberManagementScreenStyles as styles } from './screenStyles';
@@ -34,88 +33,58 @@ const MemberManagementScreen = ({ navigation }) => {
   // ── photoMap: memberId → data-URI (same pattern as AchievementsScreen) ──────
   const [photoMap, setPhotoMap] = useState({});
 
-  useFocusEffect(
-    useCallback(() => {
-      loadMembers();
-    }, [navigation])
-  );
+  const loadVersion = useRef(0);
 
-  const loadMembers = async () => {
+  const loadMembers = useCallback(async () => {
+    const version = ++loadVersion.current;
     setLoading(true);
+    const pageSize = 100;
+    const memberList = new Map();
     try {
-      // Step 1: Get userData from AsyncStorage
-      const userDataStr = await AsyncStorage.getItem('userData');
-      if (!userDataStr) {
-        Alert.alert('Error', 'User session not found. Please login again.');
-        return;
-      }
-      // Step 2: Parse and extract memberId
-      const userData = JSON.parse(userDataStr);
-      const memberId = userData?.memberId ?? userData?.MemberId;
-      if (!memberId) {
-        Alert.alert('Error', 'Member information not found. Please login again.');
-        return;
-      }
-
-      // Step 3: Call profile API to get clubId
-      const profileResponse = await memberService.getProfile(memberId);
-      if (!profileResponse.success) {
-        Alert.alert('Error', getSafeErrorMessage(profileResponse));
-        return;
-      }
-      const clubId = profileResponse.data?.clubId ?? profileResponse.data?.ClubId;
-      if (!clubId) {
-        Alert.alert('Error', 'Club not assigned to this member.');
-        return;
-      }
-
-      // Step 4: Load members by clubId
-      const response = await memberService.getMembersByClub(clubId);
-      if (response.success) {
-        const memberList = response.data ?? [];
-        // ── Step 5: Fetch photos via /api/Member/photos-by-ids ──────────────────
-        const map = {};
-        try {
-          const memberIds = [
-            ...new Set(
-              memberList
-                .map(a => a.memberId ?? a.MemberId)
-                .filter(Boolean)
-            )
-          ];
-          if (memberIds.length === 0) return;
-          if (memberIds) {
-            const photosResponse = await memberService.getMemberPhotosByIds(memberIds);
-            if (photosResponse.success && Array.isArray(photosResponse.data)) {
-              photosResponse.data.forEach((p) => {
-                const id = p.memberId ?? p.MemberId;
-                const uri = p.profilePhotoBase64
-                  ? blobToDataUri(p.profilePhotoBase64)
-                  : p.profilePhotoPath
-                    ? p.profilePhotoPath
-                    : null;
-                if (id && uri) map[id] = uri;
-              });
-            }
-          }
-        } catch (photoErr) {
-          console.warn('[MemberManagementScreen] Failed to load photos:', photoErr?.message);
+      for (let page = 1; ; page += 1) {
+        const response = await memberService.getAllMembers(page, pageSize);
+        if (version !== loadVersion.current) return;
+        if (!response.success) {
+          Alert.alert('Error', getSafeErrorMessage(response));
+          return;
         }
-
-        setPhotoMap(map);
-        setMembers(memberList);
-      } else {
-        Alert.alert('Error', getSafeErrorMessage(response));
+        const rows = response.data ?? [];
+        rows.forEach(member => memberList.set(member.memberId, member));
+        if (rows.length < pageSize) break;
       }
+      setMembers([...memberList.values()]);
+      setPhotoMap({});
     } catch (error) {
-      Alert.alert('Error', getSafeErrorMessage(error));
+      if (version === loadVersion.current) Alert.alert('Error', getSafeErrorMessage(error));
+      return;
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (version === loadVersion.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  };
 
-  // ── effective status ─────────────────────────────────────────────
+    // Load photos after showing the list and keep each response small.
+    const ids = [...memberList.keys()];
+    const batchSize = 25;
+    for (let offset = 0; offset < ids.length && version === loadVersion.current; offset += batchSize) {
+      const response = await memberService.getMemberPhotosByIds(ids.slice(offset, offset + batchSize));
+      if (version !== loadVersion.current) return;
+      if (!response.success) continue;
+      const photos = {};
+      for (const photo of response.data ?? []) {
+        const uri = blobToDataUri(photo.profilePhotoBase64) || photo.profilePhotoPath;
+        if (uri) photos[photo.memberId] = uri;
+      }
+      setPhotoMap(previous => ({ ...previous, ...photos }));
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    loadMembers();
+    return () => { loadVersion.current += 1; };
+  }, [loadMembers]));
+
   const getEffectiveStatus = (member) => {
     if (member.membershipStatus === 'Active') return 'Active';
     if (member.membershipStatus === 'Pending') {
@@ -141,7 +110,7 @@ const MemberManagementScreen = ({ navigation }) => {
     }
 
     if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
+      const query = searchQuery.trim().toLowerCase();
       filtered = filtered.filter(
         (m) =>
           m.fullName?.toLowerCase().includes(query) ||
@@ -288,9 +257,6 @@ const MemberManagementScreen = ({ navigation }) => {
             </View>
           </View>
 
-          {item.designationName && (
-            <Text style={styles.designation}>{item.designationName}</Text>
-          )}
         </Card.Content>
       </Card>
     );

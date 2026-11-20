@@ -1,492 +1,383 @@
-import GradientHeader from '../components/GradientHeader';
-import { COLORS } from './theme';
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Image, Platform, StyleSheet, KeyboardAvoidingView } from 'react-native';
-import { AppText as Text, AppTextInput as TextInput } from '../components/IMEText';
-import { Card } from 'react-native-paper';
+﻿import React, { useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StatusBar, TouchableOpacity, View } from 'react-native';
+import { Menu, TextInput } from 'react-native-paper';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
+import GradientHeader from '../components/GradientHeader';
+import { AppText as Text } from '../components/IMEText';
+import { clubService } from '../services/clubService';
 import { memberService } from '../services/memberService';
 import { BASE_URL } from '../utils/api';
-import { MemberEditScreenStyles as styles } from './screenStyles';
 import { getSafeErrorMessage } from '../utils/errorHandler';
+import { ProfileEditScreenStyles as styles, InputTheme as inputTheme } from './screenStyles';
+import { COLORS } from './theme';
 
-const GENDERS = ['Male', 'Female', 'Other'];
+const GENDERS = ['Male', 'Female', 'Transgender', 'Other'];
+const OCCUPATIONS = ['Employed', 'Self Employed', 'Unemployed'];
+const toOptions = values => values.map(value => ({ id: value, label: value }));
+const sameId = (left, right) => String(left) === String(right);
 
-// ── same helper used in AchievementsScreen ────────────────────────────────────
-const blobToDataUri = (blob) => {
-  if (!blob) return null;
-  if (typeof blob === 'string' && blob.startsWith('data:')) return blob;
-  return `data:image/jpeg;base64,${blob}`;
-};
-
-// ── Safe date-of-birth formatter ───────────────────────────────────────────
-// Guards against `new Date(x).toLocaleDateString()` throwing a RangeError
-// on Hermes/Android when `x` is missing or not a parseable date, which was
-// crashing the whole screen (showing as a blank blue page — the root
-// container's background color with nothing rendered on top of it).
-const formatDob = (dob) => {
-  if (!dob) return '—';
-  const d = new Date(dob);
-  if (isNaN(d.getTime())) return '—';
-  try {
-    return d.toLocaleDateString('en-IN');
-  } catch {
-    return '—';
+async function getClubOptions(stateId) {
+  const options = [];
+  const pageSize = 200;
+  for (let page = 1; ; page += 1) {
+    const res = await clubService.getAll(page, pageSize, '', true);
+    if (!res.success) return res;
+    options.push(...res.data.filter(club => sameId(club.stateId, stateId)));
+    if (res.data.length < pageSize) return { success: true, data: options };
   }
-};
-
-// ── Field wrapper — matches Activity Form ─────────────────────────────────
-function Field({ label, required, children, error, hint }) {
-  return (
-    <View style={styles.field.wrapper}>
-      <View style={styles.field.labelRow}>
-        <Text style={styles.field.label}>
-          {label}{required && <Text style={styles.field.req}> *</Text>}
-        </Text>
-      </View>
-      {children}
-      {!!hint && !error && <Text style={styles.field.hint}>{hint}</Text>}
-      {!!error && <Text style={styles.field.error}>{error}</Text>}
-    </View>
-  );
 }
-
-// ── Styled TextInput — matches Activity Form, supports disabled ───────────
-function StyledInput({ hasError, multiline, disabled, style, ...props }) {
-  const [focused, setFocused] = useState(false);
-  return (
-    <TextInput
-      style={[
-        styles.styledInput.base,
-        multiline && styles.styledInput.multiline,
-        focused && !disabled && styles.styledInput.focused,
-        hasError && styles.styledInput.errored,
-        disabled && styles.styledInput.disabled,
-        style,
-      ]}
-      placeholderTextColor="#CBD5E1"
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      multiline={multiline}
-      textAlignVertical={multiline ? 'top' : 'center'}
-      editable={!disabled}
-      {...props}
-    />
-  );
-}
-
-// ── Local photo-picker styles — dashed-border row with a circular icon,
-// matching the design used in AddAdminScreen. Defined locally here (rather
-// than relying on MemberEditScreenStyles) so this doesn't depend on
-// screenStyles.js already having these keys defined. ──
-const photoPicker = StyleSheet.create({
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.dark,
-    marginBottom: 8,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: '#C7D2FE',
-    backgroundColor: '#EEF2FF',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 24,
-  },
-  preview: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    marginRight: 12,
-  },
-  placeholder: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#DCE3FE',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  placeholderIcon: {
-    fontSize: 20,
-  },
-  textWrap: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.dark,
-  },
-  hint: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  removeBtn: {
-    alignSelf: 'flex-start',
-    marginTop: 8,
-  },
-  removeText: {
-    color: '#D32F2F',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-});
 
 const MemberEditScreen = ({ route, navigation }) => {
- const { member } = route.params;
-const memberId = member.memberId || member.MemberId;
-  const [loading,  setLoading]  = useState(true);
-  const [saving,   setSaving]   = useState(false);
-  const [errors,   setErrors]   = useState({});
-  //const [member,   setMember]   = useState(null);
-  const [newPhoto, setNewPhoto] = useState(null); // { uri, fileName, mimeType }
-  const [genderOpen, setGenderOpen] = useState(false);
+  const { member } = route.params;
+  const memberId = member.memberId ?? member.MemberId;
+  const [form, setForm] = useState(() => ({
+    fullName: member.fullName ?? '',
+    email: member.email ?? '',
+    contactNumber: member.contactNumber ?? '',
+    address: member.address ?? '',
+    gender: member.gender ?? '',
+    dateOfBirth: member.dateOfBirth?.slice(0, 10) ?? '',
+    age: member.age == null ? '' : String(member.age),
+    country: member.countryId == null ? null : { id: member.countryId, label: member.countryName },
+    state: member.stateId == null ? null : { id: member.stateId, label: member.stateName },
+    club: member.clubId == null ? null : { id: member.clubId, label: member.clubName },
+    occupation: member.occupation ?? '',
+    occupationDetails: member.occupationDetails ?? '',
+    qualification: member.qualification ?? '',
+  }));
+  const [errors, setErrors] = useState({});
+  const [picker, setPicker] = useState(null);
+  const [menu, setMenu] = useState(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const pickerRequest = useRef(0);
+  const [newPhoto, setNewPhoto] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const saveInProgress = useRef(false);
 
-  // resolved photo URI (blob-based, same as AchievementsScreen)
-  const [resolvedPhotoUri, setResolvedPhotoUri] = useState(null);
+  const showsOccupationDetails = form.occupation === 'Employed' ||
+    form.occupation === 'Self Employed' || !!form.occupationDetails;
+  const showsQualification = !!form.occupation || !!form.qualification;
 
-  const [form, setForm] = useState({
-    fullName:      '',
-    contactNumber: '',
-    gender:        '',
-    age:           '',
-    address:       '',
-    place:         '',
-    designationId: 1,
-  });
+  const selectedPhoto = member.profilePhoto ?? member.ProfilePhoto ?? member.photo ?? member.Photo;
+  const photoPath = member.profilePhotoPath;
+  const existingPhoto = selectedPhoto
+    ? (selectedPhoto.startsWith('data:') ? selectedPhoto : 'data:image/jpeg;base64,' + selectedPhoto)
+    : photoPath && (/^https?:/i.test(photoPath) ? photoPath : BASE_URL + '/' + photoPath.replace(/^\/+/, ''));
+  const photoUri = newPhoto?.uri || existingPhoto;
 
-  // ── Load member profile ───────────────────────────────────
-  useEffect(() => {
-    setForm({
-        fullName: member.fullName || '',
-        contactNumber: member.contactNumber || '',
-        gender: member.gender || '',
-        age: member.age != null ? String(member.age) : '',
-        address: member.address || '',
-        place: member.place || '',
-        designationId: member.designationId ?? 1,
-    });
-
-    const blob =
-        member.profilePhoto ??
-        member.ProfilePhoto ??
-        member.photo ??
-        member.Photo;
-
-    if (blob) {
-        setResolvedPhotoUri(blobToDataUri(blob));
-    } else if (member.profilePhotoPath) {
-        setResolvedPhotoUri(
-            member.profilePhotoPath.startsWith('http')
-                ? member.profilePhotoPath
-                : `${BASE_URL}/${member.profilePhotoPath}`
-        );
-    }
-
-    setLoading(false);
-}, []);
-
-  // ── Pick new photo ────────────────────────────────────────
-  const handlePickPhoto = useCallback(async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Allow access to photo library to change profile photo.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
-    if (!result.canceled && result.assets?.length > 0) {
-      const asset = result.assets[0];
-      setNewPhoto({
-        uri:      asset.uri,
-        fileName: asset.fileName || `photo_${Date.now()}.jpg`,
-        mimeType: asset.mimeType || 'image/jpeg',
-      });
-    }
-  }, []);
-
-  // ── Upload photo to server ────────────────────────────────
-  const uploadPhoto = async () => {
-    const token = await AsyncStorage.getItem('authToken');
-    const formData = new FormData();
-    formData.append('file', {
-      uri:  newPhoto.uri,
-      name: newPhoto.fileName,
-      type: newPhoto.mimeType,
-    });
-    formData.append('memberId', String(memberId));
-
-    const res = await fetch(`${BASE_URL}/api/file/upload-profile-photo`, {
-      method: 'POST',
-      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: formData,
-    });
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`Photo upload failed: ${text}`);
-    }
-    return res.json();
+  const update = (key, value) => {
+    setForm(previous => ({ ...previous, [key]: value }));
+    setErrors(previous => ({ ...previous, [key]: undefined }));
   };
 
-  // ── Save ─────────────────────────────────────────────────
-  const handleSave = async () => {
-    const e = {};
-    if (!form.fullName.trim()) {
-      e.fullName = 'Full name is required.';
-    }
-    if (form.contactNumber && !/^[0-9]{10}$/.test(form.contactNumber)) {
-      e.contactNumber = 'Contact number must be 10 digits.';
-    }
-    setErrors(e);
-    if (Object.keys(e).length > 0) return;
+  const dismissPicker = () => {
+    pickerRequest.current += 1;
+    setPicker(null);
+  };
 
+  const openLocation = async (key, label, loadOptions) => {
+    const request = ++pickerRequest.current;
+    setPicker({ key, label, loading: true, options: [] });
+    try {
+      const res = await loadOptions();
+      if (request !== pickerRequest.current) return;
+      const options = (res.data ?? []).map(item => ({
+        id: item[key + 'Id'],
+        label: item[key + 'Name'],
+      }));
+      setPicker({
+        key, label, options,
+        error: res.success ? null : getSafeErrorMessage(res),
+      });
+    } catch (error) {
+      if (request === pickerRequest.current) {
+        setPicker({ key, label, options: [], error: getSafeErrorMessage(error) });
+      }
+    }
+  };
+
+  const selectOption = (key, option) => {
+    setMenu(null);
+    if (sameId(form[key]?.id ?? form[key], option.id)) {
+      dismissPicker();
+      return;
+    }
+    setForm(previous => ({
+      ...previous,
+      [key]: ['country', 'state', 'club'].includes(key) ? option : option.id,
+      ...(key === 'country' && { state: null, club: null }),
+      ...(key === 'state' && { club: null }),
+      ...(key === 'occupation' && option.id === 'Unemployed' && { occupationDetails: '' }),
+    }));
+    setErrors(previous => ({ ...previous, [key]: undefined }));
+    dismissPicker();
+  };
+
+  const pickPhoto = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow access to the photo library to change the profile photo.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+    if (result.canceled) return;
+    const photo = result.assets[0];
+    if (photo.mimeType && !['image/jpeg', 'image/png'].includes(photo.mimeType)) {
+      Alert.alert('Unsupported format', 'Please select a JPG or PNG image.');
+      return;
+    }
+    if (photo.fileSize && photo.fileSize > 2 * 1024 * 1024) {
+      Alert.alert('File too large', 'Please select an image up to 2 MB.');
+      return;
+    }
+    setNewPhoto(photo);
+  };
+
+  const handleSave = async () => {
+    if (saveInProgress.current) return;
+    const nextErrors = {};
+    const email = form.email.trim();
+    const dob = form.dateOfBirth.trim();
+    const parsedDob = new Date(dob + 'T00:00:00Z');
+    if (!form.fullName.trim()) nextErrors.fullName = 'Full name is required.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = 'Enter a valid email.';
+    if (form.contactNumber && !/^\d{10}$/.test(form.contactNumber)) {
+      nextErrors.contactNumber = 'Contact number must be 10 digits.';
+    }
+    if (dob && (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || !Number.isFinite(parsedDob.getTime()) ||
+      parsedDob.toISOString().slice(0, 10) !== dob || parsedDob > new Date())) {
+      nextErrors.dateOfBirth = 'Enter a valid date as YYYY-MM-DD.';
+    }
+    if (!sameId(form.country?.id, member.countryId ?? undefined) ||
+        !sameId(form.state?.id, member.stateId ?? undefined) ||
+        !sameId(form.club?.id, member.clubId ?? undefined)) {
+      if (!form.country) nextErrors.country = 'Select a country.';
+      if (!form.state) nextErrors.state = 'Select a state.';
+      if (!form.club) nextErrors.club = 'Select a club.';
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+
+    saveInProgress.current = true;
     setSaving(true);
     try {
-      if (newPhoto) {
-        await uploadPhoto();
-      }
+      const profilePhoto = newPhoto && await FileSystem.readAsStringAsync(newPhoto.uri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
 
-      const payload = {
-        fullName:        form.fullName.trim(),
-         email:           member?.email ?? undefined,
-        contactNumber:   form.contactNumber.trim(),
-        gender:          form.gender,
-        age:             form.age ? parseInt(form.age, 10) : 0,
-        address:         form.address.trim(),
-        place:           form.place.trim(),
-        designationId:   form.designationId,
-         dateOfBirth:     member?.dateOfBirth ?? undefined, 
-        profilePhotoPath: member?.profilePhotoPath ?? null,
-      };
+      const res = await memberService.updateProfile(memberId, {
+        fullName: form.fullName.trim(),
+        email,
+        contactNumber: form.contactNumber,
+        address: form.address.trim(),
+        place: member.place,
+        gender: form.gender,
+        dateOfBirth: dob || null,
+        age: form.age === '' ? null : Number(form.age),
+        countryId: form.country?.id ?? null,
+        stateId: form.state?.id ?? null,
+        clubId: form.club ? String(form.club.id) : null,
+        occupation: form.occupation,
+        occupationDetails: form.occupationDetails.trim(),
+        qualification: form.qualification.trim(),
+        ...(profilePhoto && { profilePhoto }),
+      });
 
-      const res = await memberService.updateProfile(memberId, payload);
-      if (res.success) {
-        Alert.alert('Success', 'Member updated successfully.', [
-          { text: 'OK', onPress: () => navigation.goBack() },
-        ]);
-      } else {
-        Alert.alert('Error', getSafeErrorMessage(res));
+      if (!res.success) {
+        Alert.alert('Update failed', getSafeErrorMessage(res));
+        return;
       }
-    } catch (e) {
-      Alert.alert('Error', getSafeErrorMessage(e));
+      Alert.alert('Success', 'Member updated successfully.', [
+        { text: 'OK', onPress: () => navigation.goBack() },
+      ]);
+    } catch (error) {
+      Alert.alert('Update failed', getSafeErrorMessage(error));
     } finally {
+      saveInProgress.current = false;
       setSaving(false);
     }
   };
 
-  // ── Clear – go back without saving ───────────────────────
-  const handleClear = () => navigation.goBack();
 
-  // ── Current photo source ──────────────────────────────────
-  const photoSource = newPhoto
-    ? { uri: newPhoto.uri }
-    : resolvedPhotoUri
-      ? { uri: resolvedPhotoUri }
-      : null;
+  const outlinedInput = (label, props) => (
+    <TextInput label={label} mode="outlined" theme={inputTheme} style={styles.input} {...props} />
+  );
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+  const fieldError = key => !!errors[key] && <Text style={styles.error}>{errors[key]}</Text>;
+
+  const input = (key, label, props = {}) => (
+    <>
+      {outlinedInput(label, {
+        value: form[key],
+        onChangeText: value => update(key, value),
+        editable: !saving,
+        error: !!errors[key],
+        ...props,
+      })}
+      {fieldError(key)}
+    </>
+  );
+
+  const select = (key, label, value, onPress, { disabled = false, icon = 'chevron-down' } = {}) => (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={value ? label + ', ' + value : label}
+      onPress={onPress}
+      disabled={disabled || saving}
+    >
+      <View pointerEvents="none">
+        {outlinedInput(label, {
+          value, disabled, editable: false, error: !!errors[key],
+          right: <TextInput.Icon icon={icon} />,
+        })}
       </View>
-    );
-  }
+    </TouchableOpacity>
+  );
+
+  const dropdown = (key, label, options) => (
+    <>
+      <Menu
+        visible={menu === key}
+        onDismiss={() => setMenu(null)}
+        anchor={select(key, label, form[key], () => setMenu(key))}
+      >
+        {toOptions(options).map(option => (
+          <Menu.Item key={option.id} title={option.label} onPress={() => selectOption(key, option)} />
+        ))}
+      </Menu>
+      {fieldError(key)}
+    </>
+  );
+
+  const locationLabel = option => option?.label || (option ? String(option.id) : '');
+  const today = new Date();
+  const selectedDate = new Date(form.dateOfBirth + 'T00:00:00');
+  const pickerDate = Number.isFinite(selectedDate.getTime()) && selectedDate <= today ? selectedDate : today;
+
+  const changeDateOfBirth = (event, date) => {
+    setShowDatePicker(false);
+    if (event.type !== 'set' || !date) return;
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const day = date.getDate();
+    const dateOfBirth = [year, String(month + 1).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
+    if (dateOfBirth === form.dateOfBirth) return;
+    const birthdayPending = today.getMonth() < month || (today.getMonth() === month && today.getDate() < day);
+    const age = today.getFullYear() - year - Number(birthdayPending);
+    setForm(previous => ({ ...previous, dateOfBirth, age: String(age) }));
+    setErrors(previous => ({ ...previous, dateOfBirth: undefined }));
+  };
 
   return (
-    <View style={styles.root}>
-      {/* ── Top navbar — same as Activity Form ── */}
+    <View style={{ flex: 1, backgroundColor: COLORS.dark }}>
+      <StatusBar backgroundColor={COLORS.headerStart} barStyle="light-content" />
       <GradientHeader style={styles.navbar}>
-        <TouchableOpacity onPress={handleClear} style={styles.navSide} disabled={saving}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.navSide} disabled={saving}>
           <Text style={styles.navCancel}>Cancel</Text>
         </TouchableOpacity>
         <Text style={styles.navTitle}>Edit Member</Text>
         <TouchableOpacity onPress={handleSave} style={styles.navSide} disabled={saving}>
-          {saving
-            ? <ActivityIndicator size="small" color={COLORS.accent} />
-            : <Text style={styles.navSave}>Update</Text>}
+          {saving ? <ActivityIndicator size="small" color={COLORS.accent} /> : <Text style={styles.navSave}>Save</Text>}
         </TouchableOpacity>
       </GradientHeader>
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-      >
-        <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-
-        {/* ── Member Info (read-only, shown as disabled textboxes) ── */}
-        <Card style={styles.card}>
-          <Card.Content>
-            <Text style={styles.sectionTitle}>Member Info</Text>
-
-            <Field label="Email">
-              <StyledInput
-                value={member?.email || ''}
-                editable={false}
-                disabled
-              />
-            </Field>
-
-            <Field label="Date of Birth">
-              <StyledInput
-                value={formatDob(member?.dateOfBirth)}
-                editable={false}
-                disabled
-              />
-            </Field>
-
-            <Field label="Status">
-              <StyledInput
-                value={member?.membershipStatus || '—'}
-                editable={false}
-                disabled
-              />
-            </Field>
-          </Card.Content>
-        </Card>
-
-        {/* ── Personal Details ── */}
-        <Card style={styles.card}>
-          <Card.Content>
-            <Text style={styles.sectionTitle}>Personal Details</Text>
-
-            <Field label="Full Name" required error={errors.fullName}>
-              <StyledInput
-                placeholder="Full name"
-                value={form.fullName}
-                onChangeText={v => {
-                  setForm(p => ({ ...p, fullName: v.replace(/[^A-Za-z\s]/g, '').slice(0, 150) }));
-                  if (errors.fullName) setErrors(p => ({ ...p, fullName: null }));
-                }}
-                hasError={!!errors.fullName}
-                returnKeyType="next"
-              />
-            </Field>
-
-            <Field label="Contact Number" error={errors.contactNumber}>
-              <StyledInput
-                placeholder="10-digit mobile number"
-                value={form.contactNumber}
-                onChangeText={v => {
-                  setForm(p => ({ ...p, contactNumber: v.replace(/[^0-9]/g, '').slice(0, 10) }));
-                  if (errors.contactNumber) setErrors(p => ({ ...p, contactNumber: null }));
-                }}
-                hasError={!!errors.contactNumber}
-                keyboardType="numeric"
-                maxLength={10}
-                returnKeyType="next"
-              />
-            </Field>
-
-            <Field label="Gender">
-              <TouchableOpacity
-                style={[styles.styledInput.base, styles.dropdown]}
-                onPress={() => setGenderOpen(o => !o)}
-                activeOpacity={0.8}
-              >
-                <Text style={form.gender ? styles.dropdownSelected : styles.dropdownPlaceholder}>
-                  {form.gender || 'Select gender'}
-                </Text>
-                <Text style={styles.dropdownArrow}>{genderOpen ? '▲' : '▼'}</Text>
-              </TouchableOpacity>
-              {genderOpen && (
-                <View style={styles.dropdownMenu}>
-                  {GENDERS.map(g => (
-                    <TouchableOpacity
-                      key={g}
-                      style={styles.dropdownItem}
-                      onPress={() => { setForm(p => ({ ...p, gender: g })); setGenderOpen(false); }}
-                    >
-                      <Text style={[styles.dropdownItemText, form.gender === g && styles.dropdownItemActive]}>
-                        {g}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-            </Field>
-
-            <Field label="Age">
-              <StyledInput
-                placeholder="Age"
-                value={form.age}
-                onChangeText={v => setForm(p => ({ ...p, age: v.replace(/[^0-9]/g, '').slice(0, 3) }))}
-                keyboardType="numeric"
-                maxLength={3}
-                returnKeyType="next"
-              />
-            </Field>
-
-            <Field label="Address">
-              <StyledInput
-                placeholder="Address"
-                value={form.address}
-                onChangeText={v => setForm(p => ({ ...p, address: v.slice(0, 250) }))}
-                multiline
-              />
-            </Field>
-
-            <Field label="Place">
-              <StyledInput
-                placeholder="City / Town"
-                value={form.place}
-                onChangeText={v => setForm(p => ({ ...p, place: v.replace(/[^A-Za-z\s]/g, '').slice(0, 50) }))}
-                returnKeyType="done"
-              />
-            </Field>
-          </Card.Content>
-        </Card>
-
-        {/* ── Profile Photo — dashed-border circular picker row, matching AddAdminScreen ── */}
-        <Card style={styles.card}>
-          <Card.Content>
-            <Text style={styles.sectionTitle}>Profile Photo (Optional)</Text>
-
-            <TouchableOpacity style={photoPicker.row} onPress={handlePickPhoto} activeOpacity={0.8}>
-              {photoSource ? (
-                <Image source={photoSource} style={photoPicker.preview} />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView style={styles.scrollContainer} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.profileContainer}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change profile photo" onPress={pickPhoto} disabled={saving}>
+              {photoUri ? (
+                <Image source={{ uri: photoUri }} style={styles.profileImage} />
               ) : (
-                <View style={photoPicker.placeholder}>
-                  <Text style={photoPicker.placeholderIcon}>👤</Text>
+                <View style={styles.profilePlaceholder}>
+                  <Text style={styles.profileInitial}>{form.fullName.trim().charAt(0).toUpperCase() || 'U'}</Text>
                 </View>
               )}
-              <View style={photoPicker.textWrap}>
-                <Text style={photoPicker.title}>
-                  {photoSource ? 'Photo selected' : 'Upload profile photo'}
-                </Text>
-                <Text style={photoPicker.hint}>
-                  {photoSource ? 'Tap to change' : 'Tap to choose from gallery'}
-                </Text>
-              </View>
             </TouchableOpacity>
+          </View>
 
-            {/*{photoSource && (
-              <TouchableOpacity
-                style={photoPicker.removeBtn}
-                onPress={() => { setNewPhoto(null); setResolvedPhotoUri(null); }}
-              >
-                <Text style={photoPicker.removeText}>Remove photo</Text>
-              </TouchableOpacity>
-            )}*/}
-          </Card.Content>
-        </Card>
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Personal Information</Text>
+            {input('fullName', 'Full Name *', { maxLength: 150 })}
+            {input('email', 'Email *', { maxLength: 100, keyboardType: 'email-address', autoCapitalize: 'none' })}
+            {input('contactNumber', 'Contact Number', {
+              keyboardType: 'number-pad', maxLength: 10,
+              onChangeText: value => update('contactNumber', value.replace(/\D/g, '')),
+            })}
+            {input('address', 'Address', { multiline: true, maxLength: 250 })}
+          </View>
 
-        <View style={{ height: 32 }} />
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Location</Text>
+            {select('country', 'Country', locationLabel(form.country),
+              () => openLocation('country', 'Country', () => clubService.getCountries()))}
+            {fieldError('country')}
+            {select('state', 'State', locationLabel(form.state),
+              () => openLocation('state', 'State', () => clubService.getStatesByCountry(form.country.id)),
+              { disabled: !form.country })}
+            {fieldError('state')}
+            {select('club', 'Club', locationLabel(form.club),
+              () => openLocation('club', 'Club', () => getClubOptions(form.state.id)), { disabled: !form.state })}
+            {fieldError('club')}
+          </View>
 
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Other Details</Text>
+            {dropdown('gender', 'Gender', GENDERS)}
+            {select('dateOfBirth', 'Date of Birth', form.dateOfBirth, () => setShowDatePicker(true), { icon: 'calendar' })}
+            {fieldError('dateOfBirth')}
+            {showDatePicker && (
+              <DateTimePicker value={pickerDate} mode="date" maximumDate={today} onChange={changeDateOfBirth} />
+            )}
+            {input('age', 'Age', {
+              keyboardType: 'number-pad', maxLength: 3,
+              onChangeText: value => update('age', value.replace(/\D/g, '')),
+            })}
+            {outlinedInput('Status', { value: member.membershipStatus || '?', editable: false })}
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Occupation & Education</Text>
+            {dropdown('occupation', 'Occupation', OCCUPATIONS)}
+            {showsOccupationDetails && input('occupationDetails', 'Occupation Details')}
+            {showsQualification && input('qualification', 'Educational Qualification')}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Modal visible={!!picker} transparent animationType="slide" onRequestClose={dismissPicker}>
+        <View style={styles.pickerOverlay}>
+          <View style={styles.pickerSheet}>
+            <Text style={styles.pickerTitle}>Select {picker?.label}</Text>
+            {picker?.loading ? <ActivityIndicator color={COLORS.accent} /> : (
+              <FlatList
+                style={{ maxHeight: 320 }}
+                data={picker?.options ?? []}
+                keyExtractor={option => String(option.id)}
+                ListEmptyComponent={<Text style={styles.pickerEmpty}>{picker?.error || 'No options available.'}</Text>}
+                renderItem={({ item }) => {
+                  const key = picker?.key;
+                  const selected = sameId(form[key]?.id, item.id);
+                  return (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      style={[styles.pickerItem, selected && styles.pickerItemActive]}
+                      onPress={() => selectOption(key, item)}
+                    >
+                      <Text style={[styles.pickerItemText, selected && styles.pickerItemTextActive]}>{item.label}</Text>
+                    </TouchableOpacity>
+                  );
+                }}
+              />
+            )}
+            <TouchableOpacity style={styles.pickerCancel} onPress={dismissPicker}>
+              <Text style={styles.pickerCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };

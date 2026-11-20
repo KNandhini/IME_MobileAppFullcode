@@ -194,7 +194,7 @@ const MockupContent = ({ type, accent }) => {
           <View style={{ backgroundColor: WHITE, borderRadius: 10, padding: 10 }}>
             <Text style={{ color: NAVY, fontWeight: '700', fontSize: 11, marginBottom: 8 }}>Enter Your Details</Text>
             <View style={{ height: 24, borderRadius: 6, borderWidth: 2, borderColor: NAVY, backgroundColor: '#F9FAFE', marginBottom: 6, paddingHorizontal: 6, justifyContent: 'center' }}>
-              <Text style={{ color: NAVY, fontSize: 9 }}>member@ime.org</Text>
+              <Text style={{ color: NAVY, fontSize: 9 }}>member@iue.org</Text>
             </View>
             <View style={{ height: 24, borderRadius: 6, borderWidth: 1, borderColor: COLORS.selected, backgroundColor: '#F9FAFE', marginBottom: 12, paddingHorizontal: 6, justifyContent: 'center', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={{ color: NAVY, fontSize: 9 }}>••••••••</Text>
@@ -520,7 +520,7 @@ const DemoScreen = ({ navigation }) => {
         </Animated.View>
 
         {/* ── Bottom strip: description + dots + nav ── */}
-        <Animated.View style={[styles.bottomStrip, { opacity: slideOpacity },{marginBottom:30}]}>
+        <Animated.View style={[styles.bottomStrip, { opacity: slideOpacity }, { marginBottom: 30 }]}>
           {/* Step badge + subtitle */}
           <View style={styles.stepRow}>
             <View style={styles.stepBadge}>

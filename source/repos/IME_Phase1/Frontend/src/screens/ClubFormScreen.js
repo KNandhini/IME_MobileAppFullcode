@@ -124,12 +124,9 @@ export default function ClubFormScreen({ route, navigation }) {
 
       setForm(prev => ({
         ...prev,
-        adminMembers: [
-          {
-            memberId: member.memberId,
-            fullName: member.fullName,
-          },
-        ],
+        adminMembers: prev.adminMembers.some(admin => admin.memberId === member.memberId)
+          ? prev.adminMembers
+          : [...prev.adminMembers, member],
       }));
 
       if (isEditMode) {
@@ -513,7 +510,16 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
 
     if (savedId && form.adminMembers.length > 0) {
       const memberIds = form.adminMembers.map(m => m.memberId).join(',');
-      await clubService.updateClubByMemberId(memberIds, savedId);
+      const assignment = await clubService.updateClubByMemberId(memberIds, savedId);
+      if (!assignment.success) {
+        setSaving(false);
+        Alert.alert(
+          'Club Saved',
+          'The club was saved, but the member records could not be synced. ' + getSafeErrorMessage(assignment),
+          [{ text: 'OK', onPress: () => navigation.goBack() }],
+        );
+        return;
+      }
     }
 
     setSaving(false);
@@ -884,10 +890,6 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
               ]}
               onPress={() => {
                 setAdminMode('new');
-                setForm(prev => ({
-                  ...prev,
-                  adminMembers: [],
-                }));
                 navigation.navigate('AdminSignup', {
                   hideClubSelection: true,
                   presetClub: {

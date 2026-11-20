@@ -10,7 +10,6 @@ import { memberService } from '../services/memberService';
 import api from '../utils/api';
 import { ProfileScreenStyles as styles } from './screenStyles';
 
-
 const NAVY = COLORS.dark;
 const GOLD = COLORS.accent;
 

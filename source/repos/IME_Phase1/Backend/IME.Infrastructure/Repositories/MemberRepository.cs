@@ -147,10 +147,7 @@ public class MemberRepository : IMemberRepository
         photoParam.Value = (object?)member.ProfilePhoto ?? DBNull.Value;
 
         using var reader = await command.ExecuteReaderAsync();
-        if (await reader.ReadAsync())
-            return reader.GetInt32(reader.GetOrdinal("RowsAffected")) > 0;
-
-        return false;
+        return await reader.ReadAsync() && reader.GetInt32(reader.GetOrdinal("RowsAffected")) > 0;
     }
 
     public async Task<List<Member>> GetAllMembersAsync(int pageNumber, int pageSize)
@@ -306,7 +303,6 @@ public class MemberRepository : IMemberRepository
     string newPasswordHash)
     {
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-
         using var command = _dbContext.CreateStoredProcCommand(
             "sp_ChangePassword",
             connection);

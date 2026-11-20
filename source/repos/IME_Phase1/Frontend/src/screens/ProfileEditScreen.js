@@ -13,7 +13,7 @@ import * as ImagePicker from 'expo-image-picker';
 import api from '../utils/api';
 import { ProfileEditScreenStyles as styles, InputTheme as inputTheme } from './screenStyles';
 import { getSafeErrorMessage } from '../utils/errorHandler';
-
+import * as FileSystem from 'expo-file-system/legacy';
 const OCCUPATION_OPTIONS = ['Employed', 'Self Employed', 'Unemployed'];
 
 // ── Shared input theme ──────────────────────────────────────────────────
@@ -149,43 +149,64 @@ const ProfileEditScreen = ({ navigation }) => {
     }
   };
 
-  const uploadProfilePhoto = async (photoUri) => {
-    try {
-      // Skip if still the server-loaded base64 (not a newly picked file)
-      if (photoUri.startsWith('data:')) {
-        console.log('Photo unchanged, skipping upload.');
-        return true;
-      }
-
-      const formData = new FormData();
-      formData.append('file', {
-        uri: photoUri,
-        name: 'profile_photo.jpg',
-        type: 'image/jpeg',
-      });
-      formData.append('memberId', memberId.toString());
-
-      const baseUrl = api.defaults.baseURL;
-      const response = await fetch(`${baseUrl}/File/upload-profile-photo`, {
-        method: 'POST',
-        body: formData,
-      });
-
-      const json = await response.json();
-
-      // ── Show API error message if upload failed ──
-      if (!json.success) {
-        Alert.alert('Photo Upload Failed', getSafeErrorMessage(json));
-        return false;
-      }
-
+ 
+const uploadProfilePhoto = async (photoUri) => {
+  try {
+    if (!photoUri || photoUri.startsWith('data:')) {
       return true;
-    } catch (e) {
-      console.warn('Profile photo upload failed:', e.message);
-      Alert.alert('Upload Error', 'Failed to upload profile photo. Please try again.');
+    }
+
+    if (!memberId) {
+      Alert.alert('Error', 'Member ID is missing.');
       return false;
     }
-  };
+
+    const uploadUrl =
+      `${api.defaults.baseURL}/File/upload-profile-photo`;
+
+    console.log('EDIT PHOTO UPLOAD STARTED');
+    console.log('UPLOAD MEMBER ID:', memberId);
+
+    const result = await FileSystem.uploadAsync(
+      uploadUrl,
+      photoUri,
+      {
+        httpMethod: 'POST',
+        uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+        fieldName: 'File',
+        mimeType: 'image/jpeg',
+        parameters: {
+          MemberId: String(memberId),
+        },
+      }
+    );
+
+    console.log('UPLOAD STATUS:', result.status);
+    console.log('UPLOAD RESPONSE:', result.body);
+
+    const json = JSON.parse(result.body);
+
+    if (result.status !== 200 || !json.success) {
+      Alert.alert(
+        'Photo Upload Failed',
+        json.message || 'Unable to upload photo.'
+      );
+      return false;
+    }
+
+    return true;
+
+  } catch (error) {
+    console.log('EDIT PHOTO UPLOAD ERROR:', error.message);
+
+    Alert.alert(
+      'Upload Error',
+      error.message || 'Failed to upload profile photo.'
+    );
+
+    return false;
+  }
+};
 
   const loadCountries = async () => {
     try {

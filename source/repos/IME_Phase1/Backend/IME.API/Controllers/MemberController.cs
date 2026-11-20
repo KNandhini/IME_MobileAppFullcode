@@ -99,6 +99,19 @@ public class MemberController : ControllerBase
     {
         try
         {
+            if (request.ProfilePhoto != null && !User.IsInRole("Admin"))
+                return Forbid();
+
+            if (request.ProfilePhoto is byte[] photo &&
+                (photo.Length > 2 * 1024 * 1024 || !IsSupportedProfilePhoto(photo)))
+            {
+                return BadRequest(new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "Select a JPG or PNG profile photo up to 2 MB."
+                });
+            }
+
             var member = new Member
             {
                 MemberId = memberId,
@@ -115,6 +128,7 @@ public class MemberController : ControllerBase
                 StateId = request.StateId,
                 ClubId = request.ClubId,
                 ProfilePhotoPath = request.ProfilePhotoPath,
+                ProfilePhoto = request.ProfilePhoto,
 
                 // ── Occupation / Education (NEW) ──
                 Occupation = request.Occupation,
@@ -132,6 +146,12 @@ public class MemberController : ControllerBase
         {
             return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
         }
+    }
+
+    private static bool IsSupportedProfilePhoto(ReadOnlySpan<byte> photo)
+    {
+        return photo.StartsWith(new byte[] { 0xFF, 0xD8, 0xFF }) ||
+            photo.StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
     }
 
     [HttpGet("all")]

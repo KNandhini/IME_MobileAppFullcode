@@ -11,7 +11,7 @@ import { getSafeErrorMessage } from '../utils/errorHandler';
 import { COLORS } from './theme'; // ← adjust this path to wherever COLORS actually lives
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import DOBField from '../components/DOBField';
-
+import * as FileSystem from 'expo-file-system/legacy';
 // Local color constants — GOLD/NAVY are only defined inside the
 // AddAdminScreenStyles closure, so the component needs its own copy.
 const NAVY = COLORS.primary;
@@ -389,31 +389,69 @@ const AdminSignupScreen = ({
       quality: 0.7,
     });
     if (!result.canceled && result.assets?.length > 0) {
-      setProfilePhoto(result.assets[0]);
+      const photo = result.assets[0];
+
+      if (photo.fileSize && photo.fileSize > 2 * 1024 * 1024) {
+        Alert.alert('Invalid Photo', 'Please select an image smaller than 2 MB.');
+        return;
+      }
+
+      if (
+        photo.mimeType &&
+        !['image/jpeg', 'image/png'].includes(photo.mimeType)
+      ) {
+        Alert.alert('Invalid Format', 'Please select a JPG or PNG image.');
+        return;
+      }
+
+      setProfilePhoto(photo);
     }
   };
 
   // Uploads the picked photo for a specific member. Called after signup
   // succeeds and we have a real memberId to attach the photo to.
+
   const uploadProfilePhoto = async (memberId, photoUri) => {
     try {
-      const formData = new FormData();
-      formData.append('file', {
-        uri: photoUri,
-        name: 'profile_photo.jpg',
-        type: 'image/jpeg',
-      });
-      formData.append('memberId', memberId.toString());
+      if (!memberId || !photoUri) {
+        console.log('Missing MemberId or photo URI');
+        return false;
+      }
 
-      const baseUrl = api.defaults.baseURL;
-      const response = await fetch(`${baseUrl}/File/upload-profile-photo`, {
-        method: 'POST',
-        body: formData,
-      });
-      const json = await response.json();
-      return json.success;
-    } catch (e) {
-      console.warn('Profile photo upload failed:', e.message);
+      const uploadUrl =
+        `${api.defaults.baseURL}/File/upload-profile-photo`;
+
+      console.log('ADMIN PHOTO UPLOAD STARTED');
+      console.log('MemberId:', memberId);
+
+      const result = await FileSystem.uploadAsync(
+        uploadUrl,
+        photoUri,
+        {
+          httpMethod: 'POST',
+          uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+          fieldName: 'File',
+          mimeType: profilePhoto?.mimeType || 'image/jpeg',
+          parameters: {
+            MemberId: String(memberId),
+          },
+        }
+      );
+
+      console.log('UPLOAD STATUS:', result.status);
+      console.log('UPLOAD RESPONSE:', result.body);
+
+      const json = JSON.parse(result.body);
+
+      if (result.status !== 200 || !json.success) {
+        console.log('UPLOAD FAILED:', json.message);
+        return false;
+      }
+
+      return true;
+
+    } catch (error) {
+      console.log('ADMIN PHOTO UPLOAD ERROR:', error.message);
       return false;
     }
   };
@@ -422,6 +460,7 @@ const AdminSignupScreen = ({
     if (!validate()) return;
     setLoading(true);
     try {
+      const clubId = selectedClub?.clubId ?? presetClub?.clubId;
       const payload = {
         fullName: formData.fullName,
         email: formData.email,
@@ -434,7 +473,7 @@ const AdminSignupScreen = ({
         designationId: formData.designationId,
         countryId: selectedCountry?.countryId ?? null,
         stateId: selectedState?.stateId ?? null,
-        clubId: selectedClub ? String(selectedClub.clubId) : (presetClub ? String(presetClub.clubId) : null),
+        clubId: clubId == null ? null : String(clubId),
         roleId: 1,
         occupation,
         ...(showOccupationDetails && { occupationDetails }),
@@ -538,324 +577,324 @@ const AdminSignupScreen = ({
           keyboardShouldPersistTaps="handled"
         >
 
-        <View style={styles.card}>
-          <Field label="Full Name" required error={errors.fullName}>
-            <StyledInput
-              value={formData.fullName}
-              onChangeText={(t) => updateField('fullName', t)}
-              hasError={!!errors.fullName}
-              returnKeyType="next"
-            />
-          </Field>
+          <View style={styles.card}>
+            <Field label="Full Name" required error={errors.fullName}>
+              <StyledInput
+                value={formData.fullName}
+                onChangeText={(t) => updateField('fullName', t)}
+                hasError={!!errors.fullName}
+                returnKeyType="next"
+              />
+            </Field>
 
-          <Field label="Email" required error={errors.email}>
-            <StyledInput
-              value={formData.email}
-              onChangeText={(t) => updateField('email', t)}
-              hasError={!!errors.email}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              returnKeyType="next"
-            />
-          </Field>
+            <Field label="Email" required error={errors.email}>
+              <StyledInput
+                value={formData.email}
+                onChangeText={(t) => updateField('email', t)}
+                hasError={!!errors.email}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                returnKeyType="next"
+              />
+            </Field>
 
-          <PasswordField
-            label="Password"
-            required
-            value={formData.password}
-            onChangeText={(t) => updateField('password', t)}
-            error={errors.password}
-            hint="Min 6 chars, include number & special character"
-            visible={showPassword}
-            onToggleVisible={() => setShowPassword(!showPassword)}
-          />
-
-          <PasswordField
-            label="Confirm Password"
-            required
-            value={formData.confirmPassword}
-            onChangeText={(t) => updateField('confirmPassword', t)}
-            error={errors.confirmPassword}
-            visible={showConfirmPassword}
-            onToggleVisible={() => setShowConfirmPassword(!showConfirmPassword)}
-          />
-
-          <Field label="Contact Number" required error={errors.contactNumber}>
-            <StyledInput
-              value={formData.contactNumber}
-              onChangeText={(t) => updateField('contactNumber', t)}
-              hasError={!!errors.contactNumber}
-              keyboardType="numeric"
-              returnKeyType="next"
-            />
-          </Field>
-
-          <Field label="Address" required error={errors.address}>
-            <StyledInput
-              value={formData.address}
-              onChangeText={(t) => updateField('address', t)}
-              hasError={!!errors.address}
-              multiline
-            />
-          </Field>
-
-          {/* ── Country ── */}
-          <SelectField
-            label="Country"
-            required
-            value={selectedCountry?.countryName || ''}
-            placeholder="Select country…"
-            onPress={() => setCountryModal(true)}
-            error={errors.country}
-          />
-
-          {/* ── State ── */}
-          <SelectField
-            label="State"
-            required
-            value={selectedState?.stateName || ''}
-            placeholder="Select state…"
-            onPress={() => setStateModal(true)}
-            error={errors.state}
-            disabled={!selectedCountry}
-            loading={statesLoading}
-          />
-
-          {/* ── Club (SINGLE SELECT — an admin manages one club) ── */}
-          {!hideClubSelection && (
-            <SelectField
-              label="Club"
+            <PasswordField
+              label="Password"
               required
-              value={selectedClub?.clubName || ''}
-              placeholder="Select club…"
-              onPress={() =>
-                selectedState
-                  ? setClubModal(true)
-                  : Alert.alert('Select state first')
-              }
-              error={errors.club}
-              loading={clubsLoading}
+              value={formData.password}
+              onChangeText={(t) => updateField('password', t)}
+              error={errors.password}
+              hint="Min 6 chars, include number & special character"
+              visible={showPassword}
+              onToggleVisible={() => setShowPassword(!showPassword)}
             />
-          )}
 
-          {/* ── Gender ── */}
-          <View style={styles.field.wrapper}>
-            <Text style={styles.field.label}>Gender<Text style={styles.field.req}> *</Text></Text>
-            <View style={{ width: '100%' }} onLayout={(e) => setMenuWidth(e.nativeEvent.layout.width)}>
-              <Menu visible={genderMenuVisible} onDismiss={() => setGenderMenuVisible(false)}
-                contentStyle={{ width: menuWidth }}
-                anchor={
-                  <TouchableOpacity onPress={() => setGenderMenuVisible(true)}>
-                    <View pointerEvents="none">
-                      <StyledInput value={formData.gender} editable={false} hasError={!!errors.gender} />
-                    </View>
-                  </TouchableOpacity>
-                }>
-                <Menu.Item title="Male" onPress={() => { updateField('gender', 'Male'); setGenderMenuVisible(false); }} />
-                <Menu.Item title="Female" onPress={() => { updateField('gender', 'Female'); setGenderMenuVisible(false); }} />
-                <Menu.Item title="Transgender" onPress={() => { updateField('gender', 'Transgender'); setGenderMenuVisible(false); }} />
-              </Menu>
+            <PasswordField
+              label="Confirm Password"
+              required
+              value={formData.confirmPassword}
+              onChangeText={(t) => updateField('confirmPassword', t)}
+              error={errors.confirmPassword}
+              visible={showConfirmPassword}
+              onToggleVisible={() => setShowConfirmPassword(!showConfirmPassword)}
+            />
+
+            <Field label="Contact Number" required error={errors.contactNumber}>
+              <StyledInput
+                value={formData.contactNumber}
+                onChangeText={(t) => updateField('contactNumber', t)}
+                hasError={!!errors.contactNumber}
+                keyboardType="numeric"
+                returnKeyType="next"
+              />
+            </Field>
+
+            <Field label="Address" required error={errors.address}>
+              <StyledInput
+                value={formData.address}
+                onChangeText={(t) => updateField('address', t)}
+                hasError={!!errors.address}
+                multiline
+              />
+            </Field>
+
+            {/* ── Country ── */}
+            <SelectField
+              label="Country"
+              required
+              value={selectedCountry?.countryName || ''}
+              placeholder="Select country…"
+              onPress={() => setCountryModal(true)}
+              error={errors.country}
+            />
+
+            {/* ── State ── */}
+            <SelectField
+              label="State"
+              required
+              value={selectedState?.stateName || ''}
+              placeholder="Select state…"
+              onPress={() => setStateModal(true)}
+              error={errors.state}
+              disabled={!selectedCountry}
+              loading={statesLoading}
+            />
+
+            {/* ── Club (SINGLE SELECT — an admin manages one club) ── */}
+            {!hideClubSelection && (
+              <SelectField
+                label="Club"
+                required
+                value={selectedClub?.clubName || ''}
+                placeholder="Select club…"
+                onPress={() =>
+                  selectedState
+                    ? setClubModal(true)
+                    : Alert.alert('Select state first')
+                }
+                error={errors.club}
+                loading={clubsLoading}
+              />
+            )}
+
+            {/* ── Gender ── */}
+            <View style={styles.field.wrapper}>
+              <Text style={styles.field.label}>Gender<Text style={styles.field.req}> *</Text></Text>
+              <View style={{ width: '100%' }} onLayout={(e) => setMenuWidth(e.nativeEvent.layout.width)}>
+                <Menu visible={genderMenuVisible} onDismiss={() => setGenderMenuVisible(false)}
+                  contentStyle={{ width: menuWidth }}
+                  anchor={
+                    <TouchableOpacity onPress={() => setGenderMenuVisible(true)}>
+                      <View pointerEvents="none">
+                        <StyledInput value={formData.gender} editable={false} hasError={!!errors.gender} />
+                      </View>
+                    </TouchableOpacity>
+                  }>
+                  <Menu.Item title="Male" onPress={() => { updateField('gender', 'Male'); setGenderMenuVisible(false); }} />
+                  <Menu.Item title="Female" onPress={() => { updateField('gender', 'Female'); setGenderMenuVisible(false); }} />
+                  <Menu.Item title="Transgender" onPress={() => { updateField('gender', 'Transgender'); setGenderMenuVisible(false); }} />
+                </Menu>
+              </View>
+              {!!errors.gender && <Text style={styles.field.error}>{errors.gender}</Text>}
             </View>
-            {!!errors.gender && <Text style={styles.field.error}>{errors.gender}</Text>}
-          </View>
 
-          {/* ── Date of Birth ── */}
-          <DOBField
-            label="Date of Birth"
-            required
-            value={selectedDate}
-            minDate={minDate}
-            maxDate={today}
-            error={errors.dateOfBirth}
-            FieldComponent={Field}
-            InputComponent={StyledInput}
-            onChange={(date) => {
-              setSelectedDate(date);
-              setFormData((prev) => ({
-                ...prev,
-                dateOfBirth: formatDate(date),
-                age: calculateAge(date),
-              }));
-              setErrors((prev) => ({ ...prev, dateOfBirth: undefined }));
-            }}
-          />
+            {/* ── Date of Birth ── */}
+            <DOBField
+              label="Date of Birth"
+              required
+              value={selectedDate}
+              minDate={minDate}
+              maxDate={today}
+              error={errors.dateOfBirth}
+              FieldComponent={Field}
+              InputComponent={StyledInput}
+              onChange={(date) => {
+                setSelectedDate(date);
+                setFormData((prev) => ({
+                  ...prev,
+                  dateOfBirth: formatDate(date),
+                  age: calculateAge(date),
+                }));
+                setErrors((prev) => ({ ...prev, dateOfBirth: undefined }));
+              }}
+            />
 
-          <Field label="Age" required error={errors.age}>
-            <StyledInput value={formData.age} editable={false} hasError={!!errors.age} keyboardType="numeric" />
-          </Field>
+            <Field label="Age" required error={errors.age}>
+              <StyledInput value={formData.age} editable={false} hasError={!!errors.age} keyboardType="numeric" />
+            </Field>
 
-          {/* ── Occupation ── */}
-          <View style={styles.field.wrapper}>
-            <Text style={styles.field.label}>Occupation<Text style={styles.field.req}> *</Text></Text>
-            <View style={{ width: '100%' }} onLayout={(e) => setOccupationMenuWidth(e.nativeEvent.layout.width)}>
-              <Menu visible={occupationMenuVisible} onDismiss={() => setOccupationMenuVisible(false)}
-                contentStyle={{ width: occupationMenuWidth }}
-                anchor={
-                  <TouchableOpacity onPress={() => setOccupationMenuVisible(true)}>
-                    <View pointerEvents="none">
-                      <StyledInput value={occupation} editable={false} hasError={!!errors.occupation} />
-                    </View>
-                  </TouchableOpacity>
-                }>
-                {OCCUPATION_OPTIONS.map((opt) => (
-                  <Menu.Item key={opt} title={opt} onPress={() => handleOccupationSelect(opt)} />
-                ))}
-              </Menu>
+            {/* ── Occupation ── */}
+            <View style={styles.field.wrapper}>
+              <Text style={styles.field.label}>Occupation<Text style={styles.field.req}> *</Text></Text>
+              <View style={{ width: '100%' }} onLayout={(e) => setOccupationMenuWidth(e.nativeEvent.layout.width)}>
+                <Menu visible={occupationMenuVisible} onDismiss={() => setOccupationMenuVisible(false)}
+                  contentStyle={{ width: occupationMenuWidth }}
+                  anchor={
+                    <TouchableOpacity onPress={() => setOccupationMenuVisible(true)}>
+                      <View pointerEvents="none">
+                        <StyledInput value={occupation} editable={false} hasError={!!errors.occupation} />
+                      </View>
+                    </TouchableOpacity>
+                  }>
+                  {OCCUPATION_OPTIONS.map((opt) => (
+                    <Menu.Item key={opt} title={opt} onPress={() => handleOccupationSelect(opt)} />
+                  ))}
+                </Menu>
+              </View>
+              {!!errors.occupation && <Text style={styles.field.error}>{errors.occupation}</Text>}
             </View>
-            {!!errors.occupation && <Text style={styles.field.error}>{errors.occupation}</Text>}
-          </View>
 
-          {/* ── Occupation Details (Employed / Self Employed only) ── */}
-          {showOccupationDetails && (
-            <View style={styles.sectionBox}>
-              <Field label="Occupation Details" required error={errors.occupationDetails}>
-                <StyledInput
-                  value={occupationDetails}
-                  onChangeText={setOccupationDetails}
-                  hasError={!!errors.occupationDetails}
-                />
-              </Field>
-            </View>
-          )}
-
-          {/* ── Educational Qualification (shown for any occupation once selected) ── */}
-          {showEducationSection && (
-            <View style={styles.sectionBox}>
-              <Field label="Educational Qualification" required error={errors.qualification}>
-                <StyledInput
-                  value={qualification}
-                  onChangeText={setQualification}
-                  hasError={!!errors.qualification}
-                  placeholder="e.g., Diploma-Civil Engineering"
-                />
-              </Field>
-            </View>
-          )}
-
-          {/* Profile Photo */}
-          <Text style={styles.photoLabel}>Profile Photo (Optional)</Text>
-          <TouchableOpacity style={styles.photoPickerRow} onPress={pickProfilePhoto}>
-            {profilePhoto ? (
-              <Image source={{ uri: profilePhoto.uri }} style={styles.photoPreview} />
-            ) : (
-              <View style={styles.photoPlaceholder}>
-                <Text style={styles.photoPlaceholderIcon}>👤</Text>
+            {/* ── Occupation Details (Employed / Self Employed only) ── */}
+            {showOccupationDetails && (
+              <View style={styles.sectionBox}>
+                <Field label="Occupation Details" required error={errors.occupationDetails}>
+                  <StyledInput
+                    value={occupationDetails}
+                    onChangeText={setOccupationDetails}
+                    hasError={!!errors.occupationDetails}
+                  />
+                </Field>
               </View>
             )}
-            <View style={styles.photoPickerText}>
-              <Text style={styles.photoPickerTitle}>
-                {profilePhoto ? 'Photo selected' : 'Upload profile photo'}
-              </Text>
-              <Text style={styles.photoPickerHint}>Tap to choose from gallery</Text>
-            </View>
-          </TouchableOpacity>
 
-        </View>
+            {/* ── Educational Qualification (shown for any occupation once selected) ── */}
+            {showEducationSection && (
+              <View style={styles.sectionBox}>
+                <Field label="Educational Qualification" required error={errors.qualification}>
+                  <StyledInput
+                    value={qualification}
+                    onChangeText={setQualification}
+                    hasError={!!errors.qualification}
+                    placeholder="e.g., Diploma-Civil Engineering"
+                  />
+                </Field>
+              </View>
+            )}
 
-        {/* ── Country Modal ── */}
-        <Modal visible={countryModal} transparent animationType="slide" onRequestClose={() => setCountryModal(false)}>
-          <View style={styles.pickerOverlay}>
-            <View style={styles.pickerSheet}>
-              <Text style={styles.pickerTitle}>Select Country</Text>
-              <FlatList
-                data={countries}
-                keyExtractor={(item) => String(item.countryId)}
-                style={{ maxHeight: 380 }}
-                renderItem={({ item }) => (
-                  <TouchableOpacity
-                    style={styles.pickerItem}
-                    onPress={() => {
-                      setSelectedCountry(item);
-                      setCountryModal(false);
-                      loadStates(item.countryId);
-                    }}
-                  >
-                    <Text style={styles.pickerItemText}>{item.countryName}</Text>
-                  </TouchableOpacity>
-                )}
-                ListEmptyComponent={<Text style={styles.pickerEmpty}>No countries found</Text>}
-              />
-              <TouchableOpacity style={[styles.pickerCancel, { marginBottom: 20 }]} onPress={() => setCountryModal(false)}>
-                <Text style={styles.pickerCancelText}>Cancel</Text>
-              </TouchableOpacity>
-            </View>
+            {/* Profile Photo */}
+            <Text style={styles.photoLabel}>Profile Photo (Optional)</Text>
+            <TouchableOpacity style={styles.photoPickerRow} onPress={pickProfilePhoto}>
+              {profilePhoto ? (
+                <Image source={{ uri: profilePhoto.uri }} style={styles.photoPreview} />
+              ) : (
+                <View style={styles.photoPlaceholder}>
+                  <Text style={styles.photoPlaceholderIcon}>👤</Text>
+                </View>
+              )}
+              <View style={styles.photoPickerText}>
+                <Text style={styles.photoPickerTitle}>
+                  {profilePhoto ? 'Photo selected' : 'Upload profile photo'}
+                </Text>
+                <Text style={styles.photoPickerHint}>Tap to choose from gallery</Text>
+              </View>
+            </TouchableOpacity>
+
           </View>
-        </Modal>
 
-        {/* ── State Modal ── */}
-        <Modal visible={stateModal} transparent animationType="slide" onRequestClose={() => setStateModal(false)}>
-          <View style={styles.pickerOverlay}>
-            <View style={styles.pickerSheet}>
-              <Text style={styles.pickerTitle}>Select State</Text>
-              <FlatList
-                ref={stateListRef}
-                data={states}
-                keyExtractor={(item) => String(item.stateId)}
-                style={{ maxHeight: 380 }}
-                getItemLayout={(data, index) => ({ length: 48, offset: 48 * index, index })}
-                onScrollToIndexFailed={(info) => {
-                  setTimeout(() => {
-                    stateListRef.current?.scrollToIndex({
-                      index: info.index,
-                      animated: true,
-                      viewPosition: 0.3,
-                    });
-                  }, 200);
-                }}
-                renderItem={({ item }) => (
-                  <TouchableOpacity
-                    style={styles.pickerItem}
-                    onPress={() => {
-                      setSelectedState(item);
-                      setStateModal(false);
-                      loadClubsByState(item.stateId);
-                    }}
-                  >
-                    <Text style={styles.pickerItemText}>{item.stateName}</Text>
-                  </TouchableOpacity>
-                )}
-                ListEmptyComponent={<Text style={styles.pickerEmpty}>No states found</Text>}
-              />
-              <TouchableOpacity style={[styles.pickerCancel, { marginBottom: 20 }]} onPress={() => setStateModal(false)}>
-                <Text style={styles.pickerCancelText}>Cancel</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
-
-        {/* ── Club Modal (SINGLE SELECT) ── */}
-        <Modal visible={clubModal} transparent animationType="slide" onRequestClose={() => setClubModal(false)}>
-          <View style={styles.pickerOverlay}>
-            <View style={styles.pickerSheet}>
-              <Text style={styles.pickerTitle}>Select Club</Text>
-              <FlatList
-                data={clubs}
-                keyExtractor={(item) => String(item.clubId)}
-                style={{ maxHeight: 380 }}
-                renderItem={({ item }) => {
-                  const checked = selectedClub?.clubId === item.clubId;
-                  return (
+          {/* ── Country Modal ── */}
+          <Modal visible={countryModal} transparent animationType="slide" onRequestClose={() => setCountryModal(false)}>
+            <View style={styles.pickerOverlay}>
+              <View style={styles.pickerSheet}>
+                <Text style={styles.pickerTitle}>Select Country</Text>
+                <FlatList
+                  data={countries}
+                  keyExtractor={(item) => String(item.countryId)}
+                  style={{ maxHeight: 380 }}
+                  renderItem={({ item }) => (
                     <TouchableOpacity
-                      style={[styles.pickerItem, styles.pickerItemRow, checked && styles.pickerItemActive]}
-                      onPress={() => selectClub(item)}
+                      style={styles.pickerItem}
+                      onPress={() => {
+                        setSelectedCountry(item);
+                        setCountryModal(false);
+                        loadStates(item.countryId);
+                      }}
                     >
-                      <Text style={[styles.pickerItemText, checked && styles.pickerItemTextActive]}>
-                        {item.clubName}
-                      </Text>
-                      <Text style={[styles.checkMark, checked && styles.checkMarkActive]}>
-                        {checked ? '✓' : ''}
-                      </Text>
+                      <Text style={styles.pickerItemText}>{item.countryName}</Text>
                     </TouchableOpacity>
-                  );
-                }}
-                ListEmptyComponent={<Text style={styles.pickerEmpty}>No clubs in this state</Text>}
-              />
-              <TouchableOpacity style={[styles.pickerCancel, { marginBottom: 20 }]} onPress={() => setClubModal(false)}>
-                <Text style={styles.pickerCancelText}>Cancel</Text>
-              </TouchableOpacity>
+                  )}
+                  ListEmptyComponent={<Text style={styles.pickerEmpty}>No countries found</Text>}
+                />
+                <TouchableOpacity style={[styles.pickerCancel, { marginBottom: 20 }]} onPress={() => setCountryModal(false)}>
+                  <Text style={styles.pickerCancelText}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
-        </Modal>
+          </Modal>
+
+          {/* ── State Modal ── */}
+          <Modal visible={stateModal} transparent animationType="slide" onRequestClose={() => setStateModal(false)}>
+            <View style={styles.pickerOverlay}>
+              <View style={styles.pickerSheet}>
+                <Text style={styles.pickerTitle}>Select State</Text>
+                <FlatList
+                  ref={stateListRef}
+                  data={states}
+                  keyExtractor={(item) => String(item.stateId)}
+                  style={{ maxHeight: 380 }}
+                  getItemLayout={(data, index) => ({ length: 48, offset: 48 * index, index })}
+                  onScrollToIndexFailed={(info) => {
+                    setTimeout(() => {
+                      stateListRef.current?.scrollToIndex({
+                        index: info.index,
+                        animated: true,
+                        viewPosition: 0.3,
+                      });
+                    }, 200);
+                  }}
+                  renderItem={({ item }) => (
+                    <TouchableOpacity
+                      style={styles.pickerItem}
+                      onPress={() => {
+                        setSelectedState(item);
+                        setStateModal(false);
+                        loadClubsByState(item.stateId);
+                      }}
+                    >
+                      <Text style={styles.pickerItemText}>{item.stateName}</Text>
+                    </TouchableOpacity>
+                  )}
+                  ListEmptyComponent={<Text style={styles.pickerEmpty}>No states found</Text>}
+                />
+                <TouchableOpacity style={[styles.pickerCancel, { marginBottom: 20 }]} onPress={() => setStateModal(false)}>
+                  <Text style={styles.pickerCancelText}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </Modal>
+
+          {/* ── Club Modal (SINGLE SELECT) ── */}
+          <Modal visible={clubModal} transparent animationType="slide" onRequestClose={() => setClubModal(false)}>
+            <View style={styles.pickerOverlay}>
+              <View style={styles.pickerSheet}>
+                <Text style={styles.pickerTitle}>Select Club</Text>
+                <FlatList
+                  data={clubs}
+                  keyExtractor={(item) => String(item.clubId)}
+                  style={{ maxHeight: 380 }}
+                  renderItem={({ item }) => {
+                    const checked = selectedClub?.clubId === item.clubId;
+                    return (
+                      <TouchableOpacity
+                        style={[styles.pickerItem, styles.pickerItemRow, checked && styles.pickerItemActive]}
+                        onPress={() => selectClub(item)}
+                      >
+                        <Text style={[styles.pickerItemText, checked && styles.pickerItemTextActive]}>
+                          {item.clubName}
+                        </Text>
+                        <Text style={[styles.checkMark, checked && styles.checkMarkActive]}>
+                          {checked ? '✓' : ''}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  }}
+                  ListEmptyComponent={<Text style={styles.pickerEmpty}>No clubs in this state</Text>}
+                />
+                <TouchableOpacity style={[styles.pickerCancel, { marginBottom: 20 }]} onPress={() => setClubModal(false)}>
+                  <Text style={styles.pickerCancelText}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </Modal>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
