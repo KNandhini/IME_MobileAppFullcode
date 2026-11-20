@@ -23,7 +23,7 @@ const StudentDashboardScreen = ({ navigation }) => {
   const { user, logout } = useAuth();
   const [menuVisible, setMenuVisible] = useState(false);
   const paymentPopupShown = useRef(false);
-
+const PAYING_ROLE_IDS = [2, 5, 6]; // Member, Others, Student (Admin = 1 is exempt)
   // ── Payment pending popup (once per session, driven by server roleId/membershipStatus/graceExpiryDate) ──
   useEffect(() => {
     if (paymentPopupShown.current) return;
@@ -32,8 +32,10 @@ const StudentDashboardScreen = ({ navigation }) => {
 
   const checkPaymentGrace = async () => {
     try {
-      if (user?.roleId === 1) return;
-      if (user?.roleId !== 2) return;
+      debugger;
+   //   if (user?.roleId === 1) return;
+   //   if (user?.roleId !== 2) return;
+    if (!PAYING_ROLE_IDS.includes(Number(user?.roleId))) return;
       if (user?.membershipStatus !== 'Pending') return;
       if (!user?.graceExpiryDate) return;
 
