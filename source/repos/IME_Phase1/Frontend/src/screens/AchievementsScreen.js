@@ -199,7 +199,7 @@ const AchievementsScreen = ({ navigation }) => {
       if (uniqueMemberIds.length === 0) {
         setPhotoMap({});
         return;
-      }
+      };
 
       // Step 3: fetch ONLY those member photos
       try {
