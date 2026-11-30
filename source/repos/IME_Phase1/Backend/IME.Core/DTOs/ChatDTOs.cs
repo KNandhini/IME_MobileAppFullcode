@@ -8,6 +8,9 @@ public class ConversationDTO
     public string?   OtherMemberEmail { get; set; }
     public DateTime? LastMessageDate  { get; set; }
     public string?   LastMessage      { get; set; }
+    public int       UnreadCount      { get; set; }
+    public string?   LastUnreadMessage { get; set; }
+    public DateTime? LastUnreadMessageDate { get; set; }
 }
 
 public class ChatMessageDTO

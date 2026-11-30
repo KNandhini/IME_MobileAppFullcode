@@ -61,6 +61,8 @@ public class AuthRepository : IAuthRepository
 
             string? authClubId = null;
             try { var o = reader.GetOrdinal("ClubId"); if (!reader.IsDBNull(o)) authClubId = reader.GetString(o); } catch { }
+            var occupationOrdinal = Enumerable.Range(0, reader.FieldCount)
+                .FirstOrDefault(ordinal => string.Equals(reader.GetName(ordinal), "Occupation", StringComparison.OrdinalIgnoreCase), -1);
 
             return new User
             {
@@ -75,8 +77,8 @@ public class AuthRepository : IAuthRepository
                 MembershipStatus = reader.IsDBNull(reader.GetOrdinal("MembershipStatus")) ? null : reader.GetString(reader.GetOrdinal("MembershipStatus")),
                 GraceExpiryDate  = reader.IsDBNull(reader.GetOrdinal("GraceExpiryDate"))  ? null : reader.GetDateTime(reader.GetOrdinal("GraceExpiryDate")),
                 LoginStatus      = reader.IsDBNull(reader.GetOrdinal("LoginStatus"))       ? null : reader.GetString(reader.GetOrdinal("LoginStatus")),
-                Occupation = reader.IsDBNull(reader.GetOrdinal("Occupation")) ? null : reader.GetString(reader.GetOrdinal("Occupation")),
-                ClubId           = authClubId.ToString(),
+                Occupation = occupationOrdinal >= 0 && !reader.IsDBNull(occupationOrdinal) ? reader.GetString(occupationOrdinal) : null,
+                ClubId           = authClubId,
             };
         }
 

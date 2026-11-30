@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useEffect, useRef } from 'react';
-import { ActivityIndicator, View, StyleSheet, Animated } from 'react-native';
+import { ActivityIndicator, AppState, View, StyleSheet, Animated } from 'react-native';
 import { AppText as Text } from '../components/IMEText';
 import * as SplashScreen from 'expo-splash-screen';
 import { createStackNavigator } from '@react-navigation/stack';
@@ -7,10 +7,12 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { chatService, CHAT_POLL_INTERVAL_MS } from '../services/chatService';
 import { useAuth } from '../context/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { COLORS, RADIUS, SHADOW } from '../screens/theme';
+import { ChatListContext } from '../context/ChatListContext';
 import { SplashFadeContext } from './SplashFadeContext';
 export { SplashFadeContext } from './SplashFadeContext';
 
@@ -62,6 +64,7 @@ import ClubDetailScreen from '../screens/ClubDetailScreen';
 import UserProfileScreen from '../screens/UserProfileScreen';
 import ChatScreen from '../screens/ChatScreen';
 import ChatsListScreen from '../screens/ChatsListScreen';
+import NewChatScreen from '../screens/NewChatScreen';
 import SupportDetailScreen from '../screens/SupportDetailScreen';
 import MunicipalMapScreen from '../screens/MunicipalMapScreen';
 import DemoScreen from '../screens/DemoScreen';
@@ -209,11 +212,93 @@ const AuthStack = () => (
   </Stack.Navigator>
 );
 
-const MainTabs = () => {
+const MainTabs = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { logout, user } = useAuth();
   const [restricted, setRestricted] = useState(false);
   const [checked, setChecked] = useState(false);
+  const [chatList, setChatList] = useState({ conversations: [], loading: true });
+  const refreshChatsRef = useRef(() => Promise.resolve());
+  const refreshChats = useCallback(() => refreshChatsRef.current(), []);
+  const unreadCount = chatList.conversations.reduce((total, chat) => total + (chat.unreadCount ?? 0), 0);
+  const isStudent = user?.roleName === 'Student';
+
+  useEffect(() => {
+    if (!user) return;
+
+    let active = true;
+    let pending;
+    let listener;
+    let lastSnapshot;
+    const isForeground = () => AppState.currentState == null || AppState.currentState === 'active';
+
+    const refresh = () => {
+      if (!active || !isForeground()) return;
+      if (pending) return pending;
+
+      pending = chatService.getConversations().then(result => {
+        if (!active || !result.success || !Array.isArray(result.data)) return;
+        const snapshot = JSON.stringify(result.data);
+        if (snapshot !== lastSnapshot) {
+          lastSnapshot = snapshot;
+          setChatList({ conversations: result.data, loading: false });
+        }
+      }).catch(() => {
+        // Keep the last successful snapshot.
+      }).finally(() => {
+        pending = undefined;
+        if (active) setChatList(previous => previous.loading ? { ...previous, loading: false } : previous);
+      });
+      return pending;
+    };
+
+    const listenForUpdates = async () => {
+      if (!active || listener || !isForeground()) return;
+      const controller = new AbortController();
+      listener = controller;
+
+      try {
+        while (active && !controller.signal.aborted && isForeground()) {
+          const changed = await chatService.waitForUpdate(controller.signal);
+          if (changed && !controller.signal.aborted) {
+            // A request started before the notification may have an older snapshot.
+            await pending;
+            refresh();
+          }
+        }
+      } catch {
+        // The periodic refresh retries the listener after a connection error.
+      } finally {
+        if (listener === controller) listener = undefined;
+      }
+    };
+
+    const sync = () => {
+      refresh();
+      listenForUpdates();
+    };
+    refreshChatsRef.current = refresh;
+
+    sync();
+    const timer = setInterval(sync, CHAT_POLL_INTERVAL_MS);
+    const unsubscribeFocus = navigation.addListener('focus', sync);
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') sync();
+      else {
+        listener?.abort();
+        listener = undefined;
+      }
+    });
+
+    return () => {
+      active = false;
+      listener?.abort();
+      clearInterval(timer);
+      subscription.remove();
+      unsubscribeFocus();
+      refreshChatsRef.current = () => Promise.resolve();
+    };
+  }, [navigation, user]);
 
   useEffect(() => {
     const checkOccupation = async () => {
@@ -245,7 +330,6 @@ const MainTabs = () => {
   // Role → Home tab component. Admin gets the admin dashboard, Student gets
   // the trimmed-down student dashboard (Activity / Job Postings / Magazine
   // only), everyone else (regular Member) gets the full member dashboard.
-  const isStudent = user?.roleName === 'Student';
   const HomeComponent =
     user?.roleName === 'Admin'
       ? AdminDashboardScreen
@@ -254,7 +338,8 @@ const MainTabs = () => {
         : MemberDashboardScreen;
 
   return (
-    <View style={{ flex: 1 }}>
+    <ChatListContext.Provider value={{ ...chatList, refresh: refreshChats }}>
+      <View style={{ flex: 1 }}>
       <Tab.Navigator
         screenOptions={{
           tabBarActiveTintColor: COLORS.dark,
@@ -331,26 +416,26 @@ const MainTabs = () => {
             ),
           }}
         />
-        {/* Chats tab is hidden for students — they only get
+        {/* Chats tab button is hidden for students — they only get
             Home / Feed / IUE Profile / Logout in the footer. */}
-        {!isStudent && (
-          <Tab.Screen
-            name="ChatsTab"
-            component={ChatsListScreen}
-            options={{
-              title: 'Chats',
-              headerShown: false,
-              tabBarLabel: makeTabLabel('Chats'),
-              tabBarIcon: ({ color, focused }) => (
-                <Ionicons
-                  name={focused ? 'chatbubbles' : 'chatbubbles-outline'}
-                  size={24}
-                  color={color}
-                />
-              ),
-            }}
-          />
-        )}
+        <Tab.Screen
+          name="ChatsTab"
+          component={ChatsListScreen}
+          options={{
+            title: 'Chats',
+            headerShown: false,
+            tabBarLabel: makeTabLabel('Chats'),
+            tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
+            tabBarButton: isStudent ? () => null : undefined,
+            tabBarIcon: ({ color, focused }) => (
+              <Ionicons
+                name={focused ? 'chatbubbles' : 'chatbubbles-outline'}
+                size={24}
+                color={color}
+              />
+            ),
+          }}
+        />
         <Tab.Screen
           name="LogoutTab"
           component={View}
@@ -371,7 +456,8 @@ const MainTabs = () => {
       </Tab.Navigator>
 
       <View style={{ height: insets.bottom, backgroundColor: COLORS.dark }} />
-    </View>
+      </View>
+    </ChatListContext.Provider>
   );
 };
 
@@ -437,6 +523,7 @@ const MainStack = () => (
     <Stack.Screen name="CreatePost" component={CreatePostScreen} options={{ headerShown: false }} />
     <Stack.Screen name="UserProfile" component={UserProfileScreen} options={{ headerShown: false }} />
     <Stack.Screen name="Chat" component={ChatScreen} options={{ headerShown: false }} />
+    <Stack.Screen name="NewChat" component={NewChatScreen} options={{ ...HEADER_STYLE, title: 'New chat' }} />
     <Stack.Screen
       name="SupportDetail"
       component={SupportDetailScreen}

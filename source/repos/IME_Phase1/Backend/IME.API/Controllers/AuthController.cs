@@ -67,7 +67,7 @@ public class AuthController : ControllerBase
                 });
             }
             // Generate JWT token
-            var (token, expiresAt) = _jwtService.GenerateToken(fullUser.UserId, fullUser.RoleId, fullUser.RoleName, null, fullUser.Email);
+            var (token, expiresAt) = _jwtService.GenerateToken(fullUser.UserId, fullUser.RoleId, fullUser.RoleName, fullUser.MemberId, fullUser.Email);
             var response = new LoginResponseDTO
             {
                 UserId = fullUser.UserId,
@@ -82,7 +82,7 @@ public class AuthController : ControllerBase
                 MembershipStatus = fullUser.MembershipStatus,
                 GraceExpiryDate = fullUser.GraceExpiryDate,
                 LoginStatus = fullUser.LoginStatus,
-                ClubId = fullUser.ClubId.ToString(),
+                ClubId = fullUser.ClubId,
                 Occupation = fullUser.Occupation,
             };
             return Ok(new ApiResponse<LoginResponseDTO>

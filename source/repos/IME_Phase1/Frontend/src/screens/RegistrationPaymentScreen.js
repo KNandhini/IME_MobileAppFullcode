@@ -28,12 +28,13 @@ const {
   profilePhotoUri,
   pendingSignup,
   membershipCategory,
+  roleId: routeRoleId,
 } = route.params || {};
 
 // Exact membership selected on MembershipBenefitsScreen
 const feeAmount = Number(membershipCategory?.amount ?? 0);
 const feeId = membershipCategory?.feeId ?? null;
-const roleId = membershipCategory?.roleId ?? null;
+const roleId = membershipCategory?.roleId ?? routeRoleId ?? null;
 const roleName = membershipCategory?.roleName ?? '';
 
 console.log('SELECTED MEMBERSHIP:', membershipCategory);
@@ -358,67 +359,74 @@ const [logoDataUri, setLogoDataUri] = useState(null);
         setShowWebView(false);
         setProcessingPayment(true);
         try {
-          // Only now — after Razorpay has confirmed the payment — do we
-          // actually create the account. Anything that goes wrong from here
-          // is a "payment captured, account creation/activation needs
-          // reconciling" case, not a "nothing happened" case, so we always
-          // point them to support with the payment ID rather than losing it.
-          const signupResponse = await api.post('/Auth/signup', pendingSignup);
-          const signupRes = signupResponse.data;
+          let photoUploadError = null;
+          let paymentUserId = userId;
+          let paymentMemberId = memberId;
 
-          if (!signupRes.success) {
+          if (pendingSignup) {
+            const signupResponse = await api.post('/Auth/signup', pendingSignup);
+            const signupRes = signupResponse.data;
+
+            if (!signupRes.success) {
+              Alert.alert(
+                'Payment Received, Account Not Created',
+                `Your payment (ID: ${data.paymentId}) was captured, but we could not create your account: ${getSafeErrorMessage(signupRes)}\n\nPlease contact support with this payment ID.`,
+                [{ text: 'OK' }],
+                { cancelable: false }
+              );
+              return;
+            }
+
+            paymentUserId = signupRes.data.userId;
+            paymentMemberId = signupRes.data.memberId;
+
+            if (profilePhoto?.uri) {
+              photoUploadError = await uploadProfilePhoto(profilePhoto.uri, paymentMemberId);
+            }
+          } else if (!paymentUserId || !paymentMemberId) {
             Alert.alert(
-              'Payment Received, Account Not Created',
-              `Your payment (ID: ${data.paymentId}) was captured, but we could not create your account: ${getSafeErrorMessage(signupRes)}\n\nPlease contact support with this payment ID.`,
+              'Payment Received, Activation Pending',
+              `Your payment was captured, but the account details are missing. Please contact support with payment ID ${data.paymentId}.`,
               [{ text: 'OK' }],
               { cancelable: false }
             );
             return;
           }
 
-          const { userId, memberId } = signupRes.data;
-
-          let photoUploadError = null;
-          if (profilePhoto?.uri) {
-            photoUploadError = await uploadProfilePhoto(profilePhoto.uri, memberId);
-          }
-
           const res = await api.post('/payment/register-payment', {
-            memberId,
-            userId,
+            memberId: paymentMemberId,
+            userId: paymentUserId,
+            roleId: Number(roleId),
             amount: feeAmount,
             paymentMode: 'Razorpay',
             transactionReference: data.paymentId,
-            memberEmail: pendingSignup?.email ?? '',
-            plainPassword: pendingSignup?.password ?? '',
+            memberEmail: pendingSignup?.email ?? memberEmail ?? '',
+            plainPassword: pendingSignup?.password ?? memberPassword ?? '',
           });
 
           if (res.data.success) {
+            const successAction = pendingSignup
+              ? () => navigation.replace('Login')
+              : () => navigation.goBack();
             Alert.alert(
               'Registration Complete!',
-              `Payment successful!\nPayment ID: ${data.paymentId}\n\nYour account is now active. Please login.${photoUploadError ? `\n\n${photoUploadError}` : ''}`,
-              [{ text: 'Login Now', onPress: () => navigation.replace('Login') }],
+              `Payment successful!\nPayment ID: ${data.paymentId}\n\nYour membership is now active.${pendingSignup ? ' Please login.' : ''}${photoUploadError ? `\n\n${photoUploadError}` : ''}`,
+              [{ text: pendingSignup ? 'Login Now' : 'OK', onPress: successAction }],
               { cancelable: false }
             );
           } else {
-            // Account was created and payment was captured by Razorpay, but
-            // marking the payment against the account failed on our side.
-            // Still navigate — support can reconcile using the payment ID.
             Alert.alert(
-              'Payment Received',
-              `Payment ID: ${data.paymentId}\n\nYour payment was captured. If login fails, please contact support with this ID.${photoUploadError ? `\n\n${photoUploadError}` : ''}`,
-              [{ text: 'Go to Login', onPress: () => navigation.replace('Login') }],
+              'Payment Received, Activation Pending',
+              `${res.data.message || 'We could not activate your membership.'}\n\nYour payment was captured. Please contact support with payment ID ${data.paymentId}.${photoUploadError ? `\n\n${photoUploadError}` : ''}`,
+              [{ text: 'OK' }],
               { cancelable: false }
             );
           }
         } catch (e) {
-          // Network/server error somewhere after Razorpay success. We don't
-          // know whether the account got created, so send them to support
-          // with the payment ID rather than guessing.
           Alert.alert(
-            'Payment Received',
-            `Payment ID: ${data.paymentId}\n\nPlease try logging in. If your account is not active, contact support with this payment ID.`,
-            [{ text: 'Go to Login', onPress: () => navigation.replace('Login') }],
+            'Payment Received, Activation Not Confirmed',
+            `Payment ID: ${data.paymentId}\n\nWe could not confirm membership activation. Please do not pay again; contact support with this payment ID.`,
+            [{ text: 'OK' }],
             { cancelable: false }
           );
         } finally {
@@ -427,11 +435,21 @@ const [logoDataUri, setLogoDataUri] = useState(null);
 
       } else if (data.type === 'PAYMENT_CANCELLED') {
         setShowWebView(false);
-        Alert.alert('Cancelled', 'Payment was cancelled. No account was created — you can try again anytime.');
+        Alert.alert(
+          'Cancelled',
+          pendingSignup
+            ? 'Payment was cancelled. No account was created — you can try again anytime.'
+            : 'Payment was cancelled. Your existing account is unchanged — you can try again anytime.'
+        );
 
       } else if (data.type === 'PAYMENT_FAILED') {
         setShowWebView(false);
-        Alert.alert('Payment Failed', getSafeErrorMessage(data) + '\n\nNo account was created.');
+        Alert.alert(
+          'Payment Failed',
+          getSafeErrorMessage(data) + (pendingSignup
+            ? '\n\nNo account was created.'
+            : '\n\nYour existing account is unchanged.')
+        );
 
       } else if (data.type === 'SCRIPT_LOAD_FAILED') {
         console.log('Razorpay script failed to load');
@@ -442,7 +460,7 @@ const [logoDataUri, setLogoDataUri] = useState(null);
   };
 
   const handlePayNow = () => {
-
+debugger;
   // FIRST TIME PAY NOW:
   // pendingSignup will exist
 
@@ -460,6 +478,14 @@ const [logoDataUri, setLogoDataUri] = useState(null);
     Alert.alert(
       'Error',
       'Membership fee is not available.'
+    );
+    return;
+  }
+
+  if (!Number.isInteger(Number(roleId)) || Number(roleId) <= 0) {
+    Alert.alert(
+      'Error',
+      'Membership category is missing. Please return to registration and select a category.'
     );
     return;
   }

@@ -51,14 +51,12 @@ export const memberService = {
 
   getAllMembers: async (pageNumber = 1, pageSize = 200) => {
     try {
-      debugger;
       const response = await api.get('/member/all', {
         params: { pageNumber, pageSize },
          timeout: 120000, // ← override per request
       });
       return response.data;
     } catch (error) {
-      debugger;
       console.error('Get all members error:', error);
       return toSafeServiceError(error, { source: 'memberService' });
     }

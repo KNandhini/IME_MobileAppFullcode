@@ -3,14 +3,20 @@ import { memberService } from '../services/memberService';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, FlatList, TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator, StatusBar } from 'react-native';
+import { AppState, BackHandler, View, FlatList, TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator, StatusBar } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../components/IMEText';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useAuth } from '../context/AuthContext';
-import { chatService } from '../services/chatService';
+import { chatService, CHAT_POLL_INTERVAL_MS } from '../services/chatService';
 import { ChatScreenStyles as styles } from './screenStyles';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const POLL_INTERVAL_MS = 3000;
+const MESSAGE_PAGE_SIZE = 25;
+const messageTime = date => new Date(date && !/(?:Z|[+-]\d\d:\d\d)$/i.test(date) ? date + 'Z' : date);
+const newestFirst = (left, right) => {
+  if (left.messageId < 0 || right.messageId < 0) return left.messageId - right.messageId;
+  return messageTime(right.sentDate) - messageTime(left.sentDate) || right.messageId - left.messageId;
+};
 
 const ChatScreen = ({ navigation, route }) => {
   const {
@@ -21,12 +27,31 @@ const ChatScreen = ({ navigation, route }) => {
     otherMemberPhotoPath,
   } = route.params || {};
   const { user } = useAuth();
+  const focused = useIsFocused();
+
+  const returnToChats = useCallback(() => {
+    const state = navigation.getState();
+    const previous = state.routes[state.index - 1];
+    if (navigation.canGoBack() && previous?.name === 'MainTabs' && route.params?.fromChatsList) {
+      navigation.goBack();
+    } else {
+      navigation.popTo('MainTabs', { screen: 'ChatsTab' });
+    }
+  }, [navigation, route.params?.fromChatsList]);
+
+  useFocusEffect(useCallback(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      returnToChats();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [returnToChats]));
   const [memberPhoto, setMemberPhoto] = useState(null);
   const photoUri = (memberPhoto?.id === otherMemberId && memberPhoto?.uri) ||
     getChatPhotoUri({ profilePhotoPath: otherMemberPhotoPath });
 
   useEffect(() => {
-    if (!otherMemberId) return;
+    if (!otherMemberId || otherMemberPhotoPath) return;
     let cancelled = false;
     memberService.getMemberPhotosByIds([otherMemberId]).then(result => {
       if (cancelled || !result.success) return;
@@ -34,7 +59,7 @@ const ChatScreen = ({ navigation, route }) => {
       setMemberPhoto({ id: otherMemberId, uri: getChatPhotoUri(photo) });
     });
     return () => { cancelled = true; };
-  }, [otherMemberId]);
+  }, [otherMemberId, otherMemberPhotoPath]);
 
   // ✅ Hooks must be called INSIDE the component body, never at module top-level.
   const insets = useSafeAreaInsets();
@@ -49,72 +74,160 @@ const ChatScreen = ({ navigation, route }) => {
   const [sending,     setSending]     = useState(false);
   // Only show the spinner if we actually have a conversation to fetch.
   const [initialLoad, setInitialLoad] = useState(!!initialConversationId);
+  const [loadError, setLoadError] = useState(null);
 
-  const flatListRef  = useRef(null);
-  const pollTimerRef = useRef(null);
-  const latestIdRef  = useRef(0);
-  const isMounted    = useRef(true);
-
-  useEffect(() => {
-    isMounted.current = true;
-
-    // Brand-new chat — nothing exists yet, don't call the API.
-    if (!conversationId) {
-      setMessages([]);
-      setInitialLoad(false);
-      return () => { isMounted.current = false; };
+  const flatListRef = useRef(null);
+  const latestIdRef = useRef(0);
+  const oldestIdRef = useRef(null);
+  const hasOlderRef = useRef(false);
+  const olderPendingRef = useRef(false);
+  const readThroughRef = useRef(0);
+  const pendingReadRef = useRef(false);
+  const displayedThroughRef = useRef(0);
+  const markVisibleReadRef = useRef(null);
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 50 }).current;
+  const onViewableItemsChanged = useCallback(({ viewableItems }) => {
+    for (const { item } of viewableItems) {
+      displayedThroughRef.current = Math.max(displayedThroughRef.current, item.messageId);
     }
+    markVisibleReadRef.current?.();
+  }, []);
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
-    loadMessages(true);
-    pollTimerRef.current = setInterval(pollNewMessages, POLL_INTERVAL_MS);
+  const mergeMessages = received => {
+    setMessages(previous => {
+      const byId = new Map(previous.map(message => [message.messageId, message]));
+      received.forEach(message => byId.set(message.messageId, message));
+      return [...byId.values()].sort(newestFirst);
+    });
+  };
 
-    return () => {
-      isMounted.current = false;
-      clearInterval(pollTimerRef.current);
+  useFocusEffect(useCallback(() => {
+    if (!conversationId) return;
+    let active = true;
+    let pending;
+    let listener;
+    const requests = new AbortController();
+    const sync = () => {
+      if (!active || !isChatVisible()) return;
+      if (pending) return pending;
+      pending = (async () => {
+        do {
+          const afterMessageId = latestIdRef.current || undefined;
+          const result = await chatService.getMessages(conversationId, 1, MESSAGE_PAGE_SIZE, {
+            afterMessageId,
+            signal: requests.signal,
+          });
+          if (!active || !isChatVisible()) return;
+          if (!result.success || !Array.isArray(result.data)) {
+            setLoadError(result.message || 'Could not load messages.');
+            return;
+          }
+          setLoadError(null);
+          const batch = result.data;
+          if (batch.length) {
+            const ids = batch.map(message => message.messageId);
+            latestIdRef.current = Math.max(...ids);
+            if (oldestIdRef.current == null) {
+              oldestIdRef.current = Math.min(...ids);
+              hasOlderRef.current = !afterMessageId && batch.length === MESSAGE_PAGE_SIZE;
+            }
+            mergeMessages(batch);
+          }
+          if (!afterMessageId || batch.length < MESSAGE_PAGE_SIZE) return;
+        } while (active && isChatVisible());
+      })().finally(() => {
+        pending = undefined;
+        if (active) setInitialLoad(false);
+      });
+      return pending;
     };
-  }, [conversationId]);
 
-  const loadMessages = async (isInitial = false) => {
-    if (!conversationId) return; // guard: no conversation to fetch yet
+    const listen = async () => {
+      if (!active || listener || !isChatVisible()) return;
+      const controller = new AbortController();
+      listener = controller;
+      try {
+        while (active && !controller.signal.aborted && isChatVisible()) {
+          if (await chatService.waitForUpdate(controller.signal)) {
+            await pending;
+            if (!controller.signal.aborted) await sync();
+          }
+        }
+      } catch {
+        // The fallback timer reconnects after a network failure.
+      } finally {
+        if (listener === controller) listener = undefined;
+      }
+    };
+
+    const start = () => {
+      sync();
+      listen();
+      markMessagesRead();
+    };
+    start();
+    const timer = setInterval(start, CHAT_POLL_INTERVAL_MS);
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') start();
+      else listener?.abort();
+    });
+    return () => {
+      active = false;
+      requests.abort();
+      listener?.abort();
+      subscription.remove();
+      clearInterval(timer);
+    };
+  }, [conversationId, navigation]));
+
+  const loadOlder = async () => {
+    if (!conversationId || !hasOlderRef.current || olderPendingRef.current) return;
+    olderPendingRef.current = true;
+    setLoadingOlder(true);
     try {
-      const res = await chatService.getMessages(conversationId, 1, 100);
-      if (!isMounted.current) return;
-      if (res.success && Array.isArray(res.data)) {
-        setMessages(res.data);
-        if (res.data.length > 0) {
-          latestIdRef.current = res.data[res.data.length - 1].messageId;
-        }
-        if (isInitial) {
-          setTimeout(() => scrollToBottom(), 100);
-        }
+      const result = await chatService.getMessages(conversationId, 1, MESSAGE_PAGE_SIZE, {
+        beforeMessageId: oldestIdRef.current,
+      });
+      if (!result.success || !Array.isArray(result.data)) return;
+      hasOlderRef.current = result.data.length === MESSAGE_PAGE_SIZE;
+      if (result.data.length) {
+        oldestIdRef.current = Math.min(...result.data.map(message => message.messageId));
+        mergeMessages(result.data);
       }
     } finally {
-      if (isMounted.current) setInitialLoad(false);
+      olderPendingRef.current = false;
+      setLoadingOlder(false);
+    }
+  };
+  const isChatVisible = () =>
+    navigation.isFocused() && AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
+
+  const markMessagesRead = async () => {
+    const throughMessageId = displayedThroughRef.current;
+    if (!conversationId || !isChatVisible() || pendingReadRef.current || throughMessageId <= readThroughRef.current) return;
+
+    pendingReadRef.current = true;
+    try {
+      await chatService.markRead(conversationId, throughMessageId);
+      readThroughRef.current = throughMessageId;
+    } catch {
+      // Retry on the next conversation refresh.
+    } finally {
+      pendingReadRef.current = false;
     }
   };
 
-  const pollNewMessages = async () => {
-    if (!conversationId) return; // guard: no conversation to poll yet
-    try {
-      const res = await chatService.getMessages(conversationId, 1, 100);
-      if (!isMounted.current) return;
-      if (res.success && Array.isArray(res.data)) {
-        const newMsgs = res.data.filter(m => m.messageId > latestIdRef.current);
-        if (newMsgs.length > 0) {
-          setMessages(res.data);
-          latestIdRef.current = res.data[res.data.length - 1].messageId;
-          scrollToBottom();
-        }
-      }
-    } catch (_) { /* silent */ }
-  };
+  useEffect(() => {
+    markVisibleReadRef.current = markMessagesRead;
+    if (focused && !initialLoad) markMessagesRead();
+  }, [conversationId, focused, initialLoad]);
 
   const scrollToBottom = () => {
-    flatListRef.current?.scrollToEnd({ animated: true });
+    flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
   };
 
   const handleSend = async () => {
-    debugger;
   const text = inputText.trim();
   if (!text || sending) return;
 
@@ -135,11 +248,10 @@ const ChatScreen = ({ navigation, route }) => {
     isRead:         false,
     isOwn:          true,
   };
-  setMessages(prev => [...prev, optimistic]);
+  setMessages(prev => [optimistic, ...prev]);
   setTimeout(() => scrollToBottom(), 50);
 
   try {
-    debugger;
     let activeConversationId = conversationId;
 
     // First message of a brand-new chat -> get-or-create the conversation now.
@@ -158,14 +270,17 @@ const ChatScreen = ({ navigation, route }) => {
     const res = await chatService.sendMessage(activeConversationId, text, clientTime);
     if (res.success) {
       // Replace optimistic message with real one
-      setMessages(prev =>
-        prev.map(m =>
-          m.messageId === tempId
-            ? { ...m, messageId: res.data?.messageId ?? tempId, sentDate: res.data?.sentDate ?? m.sentDate }
-            : m
-        )
-      );
-      latestIdRef.current = res.data?.messageId ?? latestIdRef.current;
+      setMessages(previous => {
+        const saved = previous.find(message => message.messageId === res.data?.messageId);
+        const remaining = previous.filter(message => message.messageId !== tempId);
+        if (saved) return remaining;
+        return [...remaining, {
+          ...optimistic,
+          conversationId: activeConversationId,
+          messageId: res.data?.messageId ?? tempId,
+          sentDate: res.data?.sentDate ?? clientTime,
+        }].sort(newestFirst);
+      });
     } else {
       // Remove failed optimistic message
       setMessages(prev => prev.filter(m => m.messageId !== tempId));
@@ -179,7 +294,7 @@ const ChatScreen = ({ navigation, route }) => {
 
   const formatTime = (dateStr) => {
     if (!dateStr) return '';
-    const d = new Date(dateStr + (dateStr.endsWith('Z') ? '' : 'Z'));
+    const d = messageTime(dateStr);
     return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
   };
 
@@ -208,7 +323,7 @@ const ChatScreen = ({ navigation, route }) => {
 
       {/* Header */}
       <GradientHeader style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity onPress={returnToChats} style={styles.backBtn}>
           <Text style={styles.backIcon}>←</Text>
         </TouchableOpacity>
         <ChatAvatar
@@ -240,12 +355,18 @@ const ChatScreen = ({ navigation, route }) => {
             renderItem={renderMessage}
             contentContainerStyle={styles.messageList}
             showsVerticalScrollIndicator={false}
-            onContentSizeChange={scrollToBottom}
+            inverted={messages.length > 0}
+            onEndReached={loadOlder}
+            onEndReachedThreshold={0.25}
+            maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 60 }}
+            onViewableItemsChanged={onViewableItemsChanged}
+            viewabilityConfig={viewabilityConfig}
+            ListFooterComponent={loadingOlder ? <ActivityIndicator color={COLORS.accent} /> : null}
             style={{ flex: 1 }}
             ListEmptyComponent={
               <View style={styles.emptyWrap}>
                 <Text style={styles.emptyText}>
-                  {conversationId ? 'Say hello! 👋' : 'Say hello to start the conversation'}
+                  {loadError || (conversationId ? 'Say hello! 👋' : 'Say hello to start the conversation')}
                 </Text>
               </View>
             }

@@ -96,6 +96,7 @@ builder.Services.AddScoped<IRaiseFundPayment, RaiseFundPaymentRepository>();
 builder.Services.AddScoped<ISupportRepository, SupportRepository>();
 builder.Services.AddScoped<IClubRepository, ClubRepository>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
+builder.Services.AddSingleton<ChatUpdates>();
 builder.Services.AddScoped<ICircularRepository, CircularRepository>();
 builder.Services.AddScoped<IAchievementRepository, AchievementRepository>();
 builder.Services.AddScoped<IJobPostingRepository, JobPostingRepository>();

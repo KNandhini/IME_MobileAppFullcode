@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using IME.Core.DTOs;
 using IME.Core.Interfaces;
+using IME.Infrastructure.Services;
 using System.Security.Claims;
 
 namespace IME.API.Controllers;
@@ -13,13 +14,17 @@ public class ChatController : ControllerBase
 {
     private readonly IChatRepository _chatRepository;
 
-    public ChatController(IChatRepository chatRepository)
+    private readonly ChatUpdates _chatUpdates;
+
+    public ChatController(IChatRepository chatRepository, ChatUpdates chatUpdates)
     {
         _chatRepository = chatRepository;
+        _chatUpdates = chatUpdates;
     }
 
     // ── GET /api/chat/conversations ───────────────────────────
     [HttpGet("conversations")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<ApiResponse<List<ConversationDTO>>>> GetConversations()
     {
         try
@@ -74,36 +79,40 @@ public class ChatController : ControllerBase
 
     // ── GET /api/chat/conversation/{conversationId}/messages ──
     [HttpGet("conversation/{conversationId:int}/messages")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<ApiResponse<List<ChatMessageDTO>>>> GetMessages(
         int conversationId,
         [FromQuery] int pageNumber = 1,
-        [FromQuery] int pageSize   = 50)
+        [FromQuery] int pageSize = 50,
+        [FromQuery] int? beforeMessageId = null,
+        [FromQuery] int? afterMessageId = null)
     {
-        try
-        {
-            var memberId = GetCurrentMemberId();
-            if (memberId <= 0)
-                return Ok(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Member not found in token." });
+        if (conversationId <= 0 || pageNumber <= 0 || pageSize <= 0)
+            return BadRequest(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Conversation ID, page number and page size must be positive." });
+        if (beforeMessageId is <= 0 || afterMessageId is <= 0 || (beforeMessageId.HasValue && afterMessageId.HasValue))
+            return BadRequest(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Supply at most one positive message cursor." });
 
-            var messages = await _chatRepository.GetConversationMessagesAsync(conversationId, pageNumber, pageSize);
-            var dtos = messages.Select(m => new ChatMessageDTO
-            {
-                MessageId      = m.MessageId,
-                ConversationId = m.ConversationId,
-                SenderId       = m.SenderId,
-                SenderName     = m.SenderName,
-                MessageText    = m.MessageText,
-                SentDate       = m.SentDate,
-                IsRead         = m.IsRead,
-                IsOwn          = m.SenderId == memberId,
-            }).ToList();
+        var memberId = GetCurrentMemberId();
+        if (memberId <= 0)
+            return Unauthorized(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Member not found in token." });
 
-            return Ok(new ApiResponse<List<ChatMessageDTO>> { Success = true, Data = dtos });
-        }
-        catch (Exception ex)
+        var messages = await _chatRepository.GetConversationMessagesAsync(conversationId, memberId, pageNumber, pageSize, beforeMessageId, afterMessageId);
+        if (messages == null)
+            return NotFound(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Conversation not found." });
+
+        var dtos = messages.Select(m => new ChatMessageDTO
         {
-            return StatusCode(500, new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = $"Error: {ex.Message}" });
-        }
+            MessageId      = m.MessageId,
+            ConversationId = m.ConversationId,
+            SenderId       = m.SenderId,
+            SenderName     = m.SenderName,
+            MessageText    = m.MessageText,
+            SentDate       = m.SentDate,
+            IsRead         = m.IsRead,
+            IsOwn          = m.SenderId == memberId,
+        }).ToList();
+
+        return Ok(new ApiResponse<List<ChatMessageDTO>> { Success = true, Data = dtos });
     }
 
     // ── POST /api/chat/conversation/{conversationId}/messages ─
@@ -126,7 +135,9 @@ public class ChatController : ControllerBase
                 DateTime.TryParse(request.SentDate, null, System.Globalization.DateTimeStyles.RoundtripKind, out var pd))
                 parsedDate = pd;
 
-            var (messageId, sentDate) = await _chatRepository.SendMessageAsync(conversationId, memberId, request.MessageText, parsedDate);
+            var (messageId, sentDate, recipientId) = await _chatRepository.SendMessageAsync(conversationId, memberId, request.MessageText, parsedDate);
+            _chatUpdates.Notify(memberId);
+            if (recipientId.HasValue) _chatUpdates.Notify(recipientId.Value);
             return Ok(new ApiResponse<object>
             {
                 Success = true,
@@ -137,6 +148,40 @@ public class ChatController : ControllerBase
         {
             return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
         }
+    }
+
+    [HttpGet("unread-count")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<ApiResponse<int>>> GetUnreadCount()
+    {
+        var memberId = GetCurrentMemberId();
+        if (memberId <= 0) return Unauthorized();
+
+        var count = await _chatRepository.GetUnreadCountAsync(memberId);
+        return Ok(new ApiResponse<int> { Success = true, Data = count });
+    }
+
+    [HttpPost("conversation/{conversationId:int}/read")]
+    public async Task<IActionResult> MarkRead(int conversationId, [FromBody] int throughMessageId)
+    {
+        var memberId = GetCurrentMemberId();
+        if (memberId <= 0) return Unauthorized();
+        if (throughMessageId <= 0) return BadRequest();
+
+        if (await _chatRepository.MarkReadAsync(conversationId, memberId, throughMessageId))
+            _chatUpdates.Notify(memberId);
+        return NoContent();
+    }
+
+    [HttpGet("updates")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> WaitForUpdate(CancellationToken cancellationToken)
+    {
+        var memberId = GetCurrentMemberId();
+        if (memberId <= 0) return Unauthorized();
+
+        var changed = await _chatUpdates.WaitAsync(memberId, cancellationToken);
+        return changed ? Ok() : NoContent();
     }
 
     private int GetCurrentMemberId()

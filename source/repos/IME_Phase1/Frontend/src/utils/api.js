@@ -49,6 +49,10 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
+    if (axios.isCancel(error)) {
+      return Promise.reject(error);
+    }
+
     error.safeMessage = handleError(error, {
       endpoint: error.config?.url,
       method: error.config?.method?.toUpperCase?.(),
