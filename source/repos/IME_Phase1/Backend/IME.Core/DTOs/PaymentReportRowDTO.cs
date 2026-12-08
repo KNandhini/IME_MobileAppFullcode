@@ -8,7 +8,8 @@ public class PaymentReportRowDTO
     public string Name { get; set; } = string.Empty;
     public DateTime? JoiningDate { get; set; }
     public decimal PaymentAmount { get; set; }
-    public string PaymentId { get; set; }
+
+    public string? PaymentId { get; set; }
     public DateTime PaymentDate { get; set; }
     public string ClubName { get; set; } = string.Empty;
 }

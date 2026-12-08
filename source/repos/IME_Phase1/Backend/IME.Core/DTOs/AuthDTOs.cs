@@ -22,7 +22,12 @@ public class LoginResponseDTO
     public string? LoginStatus { get; set; }   // OK | PENDING_PAYMENT | GRACE_EXPIRED
     public string? ClubId { get; set; }
     public string? Occupation { get; set; }
-  
+
+    // Razorpay membership payment token
+    public string? PaymentToken { get; set; }
+
+    public DateTimeOffset? PaymentTokenExpiresAt { get; set; }
+
 
 }
 

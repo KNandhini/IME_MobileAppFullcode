@@ -111,10 +111,6 @@ function SelectField({ label, required, value, placeholder, onPress, error, disa
 }
 
 const SignupScreen = ({ navigation, route }) => {
-  console.log('========== SIGNUP SCREEN ==========');
-  console.log('Signup route params:', route?.params);
-  console.log('Signup roleId:', route?.params?.roleId);
-  console.log('Signup membershipCategory:', route?.params?.membershipCategory);
   const [formData, setFormData] = useState({
     fullName: '', email: '', password: '', confirmPassword: '',
     contactNumber: '', address: '', gender: '', age: '',
@@ -122,6 +118,7 @@ const SignupScreen = ({ navigation, route }) => {
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const registrationBusy = useRef(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [genderMenuVisible, setGenderMenuVisible] = useState(false);
@@ -432,21 +429,18 @@ const SignupScreen = ({ navigation, route }) => {
   // duplicate-email error would mean creating a record just to find out.
   const checkEmailAvailability = async (email) => {
     const res = await api.get('/Auth/check-email', { params: { email } });
-    return !!res.data?.data?.exists;
+    if (res.data?.success !== true || typeof res.data?.data?.exists !== 'boolean') {
+      throw new Error('Unable to check email availability');
+    }
+    return res.data.data.exists;
   };
 
-  console.log('FILESYSTEM UPLOAD FUNCTION STARTED');
-  console.log('FileSystem uploadAsync:', typeof FileSystem.uploadAsync);
-  console.log('FileSystem upload type:', FileSystem.FileSystemUploadType?.MULTIPART);
 
   const uploadProfilePhotoForMember = async (memberId, photoUri) => {
-    console.log('SIGNUP PHOTO UPLOAD FUNCTION CALLED');
     try {
       const uploadUrl =
         `${api.defaults.baseURL}/File/upload-profile-photo`;
 
-      console.log('UPLOAD URL:', uploadUrl);
-      console.log('UPLOAD MEMBER ID:', memberId);
 
       const result = await FileSystem.uploadAsync(
         uploadUrl,
@@ -462,8 +456,6 @@ const SignupScreen = ({ navigation, route }) => {
         }
       );
 
-      console.log('UPLOAD STATUS:', result.status);
-      console.log('UPLOAD RESPONSE:', result.body);
 
       const json = JSON.parse(result.body);
 
@@ -474,9 +466,6 @@ const SignupScreen = ({ navigation, route }) => {
       return null;
     
       } catch (error) {
-  console.log('PHOTO ERROR NAME:', error?.name);
-  console.log('PHOTO ERROR MESSAGE:', error?.message);
-  console.log('PHOTO ERROR STACK:', error?.stack);
 
   return `Profile photo upload failed: ${error?.message}`;
 }
@@ -484,62 +473,85 @@ const SignupScreen = ({ navigation, route }) => {
   };
 
 
-  // "Pay Later" is the only path that creates the account here — the person
-  // gets an active-but-unpaid account with a grace period, same as before.
-  const registerAndGoToLogin = async (payload) => {
+  // Both options create the pending account exactly once per submission.
+  const registerMember = async (payload, payNow) => {
+    if (registrationBusy.current) return;
+    registrationBusy.current = true;
     setLoading(true);
+    let accountCreated = false;
     try {
-      const response = await api.post('/Auth/signup', payload);
-      console.log('FULL API RESPONSE:', JSON.stringify(response));
-      const res = response.data;
-      console.log('SIGNUP RESPONSE:', JSON.stringify(res));
-      console.log('SELECTED PHOTO:', profilePhoto);
-      console.log('MEMBER ID:', res?.data?.memberId);
-      if (res.success) {
-        const photoUploadError = profilePhoto?.uri
-          ? await uploadProfilePhotoForMember(res.data.memberId, profilePhoto.uri)
-          : null;
-        const paymentParams = {
-          userId: res.data.userId,
-          memberId: res.data.memberId,
-          membershipCategory: membershipCategory,
-          memberName: formData.fullName,
-          memberEmail: formData.email,
-          memberPassword: formData.password,
-          profilePhotoUri: profilePhoto?.uri ?? null,
-        };
-        await AsyncStorage.setItem('paymentGrace', JSON.stringify({
-          pending: true,
-          registeredAt: Date.now(),
-          memberId: res.data.memberId,
-          paymentParams,
-        }));
-
-
-        // User already chose "Pay Later" on the previous screen — don't ask
-        // Pay Now / Pay Later again. Just confirm success and send them to Login.
-        Alert.alert(
-          'Registration Successful! 🎉',
-          `Your account is active for 3 days. Please login and complete your payment before it expires.${photoUploadError ? `\n\n${photoUploadError}` : ''}`,
-          [
-            {
-              text: 'Login',
-              onPress: () => navigation.navigate('Login'),
-            },
-          ],
-        );
-      } else {
+      const { data: res } = await api.post('/Auth/signup', payload);
+      if (!res?.success) {
         Alert.alert('Registration Failed', getSafeErrorMessage(res));
+        return;
       }
-    } catch (e) {
-      Alert.alert('Error', getSafeErrorMessage(e));
+      accountCreated = true;
+      const data = res.data;
+      if (!Number.isInteger(Number(data?.memberId)) || Number(data.memberId) <= 0 ||
+          !Number.isInteger(Number(data?.userId)) || Number(data.userId) <= 0) {
+        throw new Error('Registration response is incomplete');
+      }
+      const photoUploadError = profilePhoto?.uri
+        ? await uploadProfilePhotoForMember(data.memberId, profilePhoto.uri)
+        : null;
+      const paymentParams = {
+        userId: data.userId,
+        memberId: data.memberId,
+        roleId: Number(payload.roleId),
+        membershipCategory,
+        memberName: payload.fullName,
+        memberEmail: payload.email,
+        profilePhotoUri: profilePhoto?.uri ?? null,
+      };
+      // Never persist the password or payment token in AsyncStorage.
+      await AsyncStorage.setItem('paymentGrace', JSON.stringify({
+        pending: true,
+        registeredAt: Date.now(),
+        memberId: data.memberId,
+        paymentParams,
+      }));
+      if (payNow && data.paymentToken &&
+          Date.parse(data.paymentTokenExpiresAt) > Date.now()) {
+        const openPayment = () => navigation.replace('RegistrationPayment', {
+          ...paymentParams,
+          paymentToken: data.paymentToken,
+          paymentTokenExpiresAt: data.paymentTokenExpiresAt,
+        });
+        if (photoUploadError) {
+          Alert.alert('Profile Photo', photoUploadError, [{ text: 'Continue', onPress: openPayment }]);
+        } else {
+          openPayment();
+        }
+        return;
+      }
+      Alert.alert('Registration Successful!',
+        (payNow
+          ? 'Your account was created. Please login to continue payment.'
+          : 'Your account has a 3-day grace period. Please login and complete payment before it expires.') +
+        (photoUploadError ? `\n\n${photoUploadError}` : ''),
+        [{ text: 'Login', onPress: () => navigation.replace('Login') }],
+        { cancelable: false });
+    } catch (error) {
+      if (accountCreated) {
+        Alert.alert('Account Created', 'Please login to continue payment.',
+          [{ text: 'Login', onPress: () => navigation.replace('Login') }],
+          { cancelable: false });
+      } else {
+        Alert.alert('Registration Error', 'Registration could not be confirmed. If your account was created, please login instead of registering again.');
+      }
     } finally {
+      registrationBusy.current = false;
       setLoading(false);
     }
   };
 
   const handleSignup = async () => {
+    if (registrationBusy.current || loading) return;
     if (!validate()) return;
+    if (![2, 5, 6].includes(Number(roleId))) {
+      Alert.alert('Invalid Category', 'Please select a valid membership category.');
+      return;
+    }
     if (!route?.params?.termsAccepted) {
       Alert.alert(
         'Terms Required',
@@ -574,18 +586,12 @@ const SignupScreen = ({ navigation, route }) => {
       [
         {
           text: 'Pay Now',
-          // No account exists yet. We hand the raw payload to the payment
-          // screen and only call /Auth/signup once Razorpay confirms success.
-          onPress: () => navigation.navigate('RegistrationPayment', {
-            pendingSignup: payload,
-            membershipCategory: membershipCategory,
-            profilePhotoUri: profilePhoto?.uri ?? null,
-          }),
+          onPress: () => registerMember(payload, true),
         },
         {
           text: 'Pay Later (3 Days)',
           style: 'cancel',
-          onPress: () => registerAndGoToLogin(payload),
+          onPress: () => registerMember(payload, false),
         },
       ],
     );

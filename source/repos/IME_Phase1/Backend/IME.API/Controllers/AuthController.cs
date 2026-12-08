@@ -24,13 +24,20 @@ public class AuthController : ControllerBase
         _jwtService = jwtService;
     }
 
+
     [HttpPost("login")]
-    public async Task<ActionResult<ApiResponse<LoginResponseDTO>>> Login([FromBody] LoginRequestDTO request)
+    public async Task<ActionResult<ApiResponse<LoginResponseDTO>>> Login(
+        [FromBody] LoginRequestDTO request)
     {
         try
         {
-            var user = await _authRepository.GetUserByEmailAsync(request.Email);
-            if (user == null || !_passwordService.VerifyPassword(request.Password, user.PasswordHash))
+            var user = await _authRepository
+                .GetUserByEmailAsync(request.Email);
+
+            if (user == null ||
+                !_passwordService.VerifyPassword(
+                    request.Password,
+                    user.PasswordHash))
             {
                 return Ok(new ApiResponse<LoginResponseDTO>
                 {
@@ -38,6 +45,7 @@ public class AuthController : ControllerBase
                     Message = "Invalid email or password"
                 });
             }
+
             if (!user.IsActive)
             {
                 return Ok(new ApiResponse<LoginResponseDTO>
@@ -46,45 +54,139 @@ public class AuthController : ControllerBase
                     Message = "Account is inactive"
                 });
             }
-            // Get additional user info with role
-            var userWithDetails = await _authRepository.ValidateUserCredentialsAsync(request.Email, user.PasswordHash);
-            var fullUser = userWithDetails ?? user;
-            // Grace period expired — block login, return data so frontend can navigate to payment
-            if (fullUser.LoginStatus == "GRACE_EXPIRED")
+
+            var fullUser = await _authRepository
+                .ValidateUserCredentialsAsync(
+                    request.Email,
+                    user.PasswordHash);
+
+            if (fullUser == null)
             {
                 return Ok(new ApiResponse<LoginResponseDTO>
                 {
                     Success = false,
+                    Message = "Unable to validate account details"
+                });
+            }
+
+            // =================================================
+            // GRACE PERIOD EXPIRED - PAYMENT ONLY
+            // =================================================
+
+            if (fullUser.LoginStatus == "GRACE_EXPIRED")
+            {
+                bool isPaymentRole =
+                    fullUser.RoleId == 2 ||
+                    fullUser.RoleId == 5 ||
+                    fullUser.RoleId == 6;
+
+                if (!isPaymentRole ||
+                    !fullUser.MemberId.HasValue ||
+                    fullUser.MemberId.Value <= 0)
+                {
+                    return Ok(new ApiResponse<LoginResponseDTO>
+                    {
+                        Success = false,
+                        Message = "Invalid membership details"
+                    });
+                }
+
+                var (paymentToken, paymentTokenExpiresAt) =
+                    _jwtService.GeneratePaymentToken(
+                        fullUser.UserId,
+                        fullUser.RoleId,
+                        fullUser.MemberId.Value);
+
+                return Ok(new ApiResponse<LoginResponseDTO>
+                {
+                    Success = false,
+
                     Message = "GRACE_EXPIRED",
+
                     Data = new LoginResponseDTO
                     {
                         UserId = fullUser.UserId,
+
                         MemberId = fullUser.MemberId,
+
                         Email = fullUser.Email,
+
                         FullName = fullUser.FullName,
-                        LoginStatus = "GRACE_EXPIRED"
+
+                        RoleId = fullUser.RoleId,
+
+                        RoleName = fullUser.RoleName,
+
+                        ProfilePhotoPath =
+                            fullUser.ProfilePhotoPath,
+
+                        MembershipStatus =
+                            fullUser.MembershipStatus,
+
+                        GraceExpiryDate =
+                            fullUser.GraceExpiryDate,
+
+                        LoginStatus = "GRACE_EXPIRED",
+
+                        ClubId = fullUser.ClubId,
+
+                        Occupation = fullUser.Occupation,
+
+                        // No normal login token
+                        Token = string.Empty,
+
+                        // Payment-only token
+                        PaymentToken = paymentToken,
+
+                        PaymentTokenExpiresAt =
+                            paymentTokenExpiresAt
                     }
                 });
             }
-            // Generate JWT token
-            var (token, expiresAt) = _jwtService.GenerateToken(fullUser.UserId, fullUser.RoleId, fullUser.RoleName, fullUser.MemberId, fullUser.Email);
+
+            // =================================================
+            // NORMAL LOGIN - EXISTING FLOW
+            // =================================================
+
+            var (token, expiresAt) =
+                _jwtService.GenerateToken(
+                    fullUser.UserId,
+                    fullUser.RoleId,
+                    fullUser.RoleName,
+                    fullUser.MemberId,
+                    fullUser.Email);
+
             var response = new LoginResponseDTO
             {
                 UserId = fullUser.UserId,
+
                 Email = fullUser.Email,
+
                 RoleId = fullUser.RoleId,
+
                 RoleName = fullUser.RoleName,
+
                 MemberId = fullUser.MemberId,
+
                 FullName = fullUser.FullName,
+
                 ProfilePhotoPath = fullUser.ProfilePhotoPath,
+
                 Token = token,
+
                 ExpiresAt = expiresAt,
+
                 MembershipStatus = fullUser.MembershipStatus,
+
                 GraceExpiryDate = fullUser.GraceExpiryDate,
+
                 LoginStatus = fullUser.LoginStatus,
+
                 ClubId = fullUser.ClubId,
-                Occupation = fullUser.Occupation,
+
+                Occupation = fullUser.Occupation
             };
+
             return Ok(new ApiResponse<LoginResponseDTO>
             {
                 Success = true,
@@ -92,13 +194,15 @@ public class AuthController : ControllerBase
                 Data = response
             });
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return StatusCode(500, new ApiResponse<LoginResponseDTO>
-            {
-                Success = false,
-                Message = $"Error: {ex.Message}"
-            });
+            return StatusCode(
+                500,
+                new ApiResponse<LoginResponseDTO>
+                {
+                    Success = false,
+                    Message = "An error occurred during login."
+                });
         }
     }
 
@@ -199,19 +303,62 @@ public class AuthController : ControllerBase
 
             if (userId > 0)
             {
+                // Admin registration - existing flow unchanged
+                if (isAdmin)
+                {
+                    return Ok(new ApiResponse<object>
+                    {
+                        Success = true,
+                        Message = "Admin registered successfully.",
+                        Data = new
+                        {
+                            UserId = userId,
+                            MemberId = memberId,
+                            CountryName = countryName,
+                            StateName = stateName,
+                            ClubName = clubName
+                        }
+                    });
+                }
+
+                // Normal membership registration
+                string? paymentToken = null;
+                DateTimeOffset? paymentTokenExpiresAt = null;
+
+                bool isPaymentRole =
+                    request.RoleId == 2 ||
+                    request.RoleId == 5 ||
+                    request.RoleId == 6;
+
+                if (isPaymentRole &&
+                    memberId is int validMemberId &&
+                    validMemberId > 0)
+                {
+                    var paymentAuth =
+                        _jwtService.GeneratePaymentToken(
+                            userId,
+                            request.RoleId,
+                            validMemberId);
+
+                    paymentToken = paymentAuth.Token;
+                    paymentTokenExpiresAt = paymentAuth.ExpiresAt;
+                }
+
                 return Ok(new ApiResponse<object>
                 {
                     Success = true,
-                    Message = isAdmin
-                        ? "Admin registered successfully."
-                        : "Registration successful. Pending admin approval.",
+                    Message = "Registration successful. Pending admin approval.",
                     Data = new
                     {
                         UserId = userId,
                         MemberId = memberId,
-                        CountryName = countryName,  // from JOIN
-                        StateName = stateName,      // from JOIN
-                        ClubName = clubName,        // from JOIN
+                        CountryName = countryName,
+                        StateName = stateName,
+                        ClubName = clubName,
+                        RoleId = request.RoleId,
+                        MembershipStatus = "Pending",
+                        PaymentToken = paymentToken,
+                        PaymentTokenExpiresAt = paymentTokenExpiresAt
                     }
                 });
             }

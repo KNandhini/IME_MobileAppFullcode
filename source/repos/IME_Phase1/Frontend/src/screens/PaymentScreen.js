@@ -1,531 +1,681 @@
+
 import { COLORS } from './theme';
-import React, { useState, useEffect } from 'react';
-import { View, ScrollView, Alert, ActivityIndicator, Modal } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+
+import {
+  View,
+  ScrollView,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
+
 import { AppText as Text } from '../components/IMEText';
-import { WebView } from 'react-native-webview';
-import { Button, Card, RadioButton, IconButton } from 'react-native-paper';
+
+import {
+  Button,
+  Card,
+  RadioButton,
+} from 'react-native-paper';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import api from '../utils/api';
+import RazorpayCheckout from 'react-native-razorpay';
+
 import { paymentService } from '../services/paymentService';
 import { PaymentScreenStyles as styles } from './screenStyles';
-import { getSafeErrorMessage } from '../utils/errorHandler';
-
-const RAZORPAY_KEY = 'rzp_test_6pwjCwtwwp3YOu';
-
-const escapeJS = (value = '') =>
-  String(value)
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, "\\'")
-    .replace(/\n/g, '\\n')
-    .replace(/\r/g, '\\r');
-
-// Category string -> RoleId. MUST exactly match the RoleId values used in
-// SetAnnualFeeScreen.js's MEMBERSHIP_CATEGORIES list — these are the actual
-// database RoleId values in use, not a clean 1/2/3 sequence.
-const CATEGORY_TO_ROLE_ID = {
-  'Serving / Retired Engineers': 2,
-  'Engineering Students': 6,
-  'Organisations / Others': 5,
-};
 
 const PaymentScreen = ({ navigation, route }) => {
-  const {
-    membershipCategory = '',
-    memberName = '',
-    memberEmail = '',
-    memberId: routeMemberId = null,
-    // feeAmount from route.params is only used as a last-resort fallback if
-    // the backend fetch below fails — the DB is the source of truth now.
-    feeAmount: fallbackFeeAmount = 0,
-  } = route?.params || {};
+
+  // ==========================================
+  // STATE
+  // ==========================================
 
   const [loading, setLoading] = useState(true);
-  const [feeAmount, setFeeAmount] = useState(fallbackFeeAmount);
+  const [feeAmount, setFeeAmount] = useState(0);
   const [feeError, setFeeError] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState('razorpay');
-  const [processingPayment, setProcessingPayment] = useState(false);
-  const [memberId, setMemberId] = useState(routeMemberId);
+
+  const [paymentMethod, setPaymentMethod] =
+    useState('razorpay');
+
+  const [processingPayment, setProcessingPayment] =
+    useState(false);
+
+  const [paymentBlocked, setPaymentBlocked] =
+    useState(false);
+
+  const [paymentCompleted, setPaymentCompleted] =
+    useState(false);
+
   const [userData, setUserData] = useState(null);
-  const [showWebView, setShowWebView] = useState(false);
+
+  const [membershipCategory, setMembershipCategory] =
+    useState('');
+
+  const busy = useRef(false);
+  const pending = useRef(null);
+
+  const storageKey = userData
+    ? `pendingRazorpay:${userData.userId}`
+    : null;
+
+  // ==========================================
+  // LOAD MEMBER AND MEMBERSHIP FEE
+  // ==========================================
 
   useEffect(() => {
-    loadMember();
-    loadAuthoritativeFee();
+    loadPaymentDetails();
   }, []);
 
-  // Fetch the real, current fee for this category directly from the
-  // database, instead of trusting whatever SignupScreen calculated.
-  const loadAuthoritativeFee = async () => {
-    const roleId = CATEGORY_TO_ROLE_ID[membershipCategory];
+  const loadPaymentDetails = async () => {
 
-    if (!roleId) {
-      console.warn('Unknown membership category, cannot resolve RoleId:', membershipCategory);
+    setLoading(true);
+    setFeeError(false);
+
+    try {
+
+      const storedUser = await AsyncStorage.getItem(
+        'userData'
+      );
+
+      const token = await AsyncStorage.getItem(
+        'authToken'
+      );
+
+      const user = JSON.parse(storedUser || 'null');
+
+      if (
+        !token ||
+        !user?.memberId ||
+        !user?.userId ||
+        ![2, 5, 6].includes(Number(user.roleId))
+      ) {
+        throw new Error('Login required');
+      }
+
+      setUserData(user);
+
+      // Check whether an earlier payment is pending.
+      const savedPayment = await AsyncStorage.getItem(
+        `pendingRazorpay:${user.userId}`
+      );
+
+      if (savedPayment) {
+        setPaymentBlocked(true);
+        pending.current = JSON.parse(savedPayment);
+      }
+
+      // Get current membership fee from backend.
+      const fee = await paymentService.getCurrentFee(
+        user.roleId
+      );
+
+      const currentAmount = Number(fee.data?.amount);
+
+      if (
+        !fee.success ||
+        !fee.data ||
+        !Number.isFinite(currentAmount) ||
+        currentAmount <= 0
+      ) {
+        throw new Error('Membership fee unavailable');
+      }
+
+      setFeeAmount(currentAmount);
+
+      const categoryNames = {
+        2: 'Serving / Retired Engineers',
+        5: 'Organisations / Others',
+        6: 'Engineering Students',
+      };
+
+      setMembershipCategory(
+        categoryNames[Number(user.roleId)] ||
+        fee.data.roleName ||
+        user.roleName ||
+        'Membership Fee'
+      );
+
+    } catch (error) {
+
       setFeeError(true);
+
+      Alert.alert(
+        'Unable to load payment',
+        'Please check your login and membership fee.'
+      );
+
+    } finally {
+
+      setLoading(false);
+
+    }
+  };
+
+  // ==========================================
+  // VERIFY PAYMENT WITH BACKEND
+  // ==========================================
+
+  const verify = async (details) => {
+
+    if (
+      !details?.razorpayOrderId ||
+      !details?.razorpayPaymentId ||
+      !details?.razorpaySignature
+    ) {
+      throw new Error('Incomplete payment details');
+    }
+
+    const result = await paymentService.verifyPayment({
+      razorpayOrderId: details.razorpayOrderId,
+      razorpayPaymentId: details.razorpayPaymentId,
+      razorpaySignature: details.razorpaySignature,
+    });
+
+    if (!result?.success) {
+      throw new Error('Payment verification pending');
+    }
+
+    // Backend has confirmed successful payment.
+    setPaymentCompleted(true);
+    setPaymentBlocked(true);
+
+    pending.current = null;
+
+    // Local storage cleanup must not change
+    // an already successful payment into a failure.
+    try {
+      if (storageKey) {
+        await AsyncStorage.removeItem(storageKey);
+      }
+    } catch {
+      // A repeated verification is handled
+      // by the backend's idempotent procedure.
+    }
+
+    Alert.alert(
+      'Payment Successful',
+      `Payment ID: ${details.razorpayPaymentId}\n\n` +
+      'Your membership payment has been completed successfully.',
+      [
+        {
+          text: 'OK',
+          onPress: () => {
+            if (navigation.canGoBack()) {
+              navigation.goBack();
+            }
+          },
+        },
+      ],
+      { cancelable: false }
+    );
+  };
+
+  // ==========================================
+  // RETRY PAYMENT VERIFICATION
+  // ==========================================
+
+  const retryVerification = async () => {
+
+    if (busy.current || paymentCompleted) return;
+
+    const details = pending.current;
+
+    if (
+      !details?.razorpayOrderId ||
+      !details?.razorpayPaymentId ||
+      !details?.razorpaySignature
+    ) {
+
+      Alert.alert(
+        'Payment Status Pending',
+        `Order ID: ${details?.razorpayOrderId || 'Unavailable'}\n\n` +
+        'Please contact support to confirm your payment status. ' +
+        'Do not make another payment until it is confirmed.'
+      );
+
       return;
     }
 
+    busy.current = true;
+    setProcessingPayment(true);
+
     try {
-      const res = await api.get(`/payment/current-fee/${roleId}`);
-      Alert.alert('FEE FETCH DEBUG', 'category: ' + membershipCategory + ' | roleId used: ' + roleId + ' | API returned amount: ' + (res.data.data ? res.data.data.amount : 'none'));
-      if (res.data.success && res.data.data) {
-        setFeeAmount(res.data.data.amount);
-        setFeeError(false);
-      } else {
-        console.warn('No active fee returned for roleId', roleId, res.data.message);
-        setFeeError(true);
-      }
-    } catch (e) {
-      console.warn('Failed to fetch current fee:', e.message);
-      setFeeError(true);
-    }
-  };
 
-  const loadMember = async () => {
-    setLoading(true);
-    try {
-      const userStr = await AsyncStorage.getItem('userData');
+      await verify(details);
 
-      if (userStr) {
-        const user = JSON.parse(userStr);
+    } catch {
 
-        setMemberId(routeMemberId || user.memberId);
+      Alert.alert(
+        'Verification Pending',
+        `Payment ID: ${details.razorpayPaymentId}\n\n` +
+        'Please retry verification or contact support. ' +
+        'Do not pay again.'
+      );
 
-        setUserData({
-          ...user,
-          fullName: memberName || user.fullName,
-          email: memberEmail || user.email,
-        });
-      } else {
-        setMemberId(routeMemberId);
-        setUserData({
-          fullName: memberName,
-          email: memberEmail,
-        });
-      }
-    } catch (error) {
-      Alert.alert('Error', 'Failed to load member information');
     } finally {
-      setLoading(false);
+
+      busy.current = false;
+      setProcessingPayment(false);
+
     }
   };
 
-  const getRazorpayHTML = () => `
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta http-equiv="Content-Security-Policy"
-              content="default-src * 'unsafe-inline' 'unsafe-eval';
-                       script-src * 'unsafe-inline' 'unsafe-eval';
-                       connect-src *;
-                       img-src * data: blob:;
-                       frame-src *;
-                       style-src * 'unsafe-inline';">
-        <style>
-          * { margin: 0; padding: 0; box-sizing: border-box; }
-          body {
-            font-family: sans-serif;
-            background: #f0f4f8;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-          }
-          .card {
-            background: #fff;
-            border-radius: 16px;
-            padding: 28px 20px;
-            width: 100%;
-            max-width: 400px;
-            box-shadow: 0 4px 24px rgba(0,0,0,0.10);
-            text-align: center;
-          }
-          .logo {
-            width: 56px; height: 56px;
-            background: ${COLORS.primary};
-            border-radius: 50%;
-            line-height: 56px;
-            font-size: 28px;
-            margin: 0 auto 12px;
-          }
-          .title { font-size: 20px; font-weight: bold; color: #1a237e; }
-          .subtitle { font-size: 13px; color: #888; margin-top: 4px; margin-bottom: 20px; }
-          .amount-box {
-            background: #e3f2fd;
-            border-radius: 10px;
-            padding: 14px;
-            margin-bottom: 24px;
-          }
-          .amount-label { font-size: 13px; color: ${COLORS.primary}; }
-          .amount-value { font-size: 32px; font-weight: bold; color: #1565C0; }
-          .spinner {
-            border: 4px solid #e0e0e0;
-            border-top: 4px solid ${COLORS.primary};
-            border-radius: 50%;
-            width: 40px; height: 40px;
-            animation: spin 0.8s linear infinite;
-            margin: 0 auto 12px;
-          }
-          @keyframes spin { to { transform: rotate(360deg); } }
-          #statusText { color: #555; font-size: 15px; margin-bottom: 8px; }
-          #errorBox {
-            display: none;
-            background: #ffebee;
-            border-radius: 10px;
-            padding: 16px;
-            color: #c62828;
-            font-size: 14px;
-            margin-top: 12px;
-          }
-          .retry-btn {
-            margin-top: 12px;
-            background: ${COLORS.primary};
-            color: #fff;
-            border: none;
-            border-radius: 8px;
-            padding: 10px 28px;
-            font-size: 15px;
-            cursor: pointer;
-          }
-          .secure { margin-top: 16px; color: #aaa; font-size: 12px; }
-        </style>
-      </head>
-      <body>
-        <div class="card">
-          <div class="logo">💳</div>
-          <div class="title">Membership Portal</div>
-          <div class="subtitle">Secure Payment via Razorpay</div>
+  // ==========================================
+  // CREATE ORDER AND OPEN RAZORPAY
+  // ==========================================
 
-          <div class="amount-box">
-            <div class="amount-label">${membershipCategory}</div>
-            <div class="amount-value">₹${Number(feeAmount).toLocaleString('en-IN')}</div>
-          </div>
+  const handleRazorpayPayment = async () => {
 
-          <div id="loader">
-            <div class="spinner"></div>
-            <div id="statusText">Connecting to Razorpay...</div>
-          </div>
+    if (
+      busy.current ||
+      paymentBlocked ||
+      paymentCompleted ||
+      feeError ||
+      !userData ||
+      !storageKey ||
+      !Number.isFinite(feeAmount) ||
+      feeAmount <= 0
+    ) {
+      return;
+    }
 
-          <div id="errorBox">
-            ⚠️ Could not connect to Razorpay.<br/>Check internet connection.
-            <br/><button class="retry-btn" onclick="loadRazorpay()">Retry</button>
-          </div>
+    busy.current = true;
+    setProcessingPayment(true);
 
-          <div class="secure">🔒 Secured by Razorpay</div>
-        </div>
+    let checkoutStarted = false;
 
-        <script>
-          var RZP_LOADED = false;
-
-          function loadRazorpay() {
-            RZP_LOADED = false;
-            document.getElementById('loader').style.display = 'block';
-            document.getElementById('errorBox').style.display = 'none';
-            document.getElementById('statusText').innerText = 'Connecting to Razorpay...';
-
-            var existing = document.getElementById('rzp-script');
-            if (existing) existing.remove();
-
-            var timeout = setTimeout(function() {
-              if (!RZP_LOADED) {
-                document.getElementById('loader').style.display = 'none';
-                document.getElementById('errorBox').style.display = 'block';
-                window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'SCRIPT_LOAD_FAILED' }));
-              }
-            }, 15000);
-
-            var script = document.createElement('script');
-            script.id = 'rzp-script';
-            script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-
-            script.onload = function() {
-              clearTimeout(timeout);
-              RZP_LOADED = true;
-              document.getElementById('statusText').innerText = 'Opening payment...';
-              openRazorpay();
-            };
-
-            script.onerror = function() {
-              clearTimeout(timeout);
-              document.getElementById('loader').style.display = 'none';
-              document.getElementById('errorBox').style.display = 'block';
-              window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'SCRIPT_LOAD_FAILED' }));
-            };
-
-            document.head.appendChild(script);
-          }
-
-          function openRazorpay() {
-            var options = {
-              key: '${RAZORPAY_KEY}',
-              amount: ${Number(feeAmount) * 100},
-              currency: 'INR',
-              name: 'Membership Portal',
-              description: 'One-Time Membership Registration Fee',
-              theme: { color: COLORS.primary },
-              prefill: {
-                name: '${escapeJS(memberName || userData?.fullName || '')}',
-                email: '${escapeJS(memberEmail || userData?.email || '')}',
-                contact: '${escapeJS(userData?.phoneNumber || '')}',
-              },
-              handler: function(response) {
-                document.getElementById('statusText').innerText = 'Payment successful!';
-                window.ReactNativeWebView.postMessage(JSON.stringify({
-                  type: 'PAYMENT_SUCCESS',
-                  paymentId: response.razorpay_payment_id,
-                  orderId: response.razorpay_order_id || '',
-                  signature: response.razorpay_signature || '',
-                }));
-              },
-              modal: {
-                ondismiss: function() {
-                  window.ReactNativeWebView.postMessage(JSON.stringify({
-                    type: 'PAYMENT_CANCELLED'
-                  }));
-                },
-                escape: false,
-                handleback: true,
-                animation: true,
-              },
-            };
-
-            try {
-              var rzp = new Razorpay(options);
-              rzp.on('payment.failed', function(response) {
-                window.ReactNativeWebView.postMessage(JSON.stringify({
-                  type: 'PAYMENT_FAILED',
-                  status: response.error.code || null,
-                }));
-              });
-              rzp.open();
-            } catch(e) {
-              document.getElementById('loader').style.display = 'none';
-              document.getElementById('errorBox').style.display = 'block';
-              window.ReactNativeWebView.postMessage(JSON.stringify({
-                type: 'PAYMENT_FAILED',
-                status: null,
-              }));
-            }
-          }
-
-          window.onload = function() { loadRazorpay(); };
-        </script>
-      </body>
-    </html>
-  `;
-
-  const handleWebViewMessage = async (event) => {
     try {
-      const data = JSON.parse(event.nativeEvent.data);
-      console.log('WebView message:', data);
 
-      if (data.type === 'PAYMENT_SUCCESS') {
-        setShowWebView(false);
-        setProcessingPayment(true);
-        try {
-          await paymentService.verifyPayment({
-            orderId: data.orderId,
-            paymentId: data.paymentId,
-            signature: data.signature,
-          });
+      // Check persisted payment again before creating
+      // another order.
+      const existingPayment =
+        await AsyncStorage.getItem(storageKey);
+
+      if (existingPayment) {
+
+        setPaymentBlocked(true);
+        pending.current = JSON.parse(existingPayment);
+
+        Alert.alert(
+          'Previous Payment Pending',
+          'Please confirm your previous payment before paying again.'
+        );
+
+        return;
+      }
+
+      // STEP 1: Create order using backend API.
+      const response = await paymentService.createOrder(
+        Number(userData.memberId),
+        Number(userData.roleId)
+      );
+
+      const order = response?.data;
+
+      if (
+        !response?.success ||
+        !order?.orderId ||
+        !order?.keyId ||
+        !Number.isSafeInteger(order.amount) ||
+        order.amount <= 0 ||
+        order.currency !== 'INR'
+      ) {
+        throw new Error('Invalid Razorpay order');
+      }
+
+      // STEP 2: Confirm server amount matches displayed fee.
+      // Razorpay amount is in paise.
+      const expectedAmount = Math.round(
+        feeAmount * 100
+      );
+
+      if (order.amount !== expectedAmount) {
+
+        setFeeAmount(order.amount / 100);
+
+        Alert.alert(
+          'Membership Fee Updated',
+          'The membership fee has changed. ' +
+          'Please review the updated amount before paying.'
+        );
+
+        return;
+      }
+
+      // STEP 3: Save pending order BEFORE opening checkout.
+      const pendingOrder = {
+        razorpayOrderId: order.orderId,
+        razorpayPaymentId: null,
+        razorpaySignature: null,
+        amount: order.amount,
+      };
+
+      await AsyncStorage.setItem(
+        storageKey,
+        JSON.stringify(pendingOrder)
+      );
+
+      pending.current = pendingOrder;
+
+      setPaymentBlocked(true);
+
+      // STEP 4: Open native Razorpay checkout.
+      checkoutStarted = true;
+
+      const payment = await RazorpayCheckout.open({
+
+        key: order.keyId,
+
+        order_id: order.orderId,
+
+        amount: order.amount,
+
+        currency: order.currency,
+
+        name: 'IUEI',
+
+        description: 'Membership Payment',
+
+        prefill: {
+          name: userData.fullName || '',
+          email: userData.email || '',
+          contact: userData.contactNumber || '',
+        },
+
+        theme: {
+          color: COLORS.primary,
+        },
+
+      });
+
+      // STEP 5: Validate Razorpay callback details.
+      const details = {
+        razorpayOrderId: payment?.razorpay_order_id,
+        razorpayPaymentId: payment?.razorpay_payment_id,
+        razorpaySignature: payment?.razorpay_signature,
+        amount: order.amount,
+      };
+
+      if (
+        details.razorpayOrderId !== order.orderId ||
+        !details.razorpayPaymentId ||
+        !details.razorpaySignature
+      ) {
+        throw new Error('Incomplete checkout response');
+      }
+
+      pending.current = details;
+
+      // STEP 6: Persist details for verification recovery.
+      // If storage fails, still attempt server verification.
+      try {
+
+        await AsyncStorage.setItem(
+          storageKey,
+          JSON.stringify(details)
+        );
+
+      } catch {
+        // Payment details remain available in memory.
+      }
+
+      // STEP 7: Verify payment and activate membership.
+      await verify(details);
+
+    } catch (error) {
+
+      if (checkoutStarted) {
+
+        setPaymentBlocked(true);
+
+        const paymentId =
+          pending.current?.razorpayPaymentId;
+
+        const orderId =
+          pending.current?.razorpayOrderId;
+
+        if (paymentId) {
+
           Alert.alert(
-            '✅ Payment Successful',
-            `Payment ID: ${data.paymentId}`,
-            [
-              { text: 'View History', onPress: () => navigation.navigate('PaymentHistory') },
-              { text: 'OK' },
-            ]
+            'Payment Verification Pending',
+            `Payment ID: ${paymentId}\n\n` +
+            'Please retry verification. Do not pay again.'
           );
-        } catch (err) {
-          Alert.alert('Payment Done', `Payment ID: ${data.paymentId}\nVerification pending.`);
-        } finally {
-          setProcessingPayment(false);
+
+        } else {
+
+          Alert.alert(
+            'Payment Not Confirmed',
+            `Order ID: ${orderId || 'Unavailable'}\n\n` +
+            'Checkout was cancelled, interrupted or not completed. ' +
+            'Please confirm your payment status before paying again.'
+          );
+
         }
 
-      } else if (data.type === 'PAYMENT_CANCELLED') {
-        setShowWebView(false);
-        Alert.alert('Cancelled', 'Payment was cancelled.');
+      } else {
 
-      } else if (data.type === 'PAYMENT_FAILED') {
-        setShowWebView(false);
-        Alert.alert('Payment Failed', getSafeErrorMessage(data));
+        Alert.alert(
+          'Unable to Create Payment',
+          'Please check your connection and try again.'
+        );
 
-      } else if (data.type === 'SCRIPT_LOAD_FAILED') {
-        // ✅ Don't close WebView — let user retry from inside
-        console.log('Razorpay script failed to load');
       }
-    } catch (e) {
-      console.error('WebView message parse error:', e);
+
+    } finally {
+
+      busy.current = false;
+      setProcessingPayment(false);
+
     }
   };
 
-  const handleRazorpayPayment = () => {
-    if (!memberId) {
-      Alert.alert('Error', 'Member information not found');
-      return;
-    }
-
-    if (!membershipCategory) {
-      Alert.alert('Error', 'Membership category not found');
-      return;
-    }
-
-    if (feeError) {
-      Alert.alert('Error', 'Could not load the current fee for this category. Please try again.');
-      return;
-    }
-
-    if (!feeAmount || Number(feeAmount) <= 0) {
-      Alert.alert('Error', 'Invalid membership fee');
-      return;
-    }
-
-    setShowWebView(true);
-  };
+  // ==========================================
+  // LOADING SCREEN
+  // ==========================================
 
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+        <ActivityIndicator
+          size="large"
+          color={COLORS.accent}
+        />
       </View>
     );
   }
 
+  // ==========================================
+  // EXISTING UI DESIGN
+  // ==========================================
+
   return (
+
     <View style={{ flex: 1 }}>
 
-      {/* ✅ Razorpay WebView Modal */}
-      <Modal
-        visible={showWebView}
-        animationType="slide"
-        onRequestClose={() => setShowWebView(false)}
-      >
-        <View style={styles.webViewContainer}>
-          <View style={styles.webViewHeader}>
-            <Text style={styles.webViewTitle}>Secure Payment</Text>
-            <IconButton
-              icon="close"
-              size={24}
-              onPress={() => setShowWebView(false)}
-            />
-          </View>
-          <WebView
-            source={{
-              html: getRazorpayHTML(),
-              baseUrl: 'https://checkout.razorpay.com', // ✅ critical for Android
-            }}
-            onMessage={handleWebViewMessage}
-            javaScriptEnabled={true}
-            domStorageEnabled={true}
-            startInLoadingState={true}
-            originWhitelist={['*']}
-            mixedContentMode="always"
-            thirdPartyCookiesEnabled={true}
-            allowUniversalAccessFromFileURLs={true}
-            allowFileAccessFromFileURLs={true}
-            allowsInlineMediaPlayback={true}
-            onError={(e) => {
-              console.log('WebView error:', e.nativeEvent);
-              Alert.alert('Error', 'Failed to load payment page');
-              setShowWebView(false);
-            }}
-            renderLoading={() => (
-              <View style={styles.webViewLoading}>
-                <ActivityIndicator size="large" color={COLORS.accent} />
-                <Text style={{ marginTop: 10, color: '#666' }}>Loading...</Text>
-              </View>
-            )}
-          />
-        </View>
-      </Modal>
-
       <ScrollView style={styles.container}>
+
+        {/* MEMBERSHIP FEE CARD */}
+
         <Card style={styles.feeCard}>
+
           <Card.Content>
+
             <Text style={styles.feeLabel}>
-              {membershipCategory || 'Membership Registration Fee'}
+              {membershipCategory ||
+                'Membership Registration Fee'}
             </Text>
+
             {feeError ? (
-              <Text style={[styles.feeAmount, { color: '#c62828', fontSize: 16 }]}>
+
+              <Text
+                style={[
+                  styles.feeAmount,
+                  {
+                    color: '#c62828',
+                    fontSize: 16,
+                  },
+                ]}
+              >
                 Unable to load current fee
               </Text>
+
             ) : (
+
               <Text style={styles.feeAmount}>
                 ₹{Number(feeAmount).toLocaleString('en-IN')}
               </Text>
+
             )}
-            <Text style={styles.feeYear}>For Year {new Date().getFullYear()}</Text>
+
+            <Text style={styles.feeYear}>
+              For Year {new Date().getFullYear()}
+            </Text>
+
           </Card.Content>
+
         </Card>
+
+        {/* PAYMENT METHOD CARD */}
 
         <Card style={styles.methodCard}>
+
           <Card.Content>
-            <Text style={styles.sectionTitle}>Select Payment Method</Text>
+
+            <Text style={styles.sectionTitle}>
+              Select Payment Method
+            </Text>
+
             <RadioButton.Group
-              onValueChange={(value) => setPaymentMethod(value)}
+              onValueChange={(value) =>
+                setPaymentMethod(value)
+              }
               value={paymentMethod}
             >
+
               <View style={styles.radioItem}>
+
                 <RadioButton value="razorpay" />
-                <Text style={styles.radioLabel}>Razorpay (Card / UPI / Net Banking)</Text>
+
+                <Text style={styles.radioLabel}>
+                  Razorpay (Card / UPI / Net Banking)
+                </Text>
+
               </View>
+
             </RadioButton.Group>
+
           </Card.Content>
+
         </Card>
 
+        {/* PAYMENT ACTION CARD */}
+
         {paymentMethod === 'razorpay' && (
+
           <Card style={styles.actionCard}>
+
             <Card.Content>
+
               <View style={styles.amountBreakdown}>
+
                 <View style={styles.breakdownRow}>
+
                   <Text style={styles.breakdownLabel}>
                     {membershipCategory || 'Membership Fee'}
                   </Text>
+
                   <Text style={styles.breakdownValue}>
                     ₹{Number(feeAmount).toLocaleString('en-IN')}
                   </Text>
+
                 </View>
+
                 <View style={styles.breakdownDivider} />
+
                 <View style={styles.breakdownRow}>
-                  <Text style={styles.breakdownTotal}>Total Payable</Text>
+
+                  <Text style={styles.breakdownTotal}>
+                    Total Payable
+                  </Text>
+
                   <Text style={styles.breakdownTotalValue}>
                     ₹{Number(feeAmount).toLocaleString('en-IN')}
                   </Text>
+
                 </View>
+
               </View>
 
               <Text style={styles.infoText}>
-                🔒 Secured by Razorpay — Pay via UPI, Card or Net Banking
+                🔒 Secured by Razorpay — Pay via UPI,
+                Card or Net Banking
               </Text>
 
               <Button
                 mode="contained"
                 onPress={handleRazorpayPayment}
                 loading={processingPayment}
-                disabled={processingPayment || feeError}
+                disabled={
+                  processingPayment ||
+                  feeError ||
+                  paymentBlocked ||
+                  paymentCompleted
+                }
                 style={styles.payButton}
                 buttonColor={COLORS.primary}
-                icon="credit-card"
+                icon={
+                  paymentCompleted
+                    ? 'check-circle'
+                    : 'credit-card'
+                }
               >
-                Pay ₹{Number(feeAmount).toLocaleString('en-IN')}
+
+                {paymentCompleted
+                  ? 'Payment Completed'
+                  : `Pay ₹${Number(feeAmount).toLocaleString('en-IN')}`}
+
               </Button>
+
             </Card.Content>
+
           </Card>
+
         )}
+
+        {/* RETRY PAYMENT VERIFICATION */}
+
+        {paymentBlocked && !paymentCompleted && (
+
+          <Button
+            mode="outlined"
+            disabled={processingPayment}
+            onPress={retryVerification}
+            style={{ margin: 12 }}
+          >
+            {pending.current?.razorpaySignature
+              ? 'Retry Payment Verification'
+              : 'Check Pending Payment'}
+          </Button>
+
+        )}
+
+        {/* PAYMENT HISTORY */}
 
         <Button
           mode="text"
-          onPress={() => navigation.navigate('PaymentHistory')}
+          onPress={() =>
+            navigation.navigate('PaymentHistory')
+          }
           style={styles.historyButton}
         >
           View Payment History
         </Button>
+
       </ScrollView>
+
     </View>
+
   );
 };
-
-
 
 export default PaymentScreen;
