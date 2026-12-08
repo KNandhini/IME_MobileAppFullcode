@@ -144,6 +144,7 @@ const LawBotScreen = ({ navigation }) => {
   }, []);
 
   const addMessage = useCallback((sender, text) => {
+   
     setMessages(prev => [
       ...prev,
       { id: nextId(), sender, text, time: formatNow() },
@@ -152,6 +153,7 @@ const LawBotScreen = ({ navigation }) => {
   }, []);
 
   const sendQuestion = useCallback(async (question) => {
+   
     const q = (question || inputText).trim();
     if (!q || loading) return;
 

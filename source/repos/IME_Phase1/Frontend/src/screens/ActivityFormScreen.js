@@ -270,11 +270,13 @@ const ActivityFormScreen = ({ route, navigation }) => {
   };
 
   const update = (field, value) => {
+    
     setFormData((p) => ({ ...p, [field]: value }));
     setErrors((p) => (p[field] ? { ...p, [field]: null } : p));
   };
 
   const handlePickAttachment = async () => {
+    debugger;
     const totalCount = existingAttachments.length + attachments.length;
     if (totalCount >= 5) { Alert.alert('Limit reached', 'Max 5 attachments.'); return; }
     const slots = 5 - totalCount;
@@ -606,6 +608,7 @@ const ActivityFormScreen = ({ route, navigation }) => {
 
           <Field
             label="Time"
+            required
             error={errors.time}
             hint="e.g. 10.00 AM - 11.00 PM or 10 am - 11pm"
           >

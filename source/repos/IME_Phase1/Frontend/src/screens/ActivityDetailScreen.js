@@ -17,6 +17,7 @@ const API_BASE = (api.defaults.baseURL || '').replace(/\/api\/?$/, '');
 // Some endpoints return a raw disk path like "Uploads\activities\xyz.jpg"
 // instead of a loadable URL — normalize it so <Image> can actually fetch it.
 const toPublicUrl = (filePath) => {
+  
   if (!filePath) return null;
   if (filePath.startsWith('http')) return filePath;
   const idx = filePath.indexOf('Uploads\\');
