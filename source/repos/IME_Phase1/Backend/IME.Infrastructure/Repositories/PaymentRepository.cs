@@ -52,7 +52,7 @@ public class PaymentRepository : IPaymentRepository
                 FeeId = reader.GetInt32(reader.GetOrdinal("FeeId")),
                 RoleId = reader.GetInt32(reader.GetOrdinal("RoleId")),
                 Amount = reader.GetDecimal(reader.GetOrdinal("Amount")),
-                RoleName = reader.IsDBNull(reader.GetOrdinal("RoleName")) ? null
+                RoleName = reader.IsDBNull(reader.GetOrdinal("RoleName")) ? string.Empty
                 : reader.GetString(reader.GetOrdinal("RoleName")),
 
                 EffectiveFrom = reader.GetDateTime(reader.GetOrdinal("EffectiveFrom")),
@@ -128,8 +128,8 @@ public class PaymentRepository : IPaymentRepository
         command.Parameters.AddWithValue("@MemberId", memberId);
         command.Parameters.AddWithValue("@Status", status);
 
-        var rows = await command.ExecuteNonQueryAsync();
-        return rows > 0;
+        var rows = await command.ExecuteScalarAsync();
+        return rows != null && rows != DBNull.Value && Convert.ToInt32(rows) > 0;
     }
 
     public async Task<List<PaymentHistoryDTO>> GetPaymentHistoryAsync(int memberId)
@@ -283,5 +283,79 @@ public class PaymentRepository : IPaymentRepository
             });
         }
         return rows;
+    }
+
+    // Razorpay integration
+    public async Task<int> SaveRazorpayOrderAsync(RazorpayOrderDTO order)
+    {
+        using var connection = await _dbContext.CreateOpenConnectionAsync();
+        using var command = _dbContext.CreateStoredProcCommand("sp_SaveRazorpayOrder", connection);
+        command.Parameters.AddWithValue("@MemberId", order.MemberId);
+        command.Parameters.AddWithValue("@UserId", order.UserId);
+        command.Parameters.AddWithValue("@RoleId", order.RoleId);
+        command.Parameters.AddWithValue("@FeeId", order.FeeId);
+        command.Parameters.AddWithValue("@RazorpayOrderId", order.RazorpayOrderId);
+        command.Parameters.AddWithValue("@Amount", order.Amount);
+        command.Parameters.AddWithValue("@AmountInPaise", order.AmountInPaise);
+        var result = await command.ExecuteScalarAsync();
+        return Convert.ToInt32(result ?? 0);
+    }
+
+    public async Task<RazorpayOrderDTO?> GetRazorpayOrderAsync(string razorpayOrderId, int userId)
+    {
+        using var connection = await _dbContext.CreateOpenConnectionAsync();
+        using var command = _dbContext.CreateStoredProcCommand("sp_GetRazorpayOrder", connection);
+        command.Parameters.AddWithValue("@RazorpayOrderId", razorpayOrderId);
+        command.Parameters.AddWithValue("@UserId", userId);
+        using var reader = await command.ExecuteReaderAsync();
+        if (!await reader.ReadAsync()) return null;
+
+        return new RazorpayOrderDTO
+        {
+            Id = Convert.ToInt32(reader["Id"]),
+            MemberId = Convert.ToInt32(reader["MemberId"]),
+            UserId = Convert.ToInt32(reader["UserId"]),
+            RoleId = Convert.ToInt32(reader["RoleId"]),
+            FeeId = Convert.ToInt32(reader["FeeId"]),
+            RazorpayOrderId = Convert.ToString(reader["RazorpayOrderId"]) ?? string.Empty,
+            RazorpayPaymentId = reader["RazorpayPaymentId"] == DBNull.Value ? null : Convert.ToString(reader["RazorpayPaymentId"]),
+            Amount = Convert.ToDecimal(reader["Amount"]),
+            AmountInPaise = Convert.ToInt64(reader["AmountInPaise"]),
+            Currency = Convert.ToString(reader["Currency"]) ?? string.Empty,
+            Status = Convert.ToString(reader["Status"]) ?? string.Empty,
+            PaymentDate = reader["PaymentDate"] == DBNull.Value ? null : Convert.ToDateTime(reader["PaymentDate"]),
+            CreatedDate = Convert.ToDateTime(reader["CreatedDate"]),
+            UpdatedDate = reader["UpdatedDate"] == DBNull.Value ? null : Convert.ToDateTime(reader["UpdatedDate"])
+        };
+    }
+
+    // Call only after server-side signature and captured-payment verification.
+    public async Task<RazorpayPaymentResultDTO> CompleteRazorpayPaymentAsync(
+        string razorpayOrderId, string razorpayPaymentId, int userId, long verifiedAmountInPaise)
+    {
+        using var connection = await _dbContext.CreateOpenConnectionAsync();
+        using var command = _dbContext.CreateStoredProcCommand("sp_CompleteRazorpayPayment", connection);
+        command.Parameters.AddWithValue("@RazorpayOrderId", razorpayOrderId);
+        command.Parameters.AddWithValue("@RazorpayPaymentId", razorpayPaymentId);
+        command.Parameters.AddWithValue("@UserId", userId);
+        command.Parameters.AddWithValue("@VerifiedAmountInPaise", verifiedAmountInPaise);
+        using var reader = await command.ExecuteReaderAsync();
+        if (!await reader.ReadAsync())
+            return new RazorpayPaymentResultDTO { Success = false, Message = "No payment result returned." };
+
+        return new RazorpayPaymentResultDTO
+        {
+            Success = Convert.ToBoolean(reader["Success"]),
+            Message = Convert.ToString(reader["Message"]) ?? string.Empty,
+            PaymentId = reader["PaymentId"] == DBNull.Value ? null : Convert.ToInt32(reader["PaymentId"]),
+            MemberId = reader["MemberId"] == DBNull.Value ? null : Convert.ToInt32(reader["MemberId"]),
+            UserId = reader["UserId"] == DBNull.Value ? null : Convert.ToInt32(reader["UserId"]),
+            Email = reader["Email"] == DBNull.Value ? null : Convert.ToString(reader["Email"]),
+            FullName = reader["FullName"] == DBNull.Value ? null : Convert.ToString(reader["FullName"]),
+            Amount = reader["Amount"] == DBNull.Value ? null : Convert.ToDecimal(reader["Amount"]),
+            RazorpayOrderId = reader["RazorpayOrderId"] == DBNull.Value ? null : Convert.ToString(reader["RazorpayOrderId"]),
+            RazorpayPaymentId = reader["RazorpayPaymentId"] == DBNull.Value ? null : Convert.ToString(reader["RazorpayPaymentId"]),
+            AlreadyProcessed = Convert.ToBoolean(reader["AlreadyProcessed"])
+        };
     }
 }

@@ -41,10 +41,30 @@ ELSE
     PRINT 'tbl_chat_messages already exists.';
 GO
 
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'dbo.tbl_chat_messages')
+      AND name = N'IX_ChatMessages_Conversation_Message'
+)
+    CREATE INDEX IX_ChatMessages_Conversation_Message
+        ON dbo.tbl_chat_messages (ConversationId, MessageId)
+        INCLUDE (SenderId, SentDate, IsRead);
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'dbo.tbl_chat_messages')
+      AND name = N'IX_ChatMessages_Conversation_SentDate'
+)
+    CREATE INDEX IX_ChatMessages_Conversation_SentDate
+        ON dbo.tbl_chat_messages (ConversationId, SentDate DESC, MessageId DESC)
+        INCLUDE (SenderId, IsRead);
+GO
+
 -- ── sp_GetOrCreateConversation ──────────────────────────────
 -- Given two member IDs, returns (or creates) their conversation.
 -- Always stores Member1Id < Member2Id to guarantee uniqueness.
-CREATE OR ALTER PROCEDURE sp_GetOrCreateConversation
+CREATE OR ALTER PROCEDURE dbo.sp_GetOrCreateConversation
     @MyMemberId    INT,
     @OtherMemberId INT
 AS
@@ -55,8 +75,10 @@ BEGIN
     DECLARE @M2 INT = IIF(@MyMemberId < @OtherMemberId, @OtherMemberId, @MyMemberId);
 
     DECLARE @ConvId INT;
+    SET XACT_ABORT ON;
+    BEGIN TRANSACTION;
     SELECT @ConvId = ConversationId
-    FROM tbl_chat_conversations
+    FROM dbo.tbl_chat_conversations WITH (UPDLOCK, HOLDLOCK)
     WHERE Member1Id = @M1 AND Member2Id = @M2;
 
     IF @ConvId IS NULL
@@ -65,6 +87,7 @@ BEGIN
         VALUES (@M1, @M2, GETDATE());
         SET @ConvId = SCOPE_IDENTITY();
     END
+    COMMIT TRANSACTION;
 
     SELECT
         c.ConversationId,
@@ -85,34 +108,52 @@ END;
 GO
 
 -- ── sp_GetConversationMessages ──────────────────────────────
-CREATE OR ALTER PROCEDURE sp_GetConversationMessages
+CREATE OR ALTER PROCEDURE dbo.sp_GetConversationMessages
     @ConversationId INT,
     @PageNumber     INT = 1,
-    @PageSize       INT = 50
+    @PageSize       INT = 50,
+    @BeforeMessageId INT = NULL,
+    @AfterMessageId  INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    DECLARE @Offset INT = (@PageNumber - 1) * @PageSize;
+    IF @ConversationId <= 0 OR @PageNumber <= 0 OR @PageSize <= 0
+        OR @BeforeMessageId <= 0 OR @AfterMessageId <= 0
+        OR (@BeforeMessageId IS NOT NULL AND @AfterMessageId IS NOT NULL)
+        THROW 50001, 'Invalid conversation, pagination, or cursor.', 1;
 
-    SELECT
-        msg.MessageId,
-        msg.ConversationId,
-        msg.SenderId,
-        m.FullName  AS SenderName,
-        msg.MessageText,
-        msg.SentDate,
-        msg.IsRead
-    FROM tbl_chat_messages msg
-    INNER JOIN tbl_Members m ON m.MemberId = msg.SenderId
-    WHERE msg.ConversationId = @ConversationId
-    ORDER BY msg.SentDate ASC
-    OFFSET @Offset ROWS
-    FETCH NEXT @PageSize ROWS ONLY;
+    DECLARE @Offset BIGINT = CASE
+        WHEN @BeforeMessageId IS NOT NULL OR @AfterMessageId IS NOT NULL THEN 0
+        ELSE (CONVERT(BIGINT, @PageNumber) - 1) * @PageSize
+    END;
+
+    SELECT page.*
+    FROM (
+        SELECT
+            msg.MessageId,
+            msg.ConversationId,
+            msg.SenderId,
+            m.FullName  AS SenderName,
+            COALESCE(msg.MessageText, N'') AS MessageText,
+            msg.SentDate,
+            CAST(COALESCE(msg.IsRead, 0) AS BIT) AS IsRead
+        FROM tbl_chat_messages msg
+        LEFT JOIN tbl_Members m ON m.MemberId = msg.SenderId
+        WHERE msg.ConversationId = @ConversationId
+            AND (@BeforeMessageId IS NULL OR msg.MessageId < @BeforeMessageId)
+            AND (@AfterMessageId IS NULL OR msg.MessageId > @AfterMessageId)
+        ORDER BY CASE WHEN @AfterMessageId IS NOT NULL THEN msg.MessageId END ASC,
+                 msg.MessageId DESC
+        OFFSET @Offset ROWS
+        FETCH NEXT @PageSize ROWS ONLY
+    ) AS page
+    ORDER BY page.SentDate, page.MessageId
+    OPTION (RECOMPILE);
 END;
 GO
 
 -- ── sp_SendChatMessage ──────────────────────────────────────
-CREATE OR ALTER PROCEDURE sp_SendChatMessage
+CREATE OR ALTER PROCEDURE dbo.sp_SendChatMessage
     @ConversationId INT,
     @SenderId       INT,
     @MessageText    NVARCHAR(MAX),
@@ -131,12 +172,18 @@ BEGIN
     SET LastMessageDate = @Now
     WHERE ConversationId = @ConversationId;
 
-    SELECT @MessageId AS MessageId, @Now AS SentDate;
+    SELECT @MessageId AS MessageId, @Now AS SentDate,
+        CASE
+            WHEN Member1Id = @SenderId THEN Member2Id
+            WHEN Member2Id = @SenderId THEN Member1Id
+        END AS RecipientId
+    FROM tbl_chat_conversations
+    WHERE ConversationId = @ConversationId;
 END;
 GO
 
 -- ── sp_GetUserConversations ─────────────────────────────────
-CREATE OR ALTER PROCEDURE sp_GetUserConversations
+CREATE OR ALTER PROCEDURE dbo.sp_GetUserConversations
     @MemberId INT
 AS
 BEGIN
@@ -147,20 +194,29 @@ BEGIN
         IIF(c.Member1Id = @MemberId, c.Member2Id, c.Member1Id)   AS OtherMemberId,
         IIF(c.Member1Id = @MemberId, m2.FullName, m1.FullName)   AS OtherMemberName,
         IIF(c.Member1Id = @MemberId, u2.Email, u1.Email)         AS OtherMemberEmail,
-        c.LastMessageDate,
-        last.MessageText                                          AS LastMessage
+        last.SentDate AS LastMessageDate,
+        last.MessageText AS LastMessage,
+        COALESCE(unread.UnreadCount, 0) AS UnreadCount,
+        unread.MessageText AS LastUnreadMessage,
+        unread.SentDate AS LastUnreadMessageDate
     FROM tbl_chat_conversations c
     INNER JOIN tbl_Members m1 ON m1.MemberId = c.Member1Id
     INNER JOIN tbl_Members m2 ON m2.MemberId = c.Member2Id
     LEFT  JOIN tbl_Users   u1 ON u1.UserId   = m1.UserId
     LEFT  JOIN tbl_Users   u2 ON u2.UserId   = m2.UserId
-    OUTER APPLY (
-        SELECT TOP 1 MessageText
+    CROSS APPLY (
+        SELECT TOP 1 MessageText, SentDate, MessageId
         FROM tbl_chat_messages
         WHERE ConversationId = c.ConversationId
-        ORDER BY SentDate DESC
+        ORDER BY SentDate DESC, MessageId DESC
     ) last
+    OUTER APPLY (
+        SELECT TOP 1 MessageText, SentDate, COUNT(*) OVER () AS UnreadCount
+        FROM tbl_chat_messages
+        WHERE ConversationId = c.ConversationId AND SenderId <> @MemberId AND (IsRead = 0 OR IsRead IS NULL)
+        ORDER BY SentDate DESC, MessageId DESC
+    ) unread
     WHERE c.Member1Id = @MemberId OR c.Member2Id = @MemberId
-    ORDER BY COALESCE(c.LastMessageDate, c.CreatedDate) DESC;
+    ORDER BY last.SentDate DESC, last.MessageId DESC;
 END;
 GO

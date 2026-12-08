@@ -1,7 +1,7 @@
+using System.Security.Claims;
 using ClosedXML.Excel;
 using IME.Core.DTOs;
 using IME.Core.Interfaces;
-using IME.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,127 +13,108 @@ namespace IME.API.Controllers;
 public class PaymentController : ControllerBase
 {
     private readonly IPaymentRepository _paymentRepository;
-    private readonly IConfiguration _configuration;
-    private readonly EmailService _emailService;
-    private readonly EmailTemplateService _emailTemplateService;
+    private readonly IRazorpayService _razorpayService;
 
-    public PaymentController(IPaymentRepository paymentRepository, IConfiguration configuration, EmailService emailService, EmailTemplateService emailTemplateService)
+    public PaymentController(IPaymentRepository paymentRepository, IRazorpayService razorpayService)
     {
         _paymentRepository = paymentRepository;
-        _configuration = configuration;
-        _emailService = emailService;
-        _emailTemplateService = emailTemplateService;
+        _razorpayService = razorpayService;
     }
 
-    // CHANGED: PaymentOrderDTO must now include a RoleId property
-    // (1 = Serving/Retired, 2 = Students, 3 = Organisations) so the order
-    // amount matches the category the user actually picked.
-    [HttpPost("create-order")]
-    public async Task<ActionResult<ApiResponse<object>>> CreateOrder([FromBody] PaymentOrderDTO request)
+    private bool TryGetUserId(out int userId) =>
+        int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out userId)
+        && userId > 0;
+
+    private bool TryGetMembershipDetails(out int memberId, out int roleId)
     {
+        bool validMember = int.TryParse(User.FindFirst("MemberId")?.Value, out memberId);
+        bool validRole = int.TryParse(User.FindFirst("RoleId")?.Value, out roleId);
+        return validMember && memberId > 0 && validRole && (roleId == 2 || roleId == 5 || roleId == 6);
+    }
+
+    [HttpPost("create-order")]
+    [Authorize(Policy = "MembershipPaymentPolicy")]
+    public async Task<ActionResult<ApiResponse<object>>> CreateOrder([FromBody] RazorpayOrderRequest request)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        if (!TryGetMembershipDetails(out var memberId, out var roleId)) return Forbid();
+        if (request.MemberId != memberId || request.RoleId != roleId)
+            return StatusCode(403, new ApiResponse<object> { Success = false, Message = "Invalid membership payment request." });
         try
         {
-            var fee = await _paymentRepository.GetCurrentFeeAsync(request.RoleId);
-            if (fee == null)
-                return Ok(new ApiResponse<object> { Success = false, Message = "No active membership fee found for this category" });
+            var fee = await _paymentRepository.GetCurrentFeeAsync(roleId);
+            if (fee == null || fee.Amount <= 0)
+                return BadRequest(new ApiResponse<object> { Success = false, Message = "No valid membership fee." });
 
-            return Ok(new ApiResponse<object>
+            var order = _razorpayService.CreateOrder(memberId, fee.Amount);
+            // The stored procedure validates member ownership, role and effective fee.
+            var id = await _paymentRepository.SaveRazorpayOrderAsync(new RazorpayOrderDTO
             {
-                Success = true,
-                Message = "Order created successfully",
-                Data = new
-                {
-                    OrderId = $"order_{DateTime.Now.Ticks}",
-                    Amount = fee.Amount,
-                    FeeId = fee.FeeId,
-                    Currency = "INR",
-                    KeyId = _configuration["Razorpay:KeyId"] ?? "rzp_test_key"
-                }
+                MemberId = memberId,
+                UserId = userId,
+                RoleId = roleId,
+                FeeId = fee.FeeId,
+                RazorpayOrderId = order.OrderId,
+                Amount = fee.Amount,
+                AmountInPaise = order.Amount,
+                Currency = order.Currency
             });
+            if (id <= 0)
+                return StatusCode(500, new ApiResponse<object> { Success = false, Message = "Order could not be saved." });
+            order.FeeId = fee.FeeId;
+            return Ok(new ApiResponse<object> { Success = true, Message = "Order created successfully", Data = order });
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = "Unable to create payment order." });
         }
     }
 
     [HttpPost("verify-payment")]
-    public async Task<ActionResult<ApiResponse<object>>> VerifyPayment([FromBody] PaymentVerificationDTO request)
+    [Authorize(Policy = "MembershipPaymentPolicy")]
+    public async Task<ActionResult<ApiResponse<object>>> VerifyPayment([FromBody] RazorpayVerifyRequest request)
     {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        if (!TryGetMembershipDetails(out var memberId, out var roleId)) return Forbid();
+        if (string.IsNullOrWhiteSpace(request.RazorpayOrderId) ||
+            string.IsNullOrWhiteSpace(request.RazorpayPaymentId) ||
+            string.IsNullOrWhiteSpace(request.RazorpaySignature))
+            return BadRequest(new ApiResponse<object> { Success = false, Message = "Payment details are required." });
         try
         {
-            var paymentId = await _paymentRepository.CreatePaymentAsync(
-                request.MemberId, request.FeeId, request.Amount, "Razorpay", request.RazorpayPaymentId, "Success");
-
-            await _paymentRepository.UpdateMemberStatusAsync(request.MemberId, "Active");
-
-            return Ok(new ApiResponse<object>
-            {
-                Success = true,
-                Message = "Payment verified successfully",
-                Data = new { PaymentId = paymentId }
-            });
+            var order = await _paymentRepository.GetRazorpayOrderAsync(request.RazorpayOrderId, userId);
+            if (order == null) return NotFound(new ApiResponse<object> { Success = false, Message = "Order not found." });
+            if (order.MemberId != memberId || order.UserId != userId || order.RoleId != roleId)
+                return StatusCode(403, new ApiResponse<object> { Success = false, Message = "You cannot verify this payment." });
+            if (!_razorpayService.VerifySignature(request, order.RazorpayOrderId))
+                return BadRequest(new ApiResponse<object> { Success = false, Message = "Invalid payment signature." });
+            var payment = _razorpayService.FetchPayment(request.RazorpayPaymentId);
+            if (payment.PaymentId != request.RazorpayPaymentId || payment.OrderId != order.RazorpayOrderId ||
+                payment.Amount != order.AmountInPaise || !string.Equals(payment.Currency, order.Currency, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(payment.Status, "captured", StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new ApiResponse<object> { Success = false, Message = "Payment is not captured or does not match the order." });
+            var result = await _paymentRepository.CompleteRazorpayPaymentAsync(order.RazorpayOrderId, payment.PaymentId, userId, payment.Amount);
+            if (!result.Success)
+                return Conflict(new ApiResponse<object> { Success = false, Message = "Payment could not be recorded. Contact support before retrying payment." });
+            return Ok(new ApiResponse<object> { Success = true, Message = "Payment verified successfully", Data = new { result.PaymentId, result.MemberId, result.AlreadyProcessed } });
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = "Unable to verify payment. Retry verification, not payment." });
         }
     }
 
-    // CHANGED: QRPaymentDTO must now include a RoleId property too.
+    // Legacy QR routes disabled until a verified QR workflow is implemented.
     [HttpPost("generate-qr")]
-    public async Task<ActionResult<ApiResponse<object>>> GenerateQRCode([FromBody] QRPaymentDTO request)
-    {
-        try
-        {
-            var fee = await _paymentRepository.GetCurrentFeeAsync(request.RoleId);
-            if (fee == null)
-                return Ok(new ApiResponse<object> { Success = false, Message = "No active membership fee found for this category" });
-
-            string upiString = $"upi://pay?pa=ime@upi&pn=IME&am={fee.Amount}&cu=INR&tn=Membership-{request.MemberId}";
-
-            return Ok(new ApiResponse<object>
-            {
-                Success = true,
-                Message = "QR code generated",
-                Data = new
-                {
-                    FeeId = fee.FeeId,
-                    Amount = fee.Amount,
-                    UpiString = upiString,
-                    UpiId = "ime@upi",
-                    Reference = $"IME_{request.MemberId}_{DateTime.Now.Ticks}"
-                }
-            });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
-        }
-    }
+    public IActionResult GenerateQRCode([FromBody] QRPaymentDTO request) =>
+        StatusCode(410, new ApiResponse<object> { Success = false, Message = "Use Razorpay checkout." });
 
     [HttpPost("confirm-qr-payment")]
-    public async Task<ActionResult<ApiResponse<object>>> ConfirmQRPayment([FromBody] QRPaymentConfirmDTO request)
-    {
-        try
-        {
-            var paymentId = await _paymentRepository.CreatePaymentAsync(
-                request.MemberId, request.FeeId, request.Amount, "UPI/QR", request.TransactionReference, "Pending Verification");
-
-            return Ok(new ApiResponse<object>
-            {
-                Success = true,
-                Message = "Payment submitted for verification",
-                Data = new { PaymentId = paymentId }
-            });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
-        }
-    }
+    public IActionResult ConfirmQRPayment([FromBody] QRPaymentConfirmDTO request) =>
+        StatusCode(410, new ApiResponse<object> { Success = false, Message = "Use Razorpay payment verification." });
 
     [HttpGet("history/{memberId}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ApiResponse<List<PaymentHistoryDTO>>>> GetPaymentHistory(int memberId)
     {
         try
@@ -184,7 +165,7 @@ public class PaymentController : ControllerBase
 
     // CHANGED: now requires a roleId route parameter so the app gets the
     // fee for the specific category the user picked, not a single global fee.
-    // Example: GET /api/payment/current-fee/2  → fee for Engineering Students
+    // Role 2 = Member, 5 = Others, 6 = Student.
     [HttpGet("current-fee/{roleId}")]
     [AllowAnonymous]
     public async Task<ActionResult<ApiResponse<MembershipFeeDTO>>> GetCurrentFee(int roleId)
@@ -244,71 +225,11 @@ public class PaymentController : ControllerBase
         }
     }
 
-    // CHANGED: RegistrationPaymentDTO must now include a RoleId property.
-    // We no longer trust request.Amount from the client — the authoritative
-    // amount is looked up server-side from the current fee for that RoleId.
-    // This closes a tampering hole where a modified client could submit any
-    // amount it wants.
+    // Never activate an account using a client-supplied transaction reference.
     [HttpPost("register-payment")]
-    [AllowAnonymous]
-    public async Task<ActionResult<ApiResponse<object>>> RegisterPayment([FromBody] RegistrationPaymentDTO request)
-    {
-        try
-        {
-            var fee = await _paymentRepository.GetCurrentFeeAsync(request.RoleId);
-            if (fee == null)
-                return Ok(new ApiResponse<object> { Success = false, Message = "No active membership fee found for this category" });
+    public IActionResult RegisterPayment([FromBody] RegistrationPaymentDTO request) =>
+        StatusCode(410, new ApiResponse<object> { Success = false, Message = "Use verified Razorpay checkout." });
 
-            var (success, email, fullName, error) = await _paymentRepository.CompleteRegistrationPaymentAsync(
-                request.MemberId, request.UserId, fee.FeeId,
-                fee.Amount, request.PaymentMode, request.TransactionReference);
-
-            if (!success)
-                return Ok(new ApiResponse<object> { Success = false, Message = error });
-
-            // Use email from DB result; fall back to what the client sent
-            var recipientEmail = !string.IsNullOrEmpty(email) ? email : request.MemberEmail;
-            var recipientName = !string.IsNullOrEmpty(fullName) ? fullName : "Member";
-
-            if (!string.IsNullOrEmpty(recipientEmail))
-            {
-                // Fire-and-forget: don't block the response waiting for SMTP
-                _ = Task.Run(async () =>
-                {
-                    try
-                    {
-                        var body = _emailTemplateService.RegistrationSuccess(
-                            fullName: recipientName,
-                            email: recipientEmail,
-                            plainPassword: request.PlainPassword,
-                            amount: fee.Amount,
-                            transactionReference: request.TransactionReference,
-                            paymentDate: DateTime.Now);
-
-                        await _emailService.SendEmailAsync(
-                            recipientEmail,
-                            "Welcome to IME – Registration Successful!",
-                            body);
-                    }
-                    catch (Exception emailEx)
-                    {
-                        Console.WriteLine($"Email failed: {emailEx.Message}");
-                    }
-                });
-            }
-
-            return Ok(new ApiResponse<object>
-            {
-                Success = true,
-                Message = "Registration complete! Your account is now active.",
-                Data = new { MemberId = request.MemberId }
-            });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
-        }
-    }
     // Existing JSON endpoint — keep this if you still want an in-app preview table.
     [HttpGet("report")]
     [Authorize(Roles = "Admin")]
@@ -344,7 +265,7 @@ public class PaymentController : ControllerBase
 
     // NEW — builds the .xlsx server-side and returns it as a downloadable file.
     [HttpGet("report/excel")]
-    //[Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DownloadPaymentReportExcel(
      [FromQuery] int clubId,
      [FromQuery] int startMonth,
@@ -441,6 +362,7 @@ public class PaymentController : ControllerBase
 
 
     [HttpGet("member-history/{memberId}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ApiResponse<object>>> GetMemberPaymentHistory(int memberId)
     {
         try
@@ -465,6 +387,7 @@ public class PaymentController : ControllerBase
     }
 
     [HttpGet("member-history/{memberId}/excel")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DownloadMemberPaymentHistoryExcel(int memberId)
     {
         try

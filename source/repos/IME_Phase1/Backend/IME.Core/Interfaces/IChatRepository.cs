@@ -6,7 +6,9 @@ namespace IME.Core.Interfaces;
 public interface IChatRepository
 {
     Task<ChatConversation?> GetOrCreateConversationAsync(int myMemberId, int otherMemberId);
-    Task<List<ChatMessage>> GetConversationMessagesAsync(int conversationId, int pageNumber, int pageSize);
-    Task<(int MessageId, DateTime SentDate)> SendMessageAsync(int conversationId, int senderId, string text, DateTime? sentDate = null);
+    Task<List<ChatMessage>?> GetConversationMessagesAsync(int conversationId, int memberId, int pageNumber, int pageSize, int? beforeMessageId, int? afterMessageId);
+    Task<(int MessageId, DateTime SentDate, int? RecipientId)> SendMessageAsync(int conversationId, int senderId, string text, DateTime? sentDate = null);
+    Task<int> GetUnreadCountAsync(int memberId);
+    Task<bool> MarkReadAsync(int conversationId, int memberId, int throughMessageId);
     Task<List<ConversationDTO>> GetUserConversationsAsync(int memberId);
 }

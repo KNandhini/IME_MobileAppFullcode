@@ -8,7 +8,7 @@ import IMELogo from '../components/IMELogo';
 import WelcomeCard from '../components/WelcomeCard';
 import { SplashFadeContext } from '../navigation/SplashFadeContext';
 import { LoginScreenStyles as styles } from './screenStyles';
-import { getSafeErrorMessage } from '../utils/errorHandler';
+import { paymentService } from '../services/paymentService';
 import { LinearGradient } from 'expo-linear-gradient';
 
 const { width } = Dimensions.get('window');
@@ -90,50 +90,84 @@ const LoginScreen = ({ navigation }) => {
     ]).start();
   }, [startFadeIn]);
 
+  const loginBusy = useRef(false);
+
   const handleLogin = async () => {
+    if (loginBusy.current) return;
     if (!email.trim()) {
       Alert.alert('Validation', 'Please enter your email address.');
       return;
     }
-
     if (!password.trim()) {
       Alert.alert('Validation', 'Please enter your password.');
       return;
     }
+    loginBusy.current = true;
     setLoading(true);
     try {
-      const response = await login(email, password);
-      if (!response.success) {
-        if (response.message === 'GRACE_EXPIRED') {
-          const d = response.data || {};
-          Alert.alert(
-            'Grace Period Expired',
-            'Your 3-day free period has ended.\n\nComplete your payment to activate your account.',
-            [
-              {
-                text: 'Pay Now',
-                onPress: () => navigation.navigate('RegistrationPayment', {
-                  userId: d.userId ?? d.UserId,
-                  memberId: d.memberId ?? d.MemberId,
-                  memberEmail: email,
-                  memberName: d.fullName ?? d.FullName ?? '',
-                  memberPassword: password,
-                  feeAmount: 0,
-                }),
-              },
-              { text: 'Cancel', style: 'cancel' },
-            ],
-          );
-        } else {
-          Alert.alert(
-            'Login Failed',
-            response.message || 'Invalid email or password'
-          );
-        }
+      const response = await login(email.trim(), password);
+      if (response?.success) return;
+
+      if (response?.message !== 'GRACE_EXPIRED') {
+        Alert.alert('Login Failed', response?.message || 'Invalid email or password');
+        return;
       }
+
+      const d = response.data || {};
+      const userId = Number(d.userId ?? d.UserId);
+      const memberId = Number(d.memberId ?? d.MemberId);
+      const roleId = Number(d.roleId ?? d.RoleId);
+      const paymentToken = d.paymentToken ?? d.PaymentToken;
+      const paymentTokenExpiresAt = d.paymentTokenExpiresAt ?? d.PaymentTokenExpiresAt;
+
+      if (!Number.isSafeInteger(userId) || userId <= 0 ||
+          !Number.isSafeInteger(memberId) || memberId <= 0 ||
+          ![2, 5, 6].includes(roleId) ||
+          typeof paymentToken !== 'string' || !paymentToken.trim() ||
+          !(Date.parse(paymentTokenExpiresAt) > Date.now())) {
+        Alert.alert('Payment Session Unavailable', 'Please sign in again or contact support.');
+        return;
+      }
+
+      const fee = await paymentService.getCurrentFee(roleId);
+      const amount = Number(fee?.data?.amount);
+      if (!fee?.success || !fee.data || !Number.isFinite(amount) || amount <= 0 ||
+          Number(fee.data.roleId) !== roleId) {
+        Alert.alert('Membership Fee Unavailable', 'Please try signing in again later.');
+        return;
+      }
+
+      setPassword('');
+      Alert.alert(
+        'Grace Period Expired',
+        'Your 3-day free period has ended.\n\nComplete your payment to activate your account.',
+        [
+          {
+            text: 'Pay Now',
+            onPress: () => {
+              if (!(Date.parse(paymentTokenExpiresAt) > Date.now())) {
+                Alert.alert('Payment Session Expired', 'Please sign in again.');
+                return;
+              }
+              navigation.navigate('RegistrationPayment', {
+                userId,
+                memberId,
+                roleId,
+                memberEmail: d.email ?? d.Email ?? email.trim(),
+                memberName: d.fullName ?? d.FullName ?? '',
+                membershipCategory: { ...fee.data, roleId, amount },
+                paymentToken,
+                paymentTokenExpiresAt,
+              });
+            },
+          },
+          { text: 'Cancel', style: 'cancel' },
+        ],
+      );
     } catch {
-      Alert.alert('Error', 'An error occurred during login');
+      Alert.alert('Error', 'Unable to complete sign in. Please try again.');
     } finally {
+      loginBusy.current = false;
       setLoading(false);
     }
   };

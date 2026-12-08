@@ -744,6 +744,7 @@ const UserProfileScreen = ({ navigation, route }) => {
           conversationId: res.data.conversationId,
           otherMemberName: memberName,
           otherMemberEmail: email,
+          otherMemberId: memberId,
         });
       }
     } finally {

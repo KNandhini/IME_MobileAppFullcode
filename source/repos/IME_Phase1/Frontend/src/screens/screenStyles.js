@@ -2300,9 +2300,27 @@ export const ChatsListScreenStyles = (() => {
 
     info: { flex: 1 },
     topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 },
-    name: { fontSize: 15, fontWeight: '700', color: '#1a1a1a', flex: 1, marginRight: 8 },
+    name: { fontSize: 15, fontWeight: '500', color: '#1a1a1a', flex: 1, marginRight: 8 },
     time: { fontSize: 12, color: '#aaa' },
-    preview: { fontSize: 13, color: '#888' },
+    preview: { flex: 1, fontSize: 13, color: '#888', marginRight: 8 },
+    unreadRow: { backgroundColor: '#F2FBF5' },
+    newChatButton: {
+      position: 'absolute', right: 20, bottom: 16, width: 56, height: 56, borderRadius: 18,
+      alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.accent, elevation: 4,
+    },
+    newChatIcon: { color: COLORS.white, fontSize: 32, lineHeight: 38 },
+    unreadText: { color: '#192B21', fontWeight: '700' },
+    unreadTime: { color: '#226843' },
+    unreadBadge: {
+      minWidth: 20,
+      height: 20,
+      paddingHorizontal: 5,
+      borderRadius: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: '#20784B',
+    },
+    unreadBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
 
     separator: { height: 1, backgroundColor: '#F5F5F5', marginLeft: 79 },
 
