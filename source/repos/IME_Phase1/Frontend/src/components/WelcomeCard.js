@@ -87,7 +87,7 @@ const SLIDES = [
                 title: 'Institutional',
                 bullets: [
                     'Represent Urban engineering cadre in national forums; work for cadre strengthening and service conditions.',
-                    'Establish State Chapters in all States/UTs under IUE (India).',
+                    'Establish State Chapters in all States/UTs under IUEI.',
                     'Institute national awards for excellence in Urban engineering projects.',
                 ],
             },

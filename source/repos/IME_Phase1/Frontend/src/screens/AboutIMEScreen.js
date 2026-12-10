@@ -119,7 +119,7 @@ const AboutIMEScreen = ({ navigation }) => {
                         <View style={styles.factIconWrap}>
                             <MaterialIcons name="public" size={16} color={GOLD} />
                         </View>
-                        <Text style={styles.factLabel}>Jurisdiction</Text>
+                        <Text style={styles.factLabel}>Area of Operation</Text>
                         <Text style={styles.factValue}>All-India</Text>
                     </View>
                     <View style={styles.factDivider} />
@@ -159,18 +159,15 @@ const AboutIMEScreen = ({ navigation }) => {
                 <View onLayout={registerY('objectives')}>
                     <Accordion title="Core Objectives" icon="track-changes">
                         <SubAccordion title="Technical">
-                            <BulletItem text="Promote integrated planning and execution of roads, water supply, waste water, street lighting, solid waste management, survey & planning, and urban parks/green spaces." />
-                            <BulletItem text="Develop and publish technical manuals, SOPs, and model by-laws suited to Indian ULBs." />
-                            <BulletItem text="Facilitate adoption of new technologies: GIS, SCADA, IoT for utilities, C&D waste recycling, energy-efficient lighting." />
+                            <BulletItem text="Train urban engineers in water supply, wastewater, roads and bridges, stormwater drainage, waste management, green energy and buildings, lighting, urban greenery, drone surveys, and GIS planning." />
+                            <BulletItem text="Develop standards, drawings, manuals, and model by-laws. Promote AI, SCADA, IoT, LiDAR, and digital twins for operation and maintenance." />
                         </SubAccordion>
-                        <SubAccordion title="Institutional">
-                            <BulletItem text="Represent municipal engineering cadre in national forums; work for cadre strengthening and service conditions." />
-                            <BulletItem text="Establish State Chapters in all States/UTs under IUE (India)." />
-                            <BulletItem text="Institute national awards for excellence in municipal engineering projects." />
+                        <SubAccordion title="Professional">
+                            <BulletItem text="Represent and recognise urban engineers nationally and internationally. Conduct training, certification, conferences, and exhibitions, and publish technical material." />
+                            <BulletItem text="Institute national awards, honour senior engineers after 25 years of service, and establish state and student chapters." />
                         </SubAccordion>
-                        <SubAccordion title="Capacity Building">
-                            <BulletItem text="Conduct All-India conferences, workshops, and certification programs in partnership with CPHEEO, NIUA, and engineering colleges." />
-                            <BulletItem text="Create a digital repository of DPRs, drawings, and case studies from Indian cities." />
+                        <SubAccordion title="General">
+                            <BulletItem text="Collaborate with national and international bodies and apply surplus to IUEI’s objectives." />
                         </SubAccordion>
                     </Accordion>
                 </View>
@@ -179,10 +176,10 @@ const AboutIMEScreen = ({ navigation }) => {
                 <View onLayout={registerY('aims')}>
                     <Accordion title="Aims & Objects" icon="assignment">
                         <SubAccordion title="A. Technical Objects" defaultOpen>
-                            <NumberedItem number="1" text="To promote integrated planning, design, execution, and O&M of municipal infrastructure across 7 core domains: Roads & Municipal Transport, Water Supply & Distribution, Waste Water & Sewerage, Street Lighting & Energy Efficiency, Solid Waste Management, Survey, GIS & Town Planning, Urban Parks, Greenery & Public Spaces." />
+                            <NumberedItem number="1" text="To train urban engineers in water supply, wastewater, roads and bridges, stormwater drains, solid waste, green energy and buildings, lighting, urban greenery, drone surveys, and GIS planning." />
                             <NumberedItem number="2" text="To develop technical standards, manuals, SOPs, and model bye-laws for Indian ULBs." />
-                            <NumberedItem number="3" text="To promote adoption of new technologies in municipal services: GIS, SCADA, IoT, C&D waste recycling, smart lighting." />
-                            <NumberedItem number="4" text="To undertake research, pilot projects, and documentation of best practices from Indian cities." />
+                            <NumberedItem number="3" text="To promote AI, SCADA, IoT, LiDAR, and digital twins for operation and maintenance." />
+                            <NumberedItem number="4" text="To undertake research, pilot projects, consultancy, arbitration, and adjudication, document best practices, and develop a ten-year career roadmap from junior and assistant engineer to chief engineer." />
                         </SubAccordion>
                         <SubAccordion title="B. Professional Objects">
                             <NumberedItem number="1" text="To represent municipal engineers at national level with MoHUA, CPHEEO, NIUA, State Governments, and ULBs." />
@@ -190,7 +187,7 @@ const AboutIMEScreen = ({ navigation }) => {
                             <NumberedItem number="3" text="To conduct training, workshops, certification programs, and All-India conferences." />
                             <NumberedItem number="4" text="To publish journals, newsletters, and technical papers." />
                             <NumberedItem number="5" text="To institute National Awards for Excellence in Municipal Engineering." />
-                            <NumberedItem number="6" text="To establish State Chapters in all States/UTs and Student Chapters in engineering colleges." />
+                            <NumberedItem number="6" text="To establish state and student chapters and honour senior engineers after 25 years of service." />
                         </SubAccordion>
                         <SubAccordion title="C. General Objects">
                             <NumberedItem number="1" text="To collaborate with national/international bodies in the urban sector." />
@@ -206,26 +203,26 @@ const AboutIMEScreen = ({ navigation }) => {
                             <Text style={styles.docLabel}>Name</Text>
                             <Text style={styles.docParagraph}>
                                 The name of the Society shall be "Institution of Urban
-                                Engineers, India", hereinafter referred to as "IUE (India)".
+                                Engineers, India(IUEI)", hereinafter referred to as "IUEI".
                             </Text>
 
                             <Text style={[styles.docLabel, { marginTop: 12 }]}>Registered Office</Text>
-                            <Text style={styles.docParagraph}>Chennai, Tamil Nadu.</Text>
-
-                            <Text style={[styles.docLabel, { marginTop: 12 }]}>Temporary Address</Text>
                             <Text style={styles.docParagraph}>
-                                C/o State Institute of Rural Development, Maraimalai Nagar,
-                                Chengalpattu, Tamil Nadu.
+                                18/36, First Floor, MM Flats, Big Street, Triplicane,{'\n'}Chennai 600005, Tamil Nadu
                             </Text>
 
-                            <Text style={[styles.docLabel, { marginTop: 12 }]}>Jurisdiction</Text>
-                            <Text style={styles.docParagraph}>
-                                The area of operation shall extend to the whole of India.
-                            </Text>
+                            <Text style={[styles.docLabel, { marginTop: 12 }]}>Formation</Text>
+                            <Text style={styles.docParagraph}>26 August 2026</Text>
+
+                            <Text style={[styles.docLabel, { marginTop: 12 }]}>Registrar’s Jurisdiction</Text>
+                            <Text style={styles.docParagraph}>District Registrar, Chennai South</Text>
+
+                            <Text style={[styles.docLabel, { marginTop: 12 }]}>Area of Operation</Text>
+                            <Text style={styles.docParagraph}>India</Text>
 
                             <Text style={[styles.docLabel, { marginTop: 12 }]}>Bank Account</Text>
                             <Text style={styles.docParagraph}>
-                                State Bank of India, PWD Complex, Chepauk, Chennai – 600005.
+                                A nationalised or scheduled bank selected by the Governing Council or National Governing Council.
                             </Text>
                         </View>
                     </Accordion>
@@ -235,26 +232,9 @@ const AboutIMEScreen = ({ navigation }) => {
                 <View onLayout={registerY('mou')}>
                     <Accordion title="Memorandum of Understanding (MoU)" icon="handshake" titleStyle={styles.documentAccordionTitle}>
                         <View style={styles.docCard}>
-                            <Text style={styles.docLabel}>Between</Text>
+                            <Text style={styles.docLabel}>Approval and Signing</Text>
                             <Text style={styles.docParagraph}>
-                                Institution of Urban Engineers, India, a national
-                                professional body, Registered Office at Chennai AND [Partner
-                                Institution / State Govt / ULB].
-                            </Text>
-
-                            <Text style={[styles.docLabel, { marginTop: 12 }]}>Scope</Text>
-                            <Text style={styles.docParagraph}>
-                                Jointly work towards strengthening municipal engineering
-                                capacity across India in the 7 core domains: roads, water
-                                supply, waste water, street lighting, solid waste, survey &
-                                planning, and urban greenery.
-                            </Text>
-
-                            <Text style={[styles.docLabel, { marginTop: 12 }]}>Activities</Text>
-                            <Text style={styles.docParagraph}>
-                                National conferences, joint research, training of ULB
-                                engineers, policy papers to MoHUA, student chapters in
-                                engineering colleges.
+                                Partner MoUs require approval by the Governing Council and Executive Committee. The President and Secretary General or Secretary sign jointly. For training MoUs, the Governing Council authorises a senior council member as convener to sign jointly with the partner. The Governing Council decides revenue sharing.
                             </Text>
                         </View>
                     </Accordion>
@@ -265,94 +245,43 @@ const AboutIMEScreen = ({ navigation }) => {
                     <Accordion title="Bye-Laws" icon="gavel">
                         <SubAccordion title="1. Membership">
                             <Text style={styles.paragraph}>
-                                <Text style={styles.inlineHeading}>Grades: </Text>
-                                Fellow, Member, Associate Member, Student Member,
-                                Institutional Member, Honorary Fellow.{'\n\n'}
-                                <Text style={styles.inlineHeading}>Eligibility: </Text>
-                                Engineers serving/served in ULBs, Municipal
-                                Corporations, Municipalities, Town Panchayats, or urban
-                                parastatals in India. BE/B.Tech in Civil/Mechanical/Electrical/
-                                Environmental minimum.{'\n\n'}
-                                <Text style={styles.inlineHeading}>Admission: </Text>
-                                By application to National Council.
+                                Members (Fellow Members) are serving or retired urban engineers and planners with an engineering or planning degree or diploma. Other grades include Honorary Fellows, Associate, Student, and Institutional Members. The by-laws also cover mentors, patrons, chairs, sponsors, and donors. Only Members (Fellow Members) may vote or stand for election, subject to the applicable eligibility rules. Admission fees are paid online.
                             </Text>
                         </SubAccordion>
 
                         <SubAccordion title="2. Management">
                             <Text style={styles.paragraph}>
-                                <Text style={styles.inlineHeading}>National Council</Text>
-                                {' — Supreme governing body.\n'}{'\n'}
-                                <Text style={styles.inlineHeading}>Composition: </Text>
-                                President, 4 Vice-Presidents (North/South/East/
-                                West), Secretary General, Treasurer, Joint Secretary, 20
-                                Council Members representing States.{' '}
-                                <Text style={styles.inlineHeading}>{'\n\n'}Term: </Text>
-                                2 years.{'\n\n'}
-                                <Text style={styles.inlineHeading}>Executive Committee: </Text>
-                                President, Secretary General, Treasurer and
-                                  5 Council Members for day-to-day management.
+                                The State Governing Council and National Governing Council each have 15 members. The State Executive Committee has seven members who also sit on the State Governing Council. Executive Committee and Governing Council terms are three years at both levels.
                             </Text>
                         </SubAccordion>
 
-                        <SubAccordion title="3. State Chapters">
+                        <SubAccordion title="3. State Units">
                             <Text style={styles.paragraph}>
-                                IUE (India) may establish State Chapters in any State/UT with
-                                minimum 20 members.{'\n\n'}
-                                
-                                <Text style={styles.inlineHeading}>Each Chapter shall have own Executive Committee</Text>
-                                : Chairman,
-                                Secretary, Treasurer.{'\n\n'}
-                                Chapters shall function under bye-laws framed by National
-                                Council and submit annual report.{'\n\n'}
-                                <Text style={styles.inlineHeading}>First Chapter: </Text>
-                                Tamil Nadu Chapter at Chennai shall be the
-                                founding Chapter.
+                                Tamil Nadu is the founding state. State Governing Councils and Union Territories send rotating representatives to the national body under the by-laws.
                             </Text>
                         </SubAccordion>
 
                         <SubAccordion title="4. Meetings">
                             <Text style={styles.paragraph}>
-                                <Text style={styles.inlineHeading}>Annual General Meeting: </Text>
-                                Once every year, preferably in
-                                September. Venue to rotate across States.{'\n\n'}
-                                <Text style={styles.inlineHeading}>National Council: </Text>
-                                Meet at least twice a year.{'\n\n'}
-                                <Text style={styles.inlineHeading}>Quorum: </Text>
-                                1/3rd or
-                                8 members.{'\n\n'}
-                                <Text style={styles.inlineHeading}>General Body: </Text>
-                                All members. <Text style={styles.inlineHeading}>{'\n\n'}Voting: </Text>
-                                1 member = 1 vote.
+                                The State Executive Committee meets monthly or as needed. The State Governing Council meets every three months, the National Executive Committee every two months, and the National Governing Council every four months. The AGM is held within six months of the financial year-end with 21 days’ notice. General Body quorum is one-third of members on the roll or 50, whichever is less.
                             </Text>
                         </SubAccordion>
 
                         <SubAccordion title="5. Funds">
                             <Text style={styles.paragraph}>
-                                <Text style={styles.inlineHeading}>Bank Account: </Text>
-                                State Bank of India, PWD Complex, Chepauk,
-                                Chennai – 600005.{'\n\n'}
-                                <Text style={styles.inlineHeading}>Sources: </Text>
-                                Admission fee, subscription, grants, donations,
-                                conference surplus.{'\n\n'}
-                                <Text style={styles.inlineHeading}>Operation: </Text>
-                                Jointly by President/Secretary General and
-                                Treasurer.{'\n\n'}
-                                <Text style={styles.inlineHeading}>Audit: </Text>
-                                Annual audit by Chartered Accountant.
+                                The Governing Council or National Governing Council selects a nationalised or scheduled bank. The President and Treasurer, or the Secretary and Treasurer, operate the account jointly under the bank resolution. State units retain 70% of membership fees and remit 30% to the national secretariat in Tamil Nadu within 30 days. A Chartered Accountant appointed by the AGM audits the accounts annually.
                             </Text>
                         </SubAccordion>
 
                         <SubAccordion title="6. Amendments">
                             <Text style={styles.paragraph}>
-                                By 2/3rd majority of members present at General Body, with
-                                prior approval of Registrar if required under the Act.
+                                Amendments require a special resolution approved by at least three-fourths of eligible voters present in person at a General Meeting. The notice must specify the special resolution and normally be issued at least 21 days in advance.
                             </Text>
                         </SubAccordion>
 
                         <SubAccordion title="7. Dissolution">
                             <Text style={styles.paragraph}>
-                                Per Section 41 of Tamil Nadu Societies Registration Act, 1975.
-                                Assets to a similar body, not to members.
+                                Dissolution requires a special resolution and follows Sections 41 and 42 of the Tamil Nadu Societies Registration Act, 1975. After debts are settled, remaining property goes to a registered association with the same or similar objectives, as determined by special resolution.
                             </Text>
                         </SubAccordion>
                     </Accordion>
@@ -361,12 +290,12 @@ const AboutIMEScreen = ({ navigation }) => {
                 {/* Footer */}
                 <View style={styles.footer}>
                     <Text style={styles.footerTitle}>
-                        Institution of Urban Engineers, India (IUE India)
+                        Institution of Urban Engineers, India (IUEI)
                     </Text>
                     <Text style={styles.footerTagline}>
                         "Engineering Better Cities for Tomorrow"
                     </Text>
-                    <Text style={styles.footerCopy}>© IUE (India)</Text>
+                    <Text style={styles.footerCopy}>© IUEI</Text>
                 </View>
             </Animated.ScrollView>
         </SafeAreaView>

@@ -3,6 +3,7 @@ using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Services;
+using System.Text.RegularExpressions;
 
 namespace IME.API.Controllers;
 
@@ -248,6 +249,20 @@ public class AuthController : ControllerBase
     {
         try
         {
+            var panNumber = request.RoleId == 5
+                ? request.PANNumber?.Trim().ToUpperInvariant()
+                : null;
+            if (request.RoleId == 5 &&
+                (string.IsNullOrWhiteSpace(panNumber) ||
+                 !Regex.IsMatch(panNumber, @"^[A-Z]{5}[0-9]{4}[A-Z]$")))
+            {
+                return BadRequest(new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "A valid 10-character PAN Number is required for Organisations / Others."
+                });
+            }
+
             // Check if user already exists
             var existingUser = await _authRepository.GetUserByEmailAsync(request.Email);
             if (existingUser != null)
@@ -293,7 +308,8 @@ public class AuthController : ControllerBase
                 // just mirror their single ClubId here for consistency.
                 Occupation = request.Occupation,
                 OccupationDetails = request.OccupationDetails,
-                Qualification = request.Qualification
+                Qualification = request.Qualification,
+                PANNumber = panNumber
 
             };
 

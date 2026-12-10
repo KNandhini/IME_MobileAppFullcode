@@ -50,6 +50,7 @@ CREATE TABLE Members (
     Place NVARCHAR(100),
     DesignationId INT,
     ProfilePhotoPath NVARCHAR(500),
+    PANNumber NVARCHAR(10) NULL,
     MembershipStatus NVARCHAR(50) DEFAULT 'Pending',
     CreatedDate DATETIME DEFAULT GETDATE(),
     UpdatedDate DATETIME NULL,

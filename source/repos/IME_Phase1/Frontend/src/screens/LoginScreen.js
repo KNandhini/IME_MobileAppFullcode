@@ -233,7 +233,7 @@ const LoginScreen = ({ navigation }) => {
             </Text>
 
             <Text style={styles.cardSub}>
-              Welcome back to IUE Portal
+              Welcome back to IUEI Portal
             </Text>
 
             <Field label="Email Address">
@@ -332,7 +332,7 @@ const LoginScreen = ({ navigation }) => {
           <View style={styles.quickRow}>
             <QuickAction
               icon="information-outline"
-              label="About IUE"
+              label="About IUEI"
               onPress={() =>
                 navigation.navigate('About')
               }
@@ -386,8 +386,7 @@ const LoginScreen = ({ navigation }) => {
           </View>
 
           <Text style={styles.footerText}>
-            © {new Date().getFullYear()} Institution
-            of Urban Engineers · All rights
+            © {new Date().getFullYear()} Institution of Urban Engineers, India (IUEI) {'\n'} · All rights
             reserved
           </Text>
         </ScrollView>

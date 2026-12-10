@@ -42,6 +42,10 @@ GO
 --   Added: GraceExpiryDate = +3 days on member insert
 --   Changed: IsActive = 1 so user can login during grace period
 --   Returns: CountryName, StateName, ClubName via LEFT JOINs
+IF COL_LENGTH('dbo.tbl_Members', 'PANNumber') IS NULL
+    ALTER TABLE dbo.tbl_Members ADD PANNumber NVARCHAR(10) NULL;
+GO
+
 CREATE OR ALTER PROCEDURE sp_CreateUser
     @Email            NVARCHAR(255),
     @PasswordHash     NVARCHAR(500),
@@ -57,7 +61,8 @@ CREATE OR ALTER PROCEDURE sp_CreateUser
     @ProfilePhotoPath NVARCHAR(500)  = NULL,
     @CountryId        INT            = NULL,
     @StateId          INT            = NULL,
-    @ClubId           INT            = NULL
+    @ClubId           INT            = NULL,
+    @PANNumber        NVARCHAR(10)   = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -129,13 +134,13 @@ BEGIN
         INSERT INTO tbl_Members (
             UserId, FullName, Address, ContactNumber, Gender, Age,
             DateOfBirth, Place, DesignationId, ProfilePhotoPath,
-            MembershipStatus, CountryId, StateId, ClubId, GraceExpiryDate
+            MembershipStatus, CountryId, StateId, ClubId, GraceExpiryDate, PANNumber
         )
         VALUES (
             @NewUserId, @FullName, @Address, @ContactNumber, @Gender, @Age,
             @DateOfBirth, @Place, @DesignationId, @ProfilePhotoPath,
             'Pending', @CountryId, @StateId, @ClubId,
-            DATEADD(DAY, 3, GETDATE())
+            DATEADD(DAY, 3, GETDATE()), @PANNumber
         );
 
         DECLARE @NewMemberId INT = SCOPE_IDENTITY();

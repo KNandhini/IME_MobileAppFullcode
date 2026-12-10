@@ -75,7 +75,8 @@ public class MemberController : ControllerBase
                 // ── Occupation / Education (NEW) ──
                 Occupation = member.Occupation,
                 OccupationDetails = member.OccupationDetails,
-                Qualification = member.Qualification
+                Qualification = member.Qualification,
+                PANNumber = member.PANNumber
             };
 
             return Ok(new ApiResponse<MemberProfileDTO>
@@ -134,6 +135,7 @@ public class MemberController : ControllerBase
                 Occupation = request.Occupation,
                 OccupationDetails = request.OccupationDetails,
                 Qualification = request.Qualification,
+                PANNumber = request.PANNumber
             };
 
             var success = await _memberRepository.UpdateMemberProfileAsync(member);

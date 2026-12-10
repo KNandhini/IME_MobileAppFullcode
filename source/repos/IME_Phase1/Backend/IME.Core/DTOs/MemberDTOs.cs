@@ -29,7 +29,10 @@ public class MemberProfileDTO
     // ── Occupation / Education (NEW) ──
     public string? Occupation { get; set; }           // Employed / Self Employed / Unemployed
     public string? OccupationDetails { get; set; }    // free-text, only relevant when Employed/Self Employed
-    public string? Qualification { get; set; }        // free-text educational qualification
+    public string? Qualification { get; set; }
+
+    public string? PANNumber { get; set; }
+    // free-text educational qualification
 }
 public class UpdateMemberProfileDTO
 {
@@ -52,6 +55,8 @@ public class UpdateMemberProfileDTO
     public string? Occupation { get; set; }
     public string? OccupationDetails { get; set; }
     public string? Qualification { get; set; }
+
+    public string? PANNumber { get; set; }
 }
 public class PaymentHistoryDTO
 {

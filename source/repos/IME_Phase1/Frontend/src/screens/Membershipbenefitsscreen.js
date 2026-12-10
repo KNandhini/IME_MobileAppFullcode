@@ -36,7 +36,7 @@ const BENEFITS = [
         icon: 'certificate-outline',
         title: 'Official Membership Certificate',
         blurb:
-            'A formal certificate acknowledging your grade and standing within IUE.',
+            'A formal certificate acknowledging your grade and standing within IUEI.',
     },
     {
         icon: 'card-account-details-outline',
@@ -72,13 +72,13 @@ const BENEFITS = [
         icon: 'book-open-page-variant-outline',
         title: 'Technical Journals & Publications',
         blurb:
-            'Regular access to IUE research, case studies, and best-practice manuals.',
+            'Regular access to IUEI research, case studies, and best-practice manuals.',
     },
     {
         icon: 'briefcase-outline',
         title: 'Leadership & Committee Opportunities',
         blurb:
-            'Serve on State Chapters and National Council committees that shape policy.',
+            'Eligible members may serve on committees under the IUEI by-laws.',
     },
     {
         icon: 'trending-up',
@@ -216,7 +216,7 @@ const MembershipBenefitsScreen = ({ navigation }) => {
                     <IMELogo size="medium" animated={false} />
 
                     <Text style={styles.heroTitle}>
-                        Become an IUE Member
+                        Become an IUEI Member
                     </Text>
 
                     <Text style={styles.heroSubtitle}>
@@ -311,8 +311,8 @@ const MembershipBenefitsScreen = ({ navigation }) => {
 
                             <Text style={styles.termsText}>
                                 Membership activation is subject to successful
-                                payment verification and approval by the IUE
-                                administration.
+                                payment verification, applicable document checks, and
+                                approval by the Governing Council.
                             </Text>
 
                             <Text style={styles.termsText}>
@@ -327,7 +327,7 @@ const MembershipBenefitsScreen = ({ navigation }) => {
                                     { marginBottom: 0 },
                                 ]}
                             >
-                                You agree to follow IUE member guidelines and
+                                You agree to follow IUEI member guidelines and
                                 understand that misuse of the account may lead
                                 to restricted access.
                             </Text>
@@ -438,7 +438,7 @@ const MembershipBenefitsScreen = ({ navigation }) => {
 
                     <Text style={styles.footerNote}>
                         Membership is subject to eligibility review and
-                        approval by the National Council.
+                        approval by the Governing Council.
                     </Text>
                 </Animated.View>
                 <Modal

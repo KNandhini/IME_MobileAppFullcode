@@ -16,7 +16,7 @@ const OFFICE_BEARERS = [
     {
         title: 'President',
         icon: 'account-star-outline',
-        desc: 'Honorary position with no remuneration (travel costs reimbursed). Conducts the AGM, heads all committees and disciplinary matters, and represents the institution at state, national and international forums.',
+        desc: 'Oversees the institution, chairs Executive Committee and General Body meetings, and casts the deciding vote in a tie except on special resolutions.',
     },
     {
         title: 'Vice President',
@@ -34,19 +34,9 @@ const OFFICE_BEARERS = [
         desc: 'In charge of receipts and expenditure; maintains accounts as per audit requirements.',
     },
     {
-        title: 'Secretary / Education',
-        icon: 'school-outline',
-        desc: 'In charge of education, training and research activities of the institution.',
-    },
-    {
-        title: 'Secretary / Publication',
-        icon: 'book-open-outline',
-        desc: 'Responsible for designing and bringing out reading materials for members periodically.',
-    },
-    {
-        title: 'Secretary / Welfare',
-        icon: 'hand-heart-outline',
-        desc: 'Develops welfare measures, manages a separate welfare budget, and handles related legal formalities.',
+        title: 'Convener',
+        icon: 'account-group-outline',
+        desc: 'Coordinates between the Executive Committee and Governing Council and liaises with partner institutions on MoUs.',
     },
 ];
 
@@ -82,12 +72,10 @@ const GovernanceDetailsScreen = ({ navigation }) => {
                 <View style={styles.advisoryCard}>
                     <View style={styles.cardHeadRow}>
                         <MaterialCommunityIcons name="account-supervisor-outline" size={20} color={GOLD} />
-                        <Text style={styles.advisoryTitle}>Central Advisory Body</Text>
+                        <Text style={styles.advisoryTitle}>Governing Councils and Executive Committees</Text>
                     </View>
                     <Text style={styles.advisoryText}>
-                        Elite engineers, planners, senior technicians and computer officials retired from
-                        service form the Central Advisory Body — not more than 7 members, with no voting
-                        rights.
+                        The 15-member State Governing Council includes five zonal representatives, seven Executive Committee members (President, Vice President, Secretary, Treasurer, and three Executive Members), two women representatives, and a retired senior engineer as convener. The 15-member National Governing Council includes five zonal representatives, five rotating state representatives, three founding-state representatives, one national coordinator, and one woman representative. Executive Committee and Governing Council terms are three years.
                     </Text>
                 </View>
 
@@ -107,16 +95,18 @@ const GovernanceDetailsScreen = ({ navigation }) => {
                 <View style={styles.meetingsCard}>
                     <Text style={styles.meetingsTitle}>Management Meetings</Text>
                     <Text style={styles.cardBody}>
-                        Three meetings are held per year, one of which is the Annual General Meeting (AGM).
-                        Sub-committee meetings are convened as needed, at the President's discretion.
+                        The State Executive Committee meets monthly or as needed and the State Governing Council meets every three months. The National Executive Committee meets every two months and the National Governing Council every four months. The AGM is held within six months of the financial year-end with 21 days’ notice. General Body quorum is one-third of members on the roll or 50, whichever is less.
                     </Text>
                 </View>
 
                 <View style={styles.officeCard}>
                     <MaterialCommunityIcons name="map-marker-outline" size={20} color={GOLD} />
-                    <Text style={styles.officeText}>
-                        Registered office: <Text style={{ fontWeight: '700', color: NAVY }}>Chennai</Text>
-                    </Text>
+                    <View style={styles.officeContent}>
+                        <Text style={styles.officeLabel}>Registered Office</Text>
+                        <Text style={styles.officeText}>
+                            18/36, First Floor, MM Flats, Big Street, Triplicane,{'\n'}Chennai 600005, Tamil Nadu
+                        </Text>
+                    </View>
                 </View>
             </ScrollView>
         </View>

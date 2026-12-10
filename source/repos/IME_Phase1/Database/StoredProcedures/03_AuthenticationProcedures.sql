@@ -103,7 +103,8 @@ CREATE OR ALTER PROCEDURE sp_CreateUser
     @DateOfBirth DATE,
     @Place NVARCHAR(100),
     @DesignationId INT,
-    @ProfilePhotoPath NVARCHAR(500)
+    @ProfilePhotoPath NVARCHAR(500),
+    @PANNumber NVARCHAR(10) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -127,11 +128,11 @@ BEGIN
         -- Insert Member
         INSERT INTO Members (
             UserId, FullName, Address, ContactNumber, Gender, Age,
-            DateOfBirth, Place, DesignationId, ProfilePhotoPath, MembershipStatus
+            DateOfBirth, Place, DesignationId, ProfilePhotoPath, PANNumber, MembershipStatus
         )
         VALUES (
             @NewUserId, @FullName, @Address, @ContactNumber, @Gender, @Age,
-            @DateOfBirth, @Place, @DesignationId, @ProfilePhotoPath, 'Pending'
+            @DateOfBirth, @Place, @DesignationId, @ProfilePhotoPath, @PANNumber, 'Pending'
         );
 
         DECLARE @NewMemberId INT = SCOPE_IDENTITY();

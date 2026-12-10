@@ -14,34 +14,39 @@ const GREY = '#6B7A8D';
 
 const MEMBERSHIP_TIERS = [
     {
-        title: 'Life Members',
-        icon: 'crown-outline',
-        eligibility: 'Doctorate in engineering with minimum 15 years of engineering experience in local body institutions.',
+        title: 'Members (Fellow Members)',
+        icon: 'account-tie-outline',
+        eligibility: 'Serving or retired engineers and planners in municipal corporations, municipalities, town panchayats, or urban parastatals with a degree or diploma in engineering or planning. Only this grade may vote or stand for election, subject to the applicable eligibility rules.',
     },
     {
-        title: 'Members',
-        icon: 'account-tie-outline',
-        eligibility: 'Post graduate in engineering with minimum 20 years of experience in local institutions, OR Graduate in engineering with 25 years of experience in local institutions.',
+        title: 'Honorary Fellows',
+        icon: 'crown-outline',
+        eligibility: 'Eminent persons selected by the Governing Council or National Governing Council.',
     },
     {
         title: 'Associate Members',
         icon: 'account-outline',
-        eligibility: 'Graduate in Engineering with minimum 3 years experience, OR Graduate in ECE/Computer Engineering with 5 years experience in local institutions.',
+        eligibility: 'Industry and corporate applicants, private professionals, consultants, project management consultants, and agencies working in urban infrastructure and engineering planning.',
     },
     {
-        title: 'Senior Technicians',
-        icon: 'tools',
-        eligibility: 'Diploma in engineering with minimum 3 years experience in local institutions.',
-    },
-    {
-        title: 'Technicians',
-        icon: 'wrench-outline',
-        eligibility: 'ITI certificate with minimum 5 years experience in local institutions.',
+        title: 'Student Members',
+        icon: 'school-outline',
+        eligibility: 'Engineering or planning students at universities, IITs, NITs, engineering colleges, polytechnics, and ITIs.',
     },
     {
         title: 'Institutional Members',
         icon: 'office-building-outline',
-        eligibility: 'Engineering companies, product developers, infrastructure firms, R&D institutions, consultancy firms, and engineering colleges. No voting rights.',
+        eligibility: 'Colleges, polytechnics, training institutions, urban local bodies, and parastatals.',
+    },
+    {
+        title: 'Mentors, Patrons, and Chairs',
+        icon: 'account-star-outline',
+        eligibility: 'Subject experts and academic or training institutions.',
+    },
+    {
+        title: 'Sponsors and Donors',
+        icon: 'hand-heart-outline',
+        eligibility: 'Corporate companies in urban infrastructure.',
     },
 ];
 
@@ -74,8 +79,7 @@ const MembershipDetailsScreen = ({ navigation }) => {
         </GradientHeader>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
                 <Text style={styles.introText}>
-                    Membership is structured across six categories, recognising both qualification and
-                    field experience in local body engineering.
+                    Membership grades and eligibility under the IUEI by-laws.
                 </Text>
 
                 {MEMBERSHIP_TIERS.map((tier, i) => (

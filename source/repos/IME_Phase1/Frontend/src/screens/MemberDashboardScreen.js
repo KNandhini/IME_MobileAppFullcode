@@ -111,10 +111,10 @@ const PAYING_ROLE_IDS = [2, 5, 6]; // Member, Others, Student (Admin = 1 is exem
       <GradientHeader style={styles.appHeader}>
         <View style={styles.headerLeft}>
           <View style={styles.logoBox}>
-            <Text style={styles.logoText}>IUE</Text>
+            <Text style={styles.logoText}>IUEI</Text>
           </View>
           <View>
-            <Text style={styles.appName}>Institution of Urban Engineers</Text>
+            <Text style={styles.appName}>Institution of Urban Engineers, India (IUEI)</Text>
             <Text style={styles.appTagline}>Connect · Grow · Achieve</Text>
           </View>
         </View>

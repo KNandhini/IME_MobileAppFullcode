@@ -107,6 +107,7 @@ public class AuthRepository : IAuthRepository
         command.Parameters.AddWithValue("@Occupation", member.Occupation ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@OccupationDetails", member.OccupationDetails ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@Qualification", member.Qualification ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@PANNumber", member.PANNumber ?? (object)DBNull.Value);
         using var reader = await command.ExecuteReaderAsync();
         if (await reader.ReadAsync())
         {

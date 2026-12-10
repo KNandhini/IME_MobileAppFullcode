@@ -108,14 +108,14 @@ const PAYING_ROLE_IDS = [2, 5, 6]; // Member, Others, Student (Admin = 1 is exem
     <View style={styles.container}>
       <StatusBar backgroundColor="#252943" barStyle="light-content" />
 
-      {/* ── IUE Header (same as HomeScreen/AdminDashboard/MemberDashboard) ── */}
+      {/* ── IUEI Header (same as HomeScreen/AdminDashboard/MemberDashboard) ── */}
       <GradientHeader style={styles.appHeader}>
         <View style={styles.headerLeft}>
           <View style={styles.logoBox}>
-            <Text style={styles.logoText}>IUE</Text>
+            <Text style={styles.logoText}>IUEI</Text>
           </View>
           <View>
-            <Text style={styles.appName}>Institution of Urban Engineers</Text>
+            <Text style={styles.appName}>Institution of Urban Engineers, India (IUEI)</Text>
             <Text style={styles.appTagline}>Connect · Grow · Achieve</Text>
           </View>
         </View>

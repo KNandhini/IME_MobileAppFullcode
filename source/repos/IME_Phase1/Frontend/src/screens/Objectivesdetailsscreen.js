@@ -13,16 +13,12 @@ const WHITE = COLORS.white;
 const GREY = '#6B7A8D';
 
 const OBJECTIVES = [
-    'To upskill existing engineers',
-    'To develop talent to meet engineering challenges in local institutions',
-    'To create opportunities for higher studies in specialised subjects like town planning and infrastructure, and to develop innovative ideas for local-body-specific challenges',
-    'To initiate exchange visits and study tours abroad to interact with similar institutes',
-    'To create a pool of technicians and senior technicians to handle operation and maintenance of infrastructure projects across various sectors',
-    'To explore the possibility of creating an all-India municipal service in the long run, imbibing technical, management, and administrative capabilities in young engineers',
-    'To conduct international, national, and regional conferences and exhibitions introducing advanced technologies and AI systems into maintenance and knowledge interfaces',
-    'To bring out e-magazines and other technical reading materials for the benefit of members',
-    'To render support to state and local-body governments through arbitration, adjudication, and technical audits on request',
-    'To initiate welfare schemes for the municipal engineering community, covering language proficiency, health awareness, food & nutrition, guidance for higher learning, and economic matters',
+    'Train urban engineers in water supply, wastewater, roads and bridges, stormwater drainage, solid waste, green energy and buildings, electrical and lighting systems, urban greenery, drone surveys, and GIS planning.',
+    'Promote AI, SCADA, IoT, LiDAR, and digital twins for operation and maintenance. Develop technical standards, manuals, procedures, drawings, and model by-laws.',
+    'Undertake research, pilot projects, consultancy, arbitration, and adjudication. Develop a ten-year career roadmap from junior and assistant engineer to chief engineer.',
+    'Represent and recognise urban engineers nationally and internationally. Conduct training, certification, conferences and exhibitions, and publish papers, journals, and newsletters.',
+    'Institute national awards, honour senior engineers after 25 years of service, and establish student and state chapters.',
+    'Collaborate with national and international bodies and apply any surplus to the institution’s objectives.',
 ];
 
 const ObjectivesDetailsScreen = ({ navigation }) => (
@@ -53,7 +49,7 @@ const ObjectivesDetailsScreen = ({ navigation }) => (
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
             <Text style={styles.introText}>
 
-                What the proposed institution sets out to do..
+                Technical, professional, and general objectives of IUEI.
 
             </Text>
             {OBJECTIVES.map((obj, i) => (

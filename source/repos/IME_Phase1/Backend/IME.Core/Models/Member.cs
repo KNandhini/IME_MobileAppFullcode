@@ -32,6 +32,7 @@ public class Member
     public string? OccupationDetails { get; set; }    // free-text, only relevant when Employed/Self Employed
     public string? Qualification { get; set; }        // free-text educational qualification
 
+    public string? PANNumber { get; set; }
     // NEW — 1 = Admin, 2 = Member. Defaults to 2 so the existing member
     // signup flow keeps working without sending this field at all.
     public int RoleId { get; set; } = 2;

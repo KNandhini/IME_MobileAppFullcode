@@ -157,6 +157,7 @@ const SignupScreen = ({ navigation, route }) => {
 
   const [occupationDetails, setOccupationDetails] = useState('');
   const [qualification, setQualification] = useState('');
+  const [panNumber, setPanNumber] = useState('');
 
   const showOccupationDetails = occupation === 'Employed' || occupation === 'Self Employed';
   const showEducationSection = occupation === 'Employed' || occupation === 'Self Employed' || occupation === 'Unemployed';
@@ -248,6 +249,7 @@ const SignupScreen = ({ navigation, route }) => {
   const feeId = membershipCategory?.feeId;
   const roleName = membershipCategory?.roleName;
   const feeAmount = Number(membershipCategory?.amount ?? 0);
+  const requiresPANNumber = Number(roleId) === 5;
 
 
 
@@ -366,6 +368,13 @@ const SignupScreen = ({ navigation, route }) => {
       if (!qualification) e.qualification = 'Educational qualification is required';
     }
 
+    if (requiresPANNumber) {
+      if (!panNumber.trim()) e.panNumber = 'PAN Number is required';
+      else if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panNumber.trim().toUpperCase())) {
+        e.panNumber = 'Enter a valid 10-character PAN Number';
+      }
+    }
+
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -413,6 +422,7 @@ const SignupScreen = ({ navigation, route }) => {
     clubId: selectedClub?.clubId?.toString() ?? null,
 
     roleId: membershipCategory?.roleId,
+    PANNumber: requiresPANNumber ? panNumber.trim().toUpperCase() : null,
     occupation,
     ...(showOccupationDetails && { occupationDetails }),
     ...(showEducationSection && { qualification }),
@@ -611,7 +621,7 @@ const SignupScreen = ({ navigation, route }) => {
           </TouchableOpacity>
         )}
         <Text style={styles.headerTitle}>Create Account</Text>
-        <Text style={styles.headerSubtitle}>Join IUE to access member benefits</Text>
+        <Text style={styles.headerSubtitle}>Join IUEI to access member benefits</Text>
       </LinearGradient>
 
       <KeyboardAvoidingView
@@ -819,6 +829,23 @@ const SignupScreen = ({ navigation, route }) => {
                   />
                 </Field>
               </View>
+            )}
+
+            {requiresPANNumber && (
+              <Field label="PAN Number" required error={errors.panNumber}>
+                <StyledInput
+                  value={panNumber}
+                  onChangeText={(value) => {
+                    setPanNumber(value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10));
+                    setErrors((prev) => ({ ...prev, panNumber: undefined }));
+                  }}
+                  hasError={!!errors.panNumber}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  maxLength={10}
+                  placeholder="e.g., ABCDE1234F"
+                />
+              </Field>
             )}
 
             {/* Profile Photo */}

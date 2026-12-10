@@ -1,6 +1,6 @@
 import { COLORS } from './theme';
 import React, { useRef, useEffect } from 'react';
-import { View, ScrollView, Animated, TouchableOpacity, StatusBar } from 'react-native';
+import { View, ScrollView, Animated, TouchableOpacity, StatusBar, Linking } from 'react-native';
 import { AppText as Text } from '../components/IMEText';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,13 +14,10 @@ const WHITE = COLORS.white;
 const GREY = '#6B7A8D';
 
 // ── Data ───────────────────────────────────────────────────────
-// Real historical anchors, not a "founding year" — IUE itself is a
-// proposed institution, so these stats trace the lineage it stands on.
 const STATS = [
   { value: '1688', label: 'First Municipal Institution (Madras)' },
   { value: '1919', label: 'Parent Body IEI Founded' },
   { value: '1993', label: '74th Amendment in Force' },
-  { value: '6', label: 'Membership Categories' },
 ];
 
 const QUICK_LINKS = [
@@ -128,17 +125,17 @@ const AboutScreen = ({ navigation }) => {
           end={{ x: 1, y: 0 }}
           style={styles.hero}>
           <FadeIn delay={0}>
-            <Text style={styles.heroEyebrow}>PROPOSED INSTITUTION</Text>
+            <Text style={styles.heroEyebrow}>FORMED 26 AUGUST 2026</Text>
           </FadeIn>
           <FadeIn delay={100}>
-            <Text style={styles.heroTitle}>Institution of{'\n'}Urban Engineers</Text>
+            <Text style={styles.heroTitle}>Institution of{'\n'}Urban Engineers, India (IUEI)</Text>
           </FadeIn>
           <FadeIn delay={200}>
             <Animated.View style={[styles.goldDivider, { width: goldWidth }]} />
           </FadeIn>
           <FadeIn delay={300}>
             <Text style={styles.heroSubtitle}>
-              Carrying forward 338 years of municipal engineering, since the first
+              Carrying forward more than three centuries of municipal engineering, since the first
               municipal institution was set up at Madras in 1688.
             </Text>
           </FadeIn>
@@ -163,22 +160,20 @@ const AboutScreen = ({ navigation }) => {
           <View style={styles.section}>
             <View style={styles.sectionHead}>
               <View style={styles.goldAccent} />
-              <Text style={styles.sectionTitle}>About IUE</Text>
+              <Text style={styles.sectionTitle}>About IUEI</Text>
             </View>
             <Text style={styles.bodyText}>
               Local bodies meet the basic needs of rural and urban populations — water,
               waste water, garbage, roads, street lighting, education, and health.
               Creating and maintaining these amenities has been the responsibility of
-              local body engineers for more than 338 years, since the first municipal
+              local body engineers for more than three centuries, since the first municipal
               institution was installed at Madras in 1688.
             </Text>
             <Text style={[styles.bodyText, { marginTop: 10 }]}>
               The Institution of Engineers (India), founded in 1919, became the mother
               body behind institutions like the Institution of Public Health Engineers
               (Calcutta) and the Indian Water Works Association (Mumbai) — yet no
-              separate institution exists for municipal engineers. The Institution of
-              Urban Engineers, India is proposed to fill that gap, on the same
-              lines as IEI Calcutta.
+              separate institution exists for municipal engineers. The Institution of Urban Engineers, India (IUEI) was formed on 26 August 2026 to fill that gap.
             </Text>
           </View>
         </FadeIn>
@@ -206,14 +201,14 @@ const AboutScreen = ({ navigation }) => {
             <View style={styles.contactRow}>
               <TouchableOpacity
                 style={styles.contactBtn}
-                onPress={() => Linking.openURL('mailto:info@ime.org')}
+                onPress={() => Linking.openURL('mailto:iuei2026@gmail.com')}
               >
                 <Text style={styles.contactBtnIcon}>✉️</Text>
-                <Text style={styles.contactBtnText}>imeindia2026@gmail.com</Text>
+                <Text style={styles.contactBtnText}>iuei2026@gmail.com</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.contactBtn}
-                onPress={() => Linking.openURL('tel:+911800000000')}
+                onPress={() => Linking.openURL('tel:+919789966699')}
               >
                 <Text style={styles.contactBtnIcon}>📞</Text>
                 <Text style={styles.contactBtnText}>9789966699</Text>
@@ -226,9 +221,12 @@ const AboutScreen = ({ navigation }) => {
           <View style={styles.footer}>
             <View style={styles.footerGoldLine} />
             <Text style={styles.footerText}>
-              © {new Date().getFullYear()} Institution Urban Engineers, India
+              © {new Date().getFullYear()} Institution of Urban Engineers, India (IUEI)
             </Text>
-            <Text style={styles.footerSub}>Registered office — Chennai</Text>
+            <Text style={styles.footerOfficeLabel}>Registered Office</Text>
+            <Text style={styles.footerOfficeAddress}>
+              18/36, First Floor, MM Flats, Big Street, Triplicane,{'\n'}Chennai 600005, Tamil Nadu
+            </Text>
 
             <Text style={styles.footerSub}>All rights reserved</Text>
           </View>

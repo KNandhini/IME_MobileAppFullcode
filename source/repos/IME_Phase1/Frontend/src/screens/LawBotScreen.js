@@ -67,7 +67,7 @@ const MessageBubble = React.memo(({ item }) => {
         isErr   ? styles.bubbleErr  : null,
       ]}>
         {isBot && (
-          <Text style={styles.bubbleSender}>IUE Law Assistant</Text>
+          <Text style={styles.bubbleSender}>IUEI Law Assistant</Text>
         )}
         <Text style={[
           styles.bubbleText,

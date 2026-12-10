@@ -109,7 +109,10 @@ public class MemberRepository : IMemberRepository
 
                 Qualification = reader.IsDBNull(reader.GetOrdinal("Qualification"))
                     ? null
-                    : reader.GetString(reader.GetOrdinal("Qualification"))
+                    : reader.GetString(reader.GetOrdinal("Qualification")),
+                PANNumber = reader.IsDBNull(reader.GetOrdinal("PANNumber"))
+    ? null
+    : reader.GetString(reader.GetOrdinal("PANNumber"))
             };
         }
 
@@ -141,7 +144,7 @@ public class MemberRepository : IMemberRepository
         command.Parameters.AddWithValue("@Occupation", member.Occupation ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@OccupationDetails", member.OccupationDetails ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@Qualification", member.Qualification ?? (object)DBNull.Value);
-
+        command.Parameters.AddWithValue("@PANNumber", member.PANNumber ?? (object)DBNull.Value);
         // ? Fix: specify SqlDbType explicitly so null doesn't get cast to nvarchar
         var photoParam = command.Parameters.Add("@ProfilePhoto", System.Data.SqlDbType.VarBinary, -1);
         photoParam.Value = (object?)member.ProfilePhoto ?? DBNull.Value;

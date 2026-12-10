@@ -28,6 +28,7 @@ const TIMELINE = [
     { year: '1998', text: 'Municipal Engineers secure independent service rules after years of being sidelined under board rules.' },
     { year: '2004–2011', text: 'World Bank and external agencies fund higher education, training, and international exchange for municipal engineers.' },
     { year: '2025', text: 'Common service rules issued for all municipal engineers, paving the way for Chief Engineer positions in corporations and local bodies.' },
+    { year: '26 August 2026', text: 'The Institution of Urban Engineers, India (IUEI) is formed.' },
 ];
 
 const HistoryDetailsScreen = ({ navigation }) => {

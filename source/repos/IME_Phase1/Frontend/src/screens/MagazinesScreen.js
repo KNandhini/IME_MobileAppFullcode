@@ -74,7 +74,7 @@ const MagazineCard = ({ item, onPress, onDelete, onEdit, index, userRole, isStud
         <View style={cardStyles.cover} accessible={false}>
           <View style={cardStyles.spine} />
           <MaterialCommunityIcons name="book-open-page-variant-outline" size={32} color={COLORS.white} />
-          <Text style={cardStyles.coverLabel}>IUE</Text>
+          <Text style={cardStyles.coverLabel}>IUEI</Text>
         </View>
         {/*{item.attachmentPath && !isPdf ? (
           <Image source={{ uri: item.attachmentPath }} style={s.cover} />

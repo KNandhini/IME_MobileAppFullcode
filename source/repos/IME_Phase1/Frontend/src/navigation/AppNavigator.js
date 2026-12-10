@@ -196,7 +196,7 @@ const AuthStack = () => (
       component={AboutScreen}
       options={{
         ...GRADIENT_HEADER_OPTIONS,
-        title: 'About IUE',
+        title: 'About IUEI',
       }}
     />
     <Stack.Screen name="MembershipDetails" component={MembershipDetailsScreen} options={{ headerShown: false }} />
@@ -401,12 +401,12 @@ const MainTabs = ({ navigation }) => {
           name="AboutIMETab"
           component={AboutIMEScreen}
           options={{
-            title: 'IUE Profile',
+            title: 'IUEI Profile',
             headerBackground: renderGradientHeaderBackground,
             headerStyle: { backgroundColor: 'transparent' },
             headerTintColor: COLORS.white,
             headerTitleStyle: { fontWeight: '700' },
-            tabBarLabel: makeTabLabel('IUE Profile'),
+            tabBarLabel: makeTabLabel('IUEI Profile'),
             tabBarIcon: ({ color, focused }) => (
               <Ionicons
                 name={focused ? 'information-circle' : 'information-circle-outline'}
@@ -477,7 +477,7 @@ const MainStack = () => (
     <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: 'Membership Payment' }} />
     <Stack.Screen name="PaymentHistory" component={PaymentHistoryScreen} options={{ title: 'Payment History' }} />
     {/* Content */}
-    <Stack.Screen name="AboutIME" component={AboutIMEScreen} options={{ title: 'IUE Profile' }} />
+    <Stack.Screen name="AboutIME" component={AboutIMEScreen} options={{ title: 'IUEI Profile' }} />
     <Stack.Screen
       name="ContentViewer"
       component={ContentViewerScreen}
@@ -503,7 +503,7 @@ const MainStack = () => (
     <Stack.Screen name="StudentDashboard" component={StudentDashboardScreen} options={{ headerShown: false }} />
     <Stack.Screen name="SetAnnualFee" component={SetAnnualFeeScreen} options={{ title: 'Set One-Time Membership Fee' }} />
     <Stack.Screen name="MemberManagement" component={MemberManagementScreen} options={{ title: 'Members' }} />
-    <Stack.Screen name="About" component={AboutIMEScreen} options={{ title: 'About IUE' }} />
+    <Stack.Screen name="About" component={AboutIMEScreen} options={{ title: 'About IUEI' }} />
     <Stack.Screen
       name="FundraiseList"
       component={FundraiseListScreen}

@@ -33,7 +33,7 @@ const IMELogo = ({ size = 'large', animated = true }) => {
       {!isSmall && (
         <>
           <Text style={styles.orgName}>
-            Institution of Urban Engineers
+            Institution of Urban Engineers,India(IUEI)
           </Text>
 
           <Text style={styles.systemName}>
@@ -47,7 +47,7 @@ const IMELogo = ({ size = 'large', animated = true }) => {
         </>
       )}
 
-      {isSmall && <Text style={styles.acronym}>IUE</Text>}
+      {isSmall && <Text style={styles.acronym}>IUEI</Text>}
     </Animated.View>
   );
 };

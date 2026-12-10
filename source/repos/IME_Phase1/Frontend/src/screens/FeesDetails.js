@@ -12,10 +12,12 @@ const LIGHT = COLORS.bg;
 const WHITE = COLORS.white;
 const GREY = '#6B7A8D';
 const FEES = [
-    { category: 'Serving / Retired Engineers', inr: '₹1,000/-', usd: '$10' },
-
-    { category: 'Engineering Students', inr: '₹500/-', usd: '$5' },
-    { category: 'Organisations / Others', inr: '₹5,000/-', usd: '$50' },
+    { category: 'Serving or retired members (life)', inr: '₹1,000' },
+    { category: 'Associate members (life)', inr: '₹5,000' },
+    { category: 'Student members', inr: '₹500' },
+    { category: 'Institutional members (life)', inr: '₹5,000' },
+    { category: 'Honorary fellows', inr: 'No fee' },
+    { category: 'Mentors, patrons, chairs, sponsors, and donors', inr: '₹5,000 minimum' },
 ];
 
 
@@ -48,26 +50,24 @@ const FeesDetailsScreen = ({ navigation }) => {
         </GradientHeader>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
                 <Text style={styles.introText}>
-                    One-time membership fee, payable at the time of enrolment based on category.
+                    One-time admission fees under the IUEI by-laws.
                 </Text>
 
                 <View style={styles.table}>
                     <View style={[styles.row, styles.tableHead]}>
                         <Text style={[styles.cellCategory, styles.headText]}>Category</Text>
                         <Text style={[styles.cellAmount, styles.headText]}>INR</Text>
-                        <Text style={[styles.cellAmount, styles.headText]}>USD</Text>
                     </View>
                     {FEES.map((f, i) => (
                         <View key={i} style={[styles.row, i % 2 === 1 && styles.rowAlt]}>
                             <Text style={styles.cellCategory}>{f.category}</Text>
                             <Text style={styles.cellAmount}>{f.inr}</Text>
-                            <Text style={styles.cellAmount}>{f.usd}</Text>
                         </View>
                     ))}
                 </View>
 
                 <Text style={styles.note}>
-                    Categories not covered above will be determined by the advisory body.
+                    Applicable taxes and GST are extra. Student membership lasts until course completion, up to four years. The Governing Council or National Governing Council determines contributions for mentors, patrons, chairs, sponsors, and donors.
                 </Text>
 
                 <View style={styles.paymentCard}>
@@ -76,9 +76,7 @@ const FeesDetailsScreen = ({ navigation }) => {
                         <Text style={styles.paymentTitle}>Payment Details</Text>
                     </View>
                     <Text style={styles.cardBody}>
-                        Payments are processed through the institution's official bank account, operated by
-                        the Secretary General and Treasurer General as authorised by the President. Full
-                        account details will be shared upon successful registration of your application.
+                        Pay by online transfer to the institution’s account or via QR or UPI in the official app. Receipts are generated online. Cash payments are prohibited.
                     </Text>
                 </View>
             </ScrollView>

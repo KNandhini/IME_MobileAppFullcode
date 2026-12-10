@@ -53,6 +53,7 @@ public class SignupRequestDTO
     public string? Occupation { get; set; }
     public string? OccupationDetails { get; set; }
     public string? Qualification { get; set; }
+    public string? PANNumber { get; set; }
     // NEW — comma-separated club ids, used when RoleId = 1 (Admin) and the
     // admin manages more than one club, e.g. "3,7,12".
 

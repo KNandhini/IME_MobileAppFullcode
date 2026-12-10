@@ -1103,6 +1103,11 @@ export const AboutScreenStyles = (() => {
       textAlign: 'center',
       paddingHorizontal: 20,
     },
+    footerOfficeLabel: { fontSize: 12, fontWeight: '700', color: WHITE, marginTop: 10 },
+    footerOfficeAddress: {
+      alignSelf: 'stretch', paddingHorizontal: 16, textAlign: 'center',
+      fontSize: 12, lineHeight: 18, color: '#AAB4BE', marginTop: 2, marginBottom: 8,
+    },
     footerSub: { fontSize: 12, color: '#AAB4BE', marginTop: 2 },
 
   });
@@ -4067,10 +4072,12 @@ export const GovernanceDetailsStyles = (() => {
     },
     meetingsTitle: { fontSize: 14, fontWeight: '700', color: NAVY, marginBottom: 6 },
     officeCard: {
-      flexDirection: 'row', alignItems: 'center', gap: 8,
+      flexDirection: 'row', alignItems: 'flex-start', gap: 8,
       backgroundColor: 'rgba(212,160,23,0.12)', borderRadius: 10, padding: 14,
     },
-    officeText: { fontSize: 13, color: '#444' },
+    officeContent: { flex: 1 },
+    officeLabel: { fontSize: 13, fontWeight: '700', color: NAVY, marginBottom: 3 },
+    officeText: { fontSize: 13, lineHeight: 19, color: '#444' },
   });
 })();
 

@@ -148,7 +148,7 @@ const RegistrationPaymentScreen = ({ route, navigation }) => {
       debugger;
       const data = await RazorpayCheckout.open({
         key: order.keyId, order_id: order.orderId, amount: order.amount,
-        currency: order.currency, name: 'IUE Membership',
+        currency: order.currency, name: 'IUEI Membership',
         description: 'One-Time Membership Registration Fee',
         prefill: { name: memberName || '', email: memberEmail || '' },
         theme: { color: '#A0C878' },

@@ -76,7 +76,7 @@ function getInitials(name) {
     words
       .slice(0, 2)
       .map(word => word.charAt(0).toUpperCase())
-      .join('') || 'IUE'
+      .join('') || 'IUEI'
   );
 }
 
@@ -528,7 +528,7 @@ export default function OrganisationScreen() {
           <BackButton onPress={goBack} />
 
           <Text style={styles.navigationTitle}>
-            IUE
+            IUEI
           </Text>
 
           <View style={styles.navigationSpacer} />
@@ -644,7 +644,7 @@ export default function OrganisationScreen() {
             >
               <View style={styles.committeeIcon}>
                 <Text style={styles.committeeIconText}>
-                  IUE
+                  IUEI
                 </Text>
               </View>
 
