@@ -6,6 +6,7 @@ public class RazorpayOrderRequest
 {
     public int MemberId { get; set; }
     public int RoleId { get; set; }
+    public string? ExistingOrderId { get; set; }
 }
 
 public class RazorpayOrderResponse

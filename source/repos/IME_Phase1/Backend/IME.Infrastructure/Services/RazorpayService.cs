@@ -1,4 +1,4 @@
-﻿
+
 using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using Microsoft.Extensions.Configuration;
@@ -167,9 +167,17 @@ public class RazorpayService : IRazorpayService
             _keyId,
             _keySecret);
 
-        Payment payment = client.Payment.Fetch(paymentId);
+        return MapPayment(client.Payment.Fetch(paymentId));
+    }
 
-        // Convert Razorpay response into JSON
+    public IReadOnlyList<RazorpayCapturedPaymentDTO> FetchOrderPayments(string orderId)
+    {
+        var client = new RazorpayClient(_keyId, _keySecret);
+        return client.Order.Fetch(orderId).Payments().Select(MapPayment).ToArray();
+    }
+
+    private static RazorpayCapturedPaymentDTO MapPayment(Payment payment)
+    {
         JObject data = JObject.FromObject(payment.Attributes);
 
         return new RazorpayCapturedPaymentDTO

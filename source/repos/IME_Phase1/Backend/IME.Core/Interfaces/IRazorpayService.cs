@@ -1,4 +1,4 @@
-﻿
+
 using IME.Core.DTOs;
 
 namespace IME.Core.Interfaces;
@@ -20,6 +20,8 @@ public interface IRazorpayService
         string paymentId);
 
     // Fetch original Razorpay order details
+    IReadOnlyList<RazorpayCapturedPaymentDTO> FetchOrderPayments(string orderId);
+
     RazorpayOrderDetailsDTO FetchOrder(
       string orderId);
 }

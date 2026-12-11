@@ -36,7 +36,8 @@ export const paymentService = {
   createOrder: async (
     memberId,
     roleId,
-    paymentToken = null
+    paymentToken = null,
+    existingOrderId
   ) => {
 
     debugger; 
@@ -74,10 +75,11 @@ export const paymentService = {
       debugger; // DEBUG POINT 2
 
       const response = await api.post(
-        '/payment/create-order',
+        existingOrderId ? '/payment/resume-order' : '/payment/create-order',
         {
           memberId: validMemberId,
           roleId: validRoleId,
+          existingOrderId,
         },
         getPaymentConfig(paymentToken)
       );
@@ -182,6 +184,10 @@ export const paymentService = {
         status: error.response?.status,
         url: error.config?.url,
       });
+
+      if (error.response?.status === 422 && error.response.data?.code === 'payment_attempt_failed') {
+        return { success: false, requiresOrderCheck: true };
+      }
 
       throw error;
     }

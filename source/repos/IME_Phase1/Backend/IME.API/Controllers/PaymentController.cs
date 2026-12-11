@@ -139,6 +139,101 @@ public class PaymentController : ControllerBase
         }
     }
 
+    [HttpPost("resume-order")]
+    [Authorize(Policy = "MembershipPaymentPolicy")]
+    public async Task<ActionResult<ApiResponse<object>>> ResumePendingOrder([FromBody] RazorpayOrderRequest request)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        if (!TryGetMembershipDetails(out var memberId, out var roleId)) return Forbid();
+        if (request.MemberId != memberId || request.RoleId != roleId) return Forbid();
+        var orderId = request.ExistingOrderId;
+        if (string.IsNullOrWhiteSpace(orderId) || orderId.Length > 100)
+            return BadRequest(new ApiResponse<object> { Success = false, Message = "Invalid pending order." });
+
+        try
+        {
+            var saved = await _paymentRepository.GetRazorpayOrderAsync(orderId, userId);
+            if (saved is null || saved.UserId != userId || saved.MemberId != memberId ||
+                saved.RoleId != roleId || !string.Equals(saved.RazorpayOrderId, orderId, StringComparison.Ordinal))
+            {
+                return NotFound(new ApiResponse<object> { Success = false, Message = "Pending order not found." });
+            }
+
+            var gateway = _razorpayService.FetchOrder(orderId);
+            if (!string.Equals(gateway.OrderId, orderId, StringComparison.Ordinal) ||
+                saved.AmountInPaise <= 0 || gateway.Amount != saved.AmountInPaise ||
+                saved.Currency != "INR" || gateway.Currency != saved.Currency)
+            {
+                return Conflict(new ApiResponse<object> { Success = false, Message = "Order details could not be confirmed." });
+            }
+
+            var unpaid = !saved.PaymentDate.HasValue && string.IsNullOrEmpty(saved.RazorpayPaymentId) &&
+                gateway.AmountPaid == 0 && gateway.AmountDue == saved.AmountInPaise;
+            if (!(unpaid && gateway.Status == "created" && gateway.Attempts == 0))
+            {
+                var payments = _razorpayService.FetchOrderPayments(orderId);
+                if (payments.Any(payment => payment.OrderId != orderId || payment.Currency != saved.Currency ||
+                    string.IsNullOrWhiteSpace(payment.PaymentId)))
+                {
+                    return Conflict(new ApiResponse<object> { Success = false, Message = "Order payments could not be confirmed." });
+                }
+
+                var captured = payments.Where(payment => payment.Captured == true || payment.Status == "captured").ToArray();
+                if (captured.Length == 1 && IsValidRazorpayPayment(saved, captured[0], gateway) &&
+                    (string.IsNullOrEmpty(saved.RazorpayPaymentId) || saved.RazorpayPaymentId == captured[0].PaymentId))
+                {
+                    var completed = await CompleteVerifiedMembershipPayment(saved, captured[0]);
+                    if (completed.Value is ApiResponse<MembershipPaymentReceiptDTO> { Success: true, Data: { } receipt })
+                    {
+                        return Ok(new ApiResponse<object>
+                        {
+                            Success = true,
+                            Message = "Existing payment verified.",
+                            Data = new { Receipt = receipt }
+                        });
+                    }
+                    return completed;
+                }
+
+                // An incomplete list or any non-failed attempt can still become payable.
+                if (!unpaid || gateway.Status != "attempted" || gateway.Attempts is not > 0 ||
+                    payments.Count != gateway.Attempts ||
+                    payments.Select(payment => payment.PaymentId).Distinct(StringComparer.Ordinal).Count() != payments.Count ||
+                    payments.Any(payment => payment.Status != "failed" || payment.Captured != false))
+                {
+                    return Conflict(new ApiResponse<object>
+                    {
+                        Success = false,
+                        Message = "Payment status is pending. Check again before paying."
+                    });
+                }
+            }
+
+            var keyId = HttpContext.RequestServices.GetRequiredService<IConfiguration>()["Razorpay:KeyId"];
+            if (string.IsNullOrWhiteSpace(keyId))
+                return StatusCode(500, new ApiResponse<object> { Success = false, Message = "Checkout is unavailable." });
+
+            return Ok(new ApiResponse<object>
+            {
+                Success = true,
+                Message = "Pending order can be resumed.",
+                Data = new RazorpayOrderResponse
+                {
+                    OrderId = saved.RazorpayOrderId,
+                    KeyId = keyId,
+                    Amount = saved.AmountInPaise,
+                    FeeId = saved.FeeId,
+                    Currency = "INR"
+                }
+            });
+        }
+        catch (Exception)
+        {
+            return StatusCode(502, new ApiResponse<object> { Success = false, Message = "Unable to confirm the pending order with Razorpay." });
+        }
+    }
+
+
     [HttpPost("verify-payment")]
     [Authorize(Policy = "MembershipPaymentPolicy")]
     public async Task<ActionResult<ApiResponse<MembershipPaymentReceiptDTO>>> VerifyPayment([FromBody] RazorpayVerifyRequest request)
@@ -160,6 +255,14 @@ public class PaymentController : ControllerBase
             var payment = _razorpayService.FetchPayment(
                 request.RazorpayPaymentId);
 
+            // A signed attempt can fail later. Reconciliation still checks the whole order.
+            if (payment.PaymentId == request.RazorpayPaymentId &&
+                payment.OrderId == order.RazorpayOrderId && payment.Currency == order.Currency &&
+                payment.Status == "failed" && payment.Captured == false)
+            {
+                return UnprocessableEntity(new { Success = false, Code = "payment_attempt_failed" });
+            }
+
             // Validate actual Razorpay order and captured payment
 
             var razorpayOrder = _razorpayService.FetchOrder(
@@ -174,56 +277,62 @@ public class PaymentController : ControllerBase
                     Message = "Razorpay payment or order validation failed."
                 });
             }
-            var result = await _paymentRepository
-                .CompleteRazorpayPaymentAsync(
-                    order.RazorpayOrderId,
-                    payment.PaymentId,
-                    userId,
-                    order.AmountInPaise,
-                    payment);
-            if (!result.Success)
-                return Conflict(new ApiResponse<object> { Success = false, Message = "Payment could not be recorded. Contact support before retrying payment." });
-            var recordedDate = order.PaymentDate;
-            if (recordedDate is null)
-            {
-                var recordedOrder = await _paymentRepository.GetRazorpayOrderAsync(order.RazorpayOrderId, userId);
-                recordedDate = recordedOrder?.PaymentDate;
-            }
-            if (recordedDate is null && result.PaymentId is int paymentId)
-            {
-                var history = await _paymentRepository.GetPaymentHistoryAsync(memberId);
-                recordedDate = history.Find(entry => entry.PaymentId == paymentId)?.PaymentDate;
-            }
-
-            var member = await _memberRepository.GetMemberProfileAsync(memberId);
-            var membershipStatus = member?.MembershipStatus;
-            return Ok(new ApiResponse<MembershipPaymentReceiptDTO>
-            {
-                Success = true,
-                Message = "Payment verified successfully",
-                Data = new MembershipPaymentReceiptDTO
-                {
-                    PaymentId = result.PaymentId,
-                    MemberId = memberId,
-                    AlreadyProcessed = result.AlreadyProcessed,
-                    FullName = member?.FullName ?? result.FullName,
-                    AmountInPaise = payment.Amount,
-                    RazorpayPaymentId = payment.PaymentId,
-                    PaymentDate = recordedDate is DateTime date
-                        ? DateTime.SpecifyKind(date, DateTimeKind.Utc)
-                        : payment.RazorpayCreatedDate,
-                    PaymentStatus = payment.Status,
-                    MembershipStatus = membershipStatus,
-                    MembershipNumber = string.Equals(membershipStatus, "Active", StringComparison.OrdinalIgnoreCase)
-                        ? member?.MembershipNumber ?? result.MembershipNumber
-                        : null
-                }
-            });
+            return await CompleteVerifiedMembershipPayment(order, payment);
         }
         catch (Exception)
         {
             return StatusCode(500, new ApiResponse<object> { Success = false, Message = "Unable to verify payment. Retry verification, not payment." });
         }
+    }
+
+    private async Task<ObjectResult> CompleteVerifiedMembershipPayment(
+        RazorpayOrderDTO order, RazorpayCapturedPaymentDTO payment)
+    {
+        var result = await _paymentRepository
+            .CompleteRazorpayPaymentAsync(
+                order.RazorpayOrderId,
+                payment.PaymentId,
+                order.UserId,
+                order.AmountInPaise,
+                payment);
+        if (!result.Success)
+            return Conflict(new ApiResponse<object> { Success = false, Message = "Payment could not be recorded. Contact support before retrying payment." });
+        var recordedDate = order.PaymentDate;
+        if (recordedDate is null)
+        {
+            var recordedOrder = await _paymentRepository.GetRazorpayOrderAsync(order.RazorpayOrderId, order.UserId);
+            recordedDate = recordedOrder?.PaymentDate;
+        }
+        if (recordedDate is null && result.PaymentId is int paymentId)
+        {
+            var history = await _paymentRepository.GetPaymentHistoryAsync(order.MemberId);
+            recordedDate = history.Find(entry => entry.PaymentId == paymentId)?.PaymentDate;
+        }
+
+        var member = await _memberRepository.GetMemberProfileAsync(order.MemberId);
+        var membershipStatus = member?.MembershipStatus;
+        return Ok(new ApiResponse<MembershipPaymentReceiptDTO>
+        {
+            Success = true,
+            Message = "Payment verified successfully",
+            Data = new MembershipPaymentReceiptDTO
+            {
+                PaymentId = result.PaymentId,
+                MemberId = order.MemberId,
+                AlreadyProcessed = result.AlreadyProcessed,
+                FullName = member?.FullName ?? result.FullName,
+                AmountInPaise = payment.Amount,
+                RazorpayPaymentId = payment.PaymentId,
+                PaymentDate = recordedDate is DateTime date
+                    ? DateTime.SpecifyKind(date, DateTimeKind.Utc)
+                    : payment.RazorpayCreatedDate,
+                PaymentStatus = payment.Status,
+                MembershipStatus = membershipStatus,
+                MembershipNumber = string.Equals(membershipStatus, "Active", StringComparison.OrdinalIgnoreCase)
+                    ? member?.MembershipNumber ?? result.MembershipNumber
+                    : null
+            }
+        });
     }
 
     [HttpGet("check-razorpay-payment/{paymentId}")]

@@ -367,20 +367,25 @@ const RegistrationPaymentScreen = ({ route, navigation }) => {
       paymentToken
     );
 
+    if (result?.requiresOrderCheck) return false;
     if (!result?.success) {
       throw new Error('Verification not confirmed');
     }
 
-    // Backend successfully verified payment.
+    await finishPayment(result.data, details);
+    return true;
+  };
+
+  const finishPayment = async (payment, details) => {
 
     completed.current = true;
 
-    const nextReceipt = toMembershipPaymentReceipt(result.data ?? {}, details, {
+    const nextReceipt = toMembershipPaymentReceipt(payment ?? {}, details, {
       memberId,
       memberName,
       amountInPaise: details.amountInPaise ?? details.amount,
     });
-    verifiedDetails.current = details;
+    verifiedDetails.current = details.razorpaySignature ? details : null;
 
     pending.current = null;
 
@@ -511,34 +516,15 @@ const RegistrationPaymentScreen = ({ route, navigation }) => {
           await AsyncStorage.getItem(storageKey) || 'null'
         );
 
+      if (saved?.razorpayPaymentId && saved.razorpaySignature) {
+        pending.current = saved;
+        setRetryNeeded(true);
+        if (await verify(saved)) return;
+      }
+
       if (saved) {
-
-        if (
-          saved.razorpayPaymentId &&
-          saved.razorpaySignature
-        ) {
-
-          pending.current = saved;
-
-          setRetryNeeded(true);
-
-          await verify(saved);
-
-        } else {
-
-          setPendingOrderOnly(true);
-
-          Alert.alert(
-
-            'Payment status unknown',
-
-            `Please contact support to confirm order ${saved.razorpayOrderId} before paying again.`
-
-          );
-
-        }
-
-        return;
+        pending.current = saved;
+        if (!saved.razorpayOrderId) throw new Error('Pending order ID missing');
       }
 
       // ==========================================
@@ -548,14 +534,21 @@ const RegistrationPaymentScreen = ({ route, navigation }) => {
       const response = await paymentService.createOrder(
         memberId,
         roleId,
-        paymentToken
+        paymentToken,
+        saved?.razorpayOrderId
       );
+
+      if (saved && response?.success && response.data?.receipt) {
+        await finishPayment(response.data.receipt, { razorpayOrderId: saved.razorpayOrderId });
+        return;
+      }
 
       const order = response?.data;
 
       if (
         !response?.success ||
         !order?.orderId ||
+        (saved && order.orderId !== saved.razorpayOrderId) ||
         !order?.keyId ||
         order.currency !== 'INR' ||
         !Number.isSafeInteger(order.amount) ||
@@ -700,7 +693,7 @@ const RegistrationPaymentScreen = ({ route, navigation }) => {
       // VERIFY PAYMENT AND ACTIVATE MEMBERSHIP
       // ==========================================
 
-      await verify(details);
+      if (!(await verify(details))) throw new Error('Order requires reconciliation');
 
     } catch (error) {
 
@@ -743,10 +736,10 @@ const RegistrationPaymentScreen = ({ route, navigation }) => {
 
         Alert.alert(
 
-          'Payment Status Pending',
+          status === 409 ? 'Payment Status Pending' : 'Checkout Incomplete',
 
           `Order ID: ${pending.current?.razorpayOrderId || 'Unavailable'}\n\n` +
-          'Please contact support to confirm your payment. Do not pay again.'
+          'Select Continue to Payment to check this order with Razorpay.'
 
         );
 
@@ -1083,7 +1076,7 @@ const RegistrationPaymentScreen = ({ route, navigation }) => {
                   ? 'Retry Verification'
 
                   : pendingOrderOnly
-                    ? 'Check Pending Payment'
+                    ? 'Continue to Payment'
 
                     : 'Proceed to Payment'}
 

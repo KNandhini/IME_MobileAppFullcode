@@ -227,12 +227,17 @@ const PaymentScreen = ({ navigation, route }) => {
       razorpaySignature: details.razorpaySignature,
     });
 
+    if (result?.requiresOrderCheck) return false;
     if (!result?.success) {
       throw new Error('Payment verification pending');
     }
 
-    // Backend has confirmed successful payment.
-    const verifiedReceipt = toMembershipPaymentReceipt(result.data ?? {}, details, {
+    await finishPayment(result.data, details);
+    return true;
+  };
+
+  const finishPayment = async (payment, details) => {
+    const verifiedReceipt = toMembershipPaymentReceipt(payment ?? {}, details, {
       memberId: userData.memberId,
       memberName: userData.fullName,
       amountInPaise: details.amountInPaise ?? details.amount,
@@ -265,6 +270,10 @@ const PaymentScreen = ({ navigation, route }) => {
     if (busy.current || paymentCompleted) return;
 
     const details = pending.current;
+    if (details?.razorpayOrderId && (!details.razorpayPaymentId || !details.razorpaySignature)) {
+      await handleRazorpayPayment(details.razorpayOrderId);
+      return;
+    }
 
     if (
       !details?.razorpayOrderId ||
@@ -284,10 +293,11 @@ const PaymentScreen = ({ navigation, route }) => {
 
     busy.current = true;
     setProcessingPayment(true);
+    let requiresOrderCheck = false;
 
     try {
 
-      await verify(details);
+      requiresOrderCheck = !(await verify(details));
 
     } catch {
 
@@ -305,23 +315,23 @@ const PaymentScreen = ({ navigation, route }) => {
       setActivating(false);
 
     }
+
+    if (requiresOrderCheck) await handleRazorpayPayment(details.razorpayOrderId);
   };
 
   // ==========================================
   // CREATE ORDER AND OPEN RAZORPAY
   // ==========================================
 
-  const handleRazorpayPayment = async () => {
+  const handleRazorpayPayment = async (existingOrderId) => {
 
     if (
       busy.current ||
-      paymentBlocked ||
+      (paymentBlocked && !existingOrderId) ||
       paymentCompleted ||
-      feeError ||
       !userData ||
       !storageKey ||
-      !Number.isFinite(feeAmount) ||
-      feeAmount <= 0
+      (!existingOrderId && (feeError || !Number.isFinite(feeAmount) || feeAmount <= 0))
     ) {
       return;
     }
@@ -338,14 +348,14 @@ const PaymentScreen = ({ navigation, route }) => {
       const existingPayment =
         await AsyncStorage.getItem(storageKey);
 
-      if (existingPayment) {
+      if (existingPayment && !existingOrderId) {
 
         setPaymentBlocked(true);
         pending.current = JSON.parse(existingPayment);
 
         Alert.alert(
-          'Previous Payment Pending',
-          'Please confirm your previous payment before paying again.'
+          'Previous Checkout Found',
+          'Use the available payment action to check your saved order.'
         );
 
         return;
@@ -354,14 +364,22 @@ const PaymentScreen = ({ navigation, route }) => {
       // STEP 1: Create order using backend API.
       const response = await paymentService.createOrder(
         Number(userData.memberId),
-        Number(userData.roleId)
+        Number(userData.roleId),
+        null,
+        existingOrderId
       );
+
+      if (existingOrderId && response?.success && response.data?.receipt) {
+        await finishPayment(response.data.receipt, { razorpayOrderId: existingOrderId });
+        return;
+      }
 
       const order = response?.data;
 
       if (
         !response?.success ||
         !order?.orderId ||
+        (existingOrderId && order.orderId !== existingOrderId) ||
         !order?.keyId ||
         !Number.isSafeInteger(order.amount) ||
         order.amount <= 0 ||
@@ -467,11 +485,11 @@ const PaymentScreen = ({ navigation, route }) => {
       }
 
       // STEP 7: Verify payment and activate membership.
-      await verify(details);
+      if (!(await verify(details))) throw new Error('Order requires reconciliation');
 
     } catch (error) {
 
-      if (checkoutStarted) {
+      if (checkoutStarted || existingOrderId) {
 
         setPaymentBlocked(true);
 
@@ -494,8 +512,7 @@ const PaymentScreen = ({ navigation, route }) => {
           Alert.alert(
             'Payment Not Confirmed',
             `Order ID: ${orderId || 'Unavailable'}\n\n` +
-            'Checkout was cancelled, interrupted or not completed. ' +
-            'Please confirm your payment status before paying again.'
+            'Select Continue to Payment to check this order with Razorpay.'
           );
 
         }
@@ -678,7 +695,7 @@ const PaymentScreen = ({ navigation, route }) => {
 
               <Button
                 mode="contained"
-                onPress={handleRazorpayPayment}
+                onPress={() => handleRazorpayPayment()}
                 loading={processingPayment}
                 disabled={
                   processingPayment ||
@@ -717,9 +734,9 @@ const PaymentScreen = ({ navigation, route }) => {
             onPress={retryVerification}
             style={{ margin: 12 }}
           >
-            {pending.current?.razorpaySignature
+            {pending.current?.razorpayPaymentId && pending.current.razorpaySignature
               ? 'Retry Payment Verification'
-              : 'Check Pending Payment'}
+              : 'Continue to Payment'}
           </Button>
 
         )}

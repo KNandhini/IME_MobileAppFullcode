@@ -10,10 +10,10 @@ import { isTokenExpired } from './tokenUtils';
 // ==========================================
 
 // Android Emulator
-const API_BASE_URL = 'http://10.0.2.2:51150/api';
+//const API_BASE_URL = 'http://10.0.2.2:51150/api';
 
 // Production API
-//const API_BASE_URL = 'https://imei.co.in/api';
+const API_BASE_URL = 'https://imei.co.in/api';
 
 // Physical Android Device
 // const API_BASE_URL = 'http://192.168.1.2:51150/api';
@@ -58,6 +58,7 @@ const isPaymentRequest = (config) => {
     method === 'post' &&
     (
       url === '/payment/create-order' ||
+      url === '/payment/resume-order' ||
       url === '/payment/verify-payment'
     )
   );
