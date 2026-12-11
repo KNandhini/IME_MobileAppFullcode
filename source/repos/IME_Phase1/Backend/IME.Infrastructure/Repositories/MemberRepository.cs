@@ -79,6 +79,16 @@ public class MemberRepository : IMemberRepository
                     ? null
                     : reader.GetString(reader.GetOrdinal("StateName")),
 
+                DistrictId = reader.IsDBNull(reader.GetOrdinal("DistrictId"))
+                    ? null
+                    : reader.GetInt32(reader.GetOrdinal("DistrictId")),
+
+                DistrictName = reader.IsDBNull(reader.GetOrdinal("DistrictName"))
+                    ? null
+                    : reader.GetString(reader.GetOrdinal("DistrictName")),
+
+                MembershipNumber = reader["MembershipNumber"] as string,
+
                 ClubId = reader.IsDBNull(reader.GetOrdinal("ClubId"))
                     ? null
                     : reader.GetString(reader.GetOrdinal("ClubId")),
@@ -135,6 +145,7 @@ public class MemberRepository : IMemberRepository
         command.Parameters.AddWithValue("@DesignationId", (object?)member.DesignationId ?? DBNull.Value);
         command.Parameters.AddWithValue("@CountryId", (object?)member.CountryId ?? DBNull.Value);
         command.Parameters.AddWithValue("@StateId", (object?)member.StateId ?? DBNull.Value);
+        command.Parameters.Add("@DistrictId", SqlDbType.Int).Value = (object?)member.DistrictId ?? DBNull.Value;
         command.Parameters.AddWithValue("@ClubId", (object?)member.ClubId ?? DBNull.Value);
         command.Parameters.AddWithValue("@ProfilePhotoPath", member.ProfilePhotoPath ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@Place", member.Place ?? (object)DBNull.Value);

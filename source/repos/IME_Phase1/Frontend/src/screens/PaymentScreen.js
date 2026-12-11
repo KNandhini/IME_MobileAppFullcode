@@ -1,4 +1,5 @@
 
+import { MUNICIPAL_ENGINEERS_LABEL } from '../utils/membershipCategories';
 import { COLORS } from './theme';
 import React, { useState, useEffect, useRef } from 'react';
 
@@ -7,6 +8,7 @@ import {
   ScrollView,
   Alert,
   ActivityIndicator,
+  BackHandler,
 } from 'react-native';
 
 import { AppText as Text } from '../components/IMEText';
@@ -21,9 +23,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import RazorpayCheckout from 'react-native-razorpay';
 
 import { paymentService } from '../services/paymentService';
+import { memberService } from '../services/memberService';
+import { useAuth } from '../context/AuthContext';
+import MembershipPaymentReceipt from './MembershipPaymentReceipt';
+import { getMembershipReceiptKey, toMembershipPaymentReceipt } from '../utils/membershipPaymentReceipt';
 import { PaymentScreenStyles as styles } from './screenStyles';
 
 const PaymentScreen = ({ navigation, route }) => {
+  const { logout } = useAuth();
 
   // ==========================================
   // STATE
@@ -39,11 +46,15 @@ const PaymentScreen = ({ navigation, route }) => {
   const [processingPayment, setProcessingPayment] =
     useState(false);
 
+  const [activating, setActivating] = useState(false);
+
   const [paymentBlocked, setPaymentBlocked] =
     useState(false);
 
-  const [paymentCompleted, setPaymentCompleted] =
-    useState(false);
+  const [receipt, setReceipt] = useState(null);
+  const [refreshingReceipt, setRefreshingReceipt] = useState(false);
+  const [receiptNotice, setReceiptNotice] = useState(null);
+  const paymentCompleted = Boolean(receipt);
 
   const [userData, setUserData] = useState(null);
 
@@ -56,6 +67,9 @@ const PaymentScreen = ({ navigation, route }) => {
   const storageKey = userData
     ? `pendingRazorpay:${userData.userId}`
     : null;
+  const receiptKey = userData
+    ? getMembershipReceiptKey(userData.userId, userData.memberId)
+    : null;
 
   // ==========================================
   // LOAD MEMBER AND MEMBERSHIP FEE
@@ -64,6 +78,39 @@ const PaymentScreen = ({ navigation, route }) => {
   useEffect(() => {
     loadPaymentDetails();
   }, []);
+
+  useEffect(() => {
+    if (!paymentCompleted) return;
+
+    navigation.setOptions({ headerShown: false, gestureEnabled: false });
+    const back = BackHandler.addEventListener('hardwareBackPress', () => navigation.isFocused());
+    return () => back.remove();
+  }, [navigation, paymentCompleted]);
+
+  const refreshReceipt = async () => {
+    setRefreshingReceipt(true);
+    setReceiptNotice(null);
+    try {
+      const result = await memberService.getProfile(userData.memberId);
+      if (!result?.success || !result.data) throw new Error('Receipt details unavailable');
+
+      const updated = toMembershipPaymentReceipt(result.data, null, receipt);
+      setReceipt(updated);
+      await AsyncStorage.setItem(receiptKey, JSON.stringify(updated));
+    } catch {
+      setReceiptNotice('Membership details are unavailable. Please try again.');
+    } finally {
+      setRefreshingReceipt(false);
+    }
+  };
+
+  const continueToLogin = async () => {
+    try {
+      await logout();
+    } catch {
+      setReceiptNotice('Could not return to login. Please try again.');
+    }
+  };
 
   const loadPaymentDetails = async () => {
 
@@ -86,12 +133,20 @@ const PaymentScreen = ({ navigation, route }) => {
         !token ||
         !user?.memberId ||
         !user?.userId ||
-        ![2, 5, 6].includes(Number(user.roleId))
+        ![2, 5, 6, 7].includes(Number(user.roleId))
       ) {
         throw new Error('Login required');
       }
 
       setUserData(user);
+
+      const savedReceipt = JSON.parse(await AsyncStorage.getItem(
+        getMembershipReceiptKey(user.userId, user.memberId)
+      ) || 'null');
+      if (savedReceipt?.transactionId) {
+        setReceipt(savedReceipt);
+        return;
+      }
 
       // Check whether an earlier payment is pending.
       const savedPayment = await AsyncStorage.getItem(
@@ -122,9 +177,10 @@ const PaymentScreen = ({ navigation, route }) => {
       setFeeAmount(currentAmount);
 
       const categoryNames = {
-        2: 'Serving / Retired Engineers',
+        2: MUNICIPAL_ENGINEERS_LABEL,
         5: 'Organisations / Others',
         6: 'Engineering Students',
+        7: ' Private/Registered Engineers',
       };
 
       setMembershipCategory(
@@ -164,6 +220,7 @@ const PaymentScreen = ({ navigation, route }) => {
       throw new Error('Incomplete payment details');
     }
 
+    setActivating(true);
     const result = await paymentService.verifyPayment({
       razorpayOrderId: details.razorpayOrderId,
       razorpayPaymentId: details.razorpayPaymentId,
@@ -175,7 +232,11 @@ const PaymentScreen = ({ navigation, route }) => {
     }
 
     // Backend has confirmed successful payment.
-    setPaymentCompleted(true);
+    const verifiedReceipt = toMembershipPaymentReceipt(result.data ?? {}, details, {
+      memberId: userData.memberId,
+      memberName: userData.fullName,
+      amountInPaise: details.amountInPaise ?? details.amount,
+    });
     setPaymentBlocked(true);
 
     pending.current = null;
@@ -183,6 +244,7 @@ const PaymentScreen = ({ navigation, route }) => {
     // Local storage cleanup must not change
     // an already successful payment into a failure.
     try {
+      await AsyncStorage.setItem(receiptKey, JSON.stringify(verifiedReceipt));
       if (storageKey) {
         await AsyncStorage.removeItem(storageKey);
       }
@@ -191,22 +253,7 @@ const PaymentScreen = ({ navigation, route }) => {
       // by the backend's idempotent procedure.
     }
 
-    Alert.alert(
-      'Payment Successful',
-      `Payment ID: ${details.razorpayPaymentId}\n\n` +
-      'Your membership payment has been completed successfully.',
-      [
-        {
-          text: 'OK',
-          onPress: () => {
-            if (navigation.canGoBack()) {
-              navigation.goBack();
-            }
-          },
-        },
-      ],
-      { cancelable: false }
-    );
+    setReceipt(verifiedReceipt);
   };
 
   // ==========================================
@@ -255,6 +302,7 @@ const PaymentScreen = ({ navigation, route }) => {
 
       busy.current = false;
       setProcessingPayment(false);
+      setActivating(false);
 
     }
   };
@@ -465,6 +513,7 @@ const PaymentScreen = ({ navigation, route }) => {
 
       busy.current = false;
       setProcessingPayment(false);
+      setActivating(false);
 
     }
   };
@@ -472,6 +521,18 @@ const PaymentScreen = ({ navigation, route }) => {
   // ==========================================
   // LOADING SCREEN
   // ==========================================
+
+  if (receipt) {
+    return (
+      <MembershipPaymentReceipt
+        receipt={receipt}
+        onContinue={continueToLogin}
+        onRetry={refreshReceipt}
+        refreshing={refreshingReceipt}
+        notice={receiptNotice}
+      />
+    );
+  }
 
   if (loading) {
     return (
@@ -528,7 +589,7 @@ const PaymentScreen = ({ navigation, route }) => {
             )}
 
             <Text style={styles.feeYear}>
-              For Year {new Date().getFullYear()}
+              One-Time Membership Registration Fee
             </Text>
 
           </Card.Content>
@@ -595,7 +656,7 @@ const PaymentScreen = ({ navigation, route }) => {
                 <View style={styles.breakdownRow}>
 
                   <Text style={styles.breakdownTotal}>
-                    Total Payable
+                    Base Amount
                   </Text>
 
                   <Text style={styles.breakdownTotalValue}>
@@ -605,6 +666,10 @@ const PaymentScreen = ({ navigation, route }) => {
                 </View>
 
               </View>
+
+              <Text style={[styles.infoText, { lineHeight: 21 }]}>
+                Applicable Razorpay processing charges and GST will be calculated and added at checkout. The final payable amount will be shown by Razorpay.
+              </Text>
 
               <Text style={styles.infoText}>
                 🔒 Secured by Razorpay — Pay via UPI,
@@ -632,7 +697,7 @@ const PaymentScreen = ({ navigation, route }) => {
 
                 {paymentCompleted
                   ? 'Payment Completed'
-                  : `Pay ₹${Number(feeAmount).toLocaleString('en-IN')}`}
+                  : activating ? 'Activating your account...' : processingPayment ? 'Processing payment...' : 'Proceed to Payment'}
 
               </Button>
 

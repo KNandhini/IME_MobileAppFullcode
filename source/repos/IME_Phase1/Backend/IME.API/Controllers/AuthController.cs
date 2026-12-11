@@ -79,7 +79,8 @@ public class AuthController : ControllerBase
                 bool isPaymentRole =
                     fullUser.RoleId == 2 ||
                     fullUser.RoleId == 5 ||
-                    fullUser.RoleId == 6;
+                    fullUser.RoleId == 6 ||
+                    fullUser.RoleId == 7;
 
                 if (!isPaymentRole ||
                     !fullUser.MemberId.HasValue ||
@@ -302,6 +303,7 @@ public class AuthController : ControllerBase
                 MembershipStatus = isAdmin ? "Active" : "Pending",
                 CountryId = request.CountryId,
                 StateId = request.StateId,
+                DistrictId = request.DistrictId,
                 ClubId = request.ClubId,
                 RoleId = request.RoleId,
                 // Admins can belong to several clubs ("3,7,12"); regular members
@@ -344,7 +346,8 @@ public class AuthController : ControllerBase
                 bool isPaymentRole =
                     request.RoleId == 2 ||
                     request.RoleId == 5 ||
-                    request.RoleId == 6;
+                    request.RoleId == 6 ||
+                    request.RoleId == 7;
 
                 if (isPaymentRole &&
                     memberId is int validMemberId &&

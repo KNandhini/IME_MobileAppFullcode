@@ -66,6 +66,9 @@ public class MemberController : ControllerBase
                 CountryName = member.CountryName,
                 StateId = member.StateId,
                 StateName = member.StateName,
+                DistrictId = member.DistrictId,
+                DistrictName = member.DistrictName,
+                MembershipNumber = member.MembershipNumber,
                 ClubId = member.ClubId,
                 ClubName = member.ClubName,
 
@@ -100,7 +103,7 @@ public class MemberController : ControllerBase
     {
         try
         {
-            if (request.ProfilePhoto != null && !User.IsInRole("Admin"))
+            if ((request.ProfilePhoto != null || request.DistrictId.HasValue) && !User.IsInRole("Admin"))
                 return Forbid();
 
             if (request.ProfilePhoto is byte[] photo &&
@@ -127,6 +130,7 @@ public class MemberController : ControllerBase
                 DesignationId = request.DesignationId,
                 CountryId = request.CountryId,
                 StateId = request.StateId,
+                DistrictId = request.DistrictId,
                 ClubId = request.ClubId,
                 ProfilePhotoPath = request.ProfilePhotoPath,
                 ProfilePhoto = request.ProfilePhoto,

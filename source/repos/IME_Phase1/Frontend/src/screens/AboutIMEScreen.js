@@ -234,7 +234,7 @@ const AboutIMEScreen = ({ navigation }) => {
                         <View style={styles.docCard}>
                             <Text style={styles.docLabel}>Approval and Signing</Text>
                             <Text style={styles.docParagraph}>
-                                Partner MoUs require approval by the Governing Council and Executive Committee. The President and Secretary General or Secretary sign jointly. For training MoUs, the Governing Council authorises a senior council member as convener to sign jointly with the partner. The Governing Council decides revenue sharing.
+                                Partner MoUs require approval by the Governing Council and Executive Committee. The President and Secretary sign jointly. For training MoUs, the Governing Council authorises a senior council member as convener to sign jointly with the partner. The Governing Council decides revenue sharing.
                             </Text>
                         </View>
                     </Accordion>

@@ -23,7 +23,7 @@ const StudentDashboardScreen = ({ navigation }) => {
   const { user, logout } = useAuth();
   const [menuVisible, setMenuVisible] = useState(false);
   const paymentPopupShown = useRef(false);
-const PAYING_ROLE_IDS = [2, 5, 6]; // Member, Others, Student (Admin = 1 is exempt)
+const PAYING_ROLE_IDS = [2, 5, 6, 7]; // Member, Others, Student, Private Engineers (Admin = 1 is exempt)
   // ── Payment pending popup (once per session, driven by server roleId/membershipStatus/graceExpiryDate) ──
   useEffect(() => {
     if (paymentPopupShown.current) return;

@@ -68,5 +68,6 @@ public interface IPaymentRepository
         string razorpayOrderId,
         string razorpayPaymentId,
         int userId,
-        long verifiedAmountInPaise);
+        long verifiedAmountInPaise,
+        RazorpayCapturedPaymentDTO? payment = null);
 }

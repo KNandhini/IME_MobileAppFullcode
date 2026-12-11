@@ -41,7 +41,7 @@ const CONVENERS = [
   { zone: 'South Zone', name: 'Er Srinivasan', designation: 'REE Madurai' },
   { zone: 'East Zone', name: 'Er Pradhan Babu', designation: 'AE Thanjavur Corporation' },
   { zone: 'West Zone', name: 'Er K Boopathi', designation: 'Retd SE Coimbatore Corporation' },
-  { zone: 'Central Zone', name: 'Er J Subramanian', designation: 'EE Planning Trichy Corporation' },
+  { zone: 'Central Zone', name: 'Er J Subramanian', designation: 'EE Trichy Corporation' },
 ];
 
 /* =========================================================

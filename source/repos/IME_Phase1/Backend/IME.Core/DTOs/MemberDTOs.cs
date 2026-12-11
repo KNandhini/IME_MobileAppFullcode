@@ -22,6 +22,12 @@ public class MemberProfileDTO
     public string? CountryName { get; set; }
     public int? StateId { get; set; }
     public string? StateName { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? DistrictId { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DistrictName { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? MembershipNumber { get; set; }
     public string? ClubId { get; set; }
     public string? ClubName { get; set; }
     public DateTime? GraceExpiryDate { get; set; }  // NEW
@@ -46,6 +52,7 @@ public class UpdateMemberProfileDTO
     public DateTime? DateOfBirth { get; set; }  // ?
     public int? DesignationId { get; set; }
     public int? CountryId { get; set; }  // ?
+    public int? DistrictId { get; set; }
     public int? StateId { get; set; }  // ?
     public string? ClubId { get; set; }  // ?
     public string? Place { get; set; }

@@ -8,7 +8,7 @@ import GradientHeader from '../components/GradientHeader';
 import { AppText as Text } from '../components/IMEText';
 import { clubService } from '../services/clubService';
 import { memberService } from '../services/memberService';
-import { BASE_URL } from '../utils/api';
+import api, { BASE_URL } from '../utils/api';
 import { getSafeErrorMessage } from '../utils/errorHandler';
 import { ProfileEditScreenStyles as styles, InputTheme as inputTheme } from './screenStyles';
 import { COLORS } from './theme';
@@ -17,17 +17,6 @@ const GENDERS = ['Male', 'Female', 'Transgender', 'Other'];
 const OCCUPATIONS = ['Employed', 'Self Employed', 'Unemployed'];
 const toOptions = values => values.map(value => ({ id: value, label: value }));
 const sameId = (left, right) => String(left) === String(right);
-
-async function getClubOptions(stateId) {
-  const options = [];
-  const pageSize = 200;
-  for (let page = 1; ; page += 1) {
-    const res = await clubService.getAll(page, pageSize, '', true);
-    if (!res.success) return res;
-    options.push(...res.data.filter(club => sameId(club.stateId, stateId)));
-    if (res.data.length < pageSize) return { success: true, data: options };
-  }
-}
 
 const MemberEditScreen = ({ route, navigation }) => {
   const { member } = route.params;
@@ -42,6 +31,7 @@ const MemberEditScreen = ({ route, navigation }) => {
     age: member.age == null ? '' : String(member.age),
     country: member.countryId == null ? null : { id: member.countryId, label: member.countryName },
     state: member.stateId == null ? null : { id: member.stateId, label: member.stateName },
+    district: member.districtId == null ? null : { id: member.districtId, label: member.districtName },
     club: member.clubId == null ? null : { id: member.clubId, label: member.clubName },
     occupation: member.occupation ?? '',
     occupationDetails: member.occupationDetails ?? '',
@@ -106,7 +96,7 @@ const MemberEditScreen = ({ route, navigation }) => {
     }
     setForm(previous => ({
       ...previous,
-      [key]: ['country', 'state', 'club'].includes(key) ? option : option.id,
+      [key]: ['country', 'state', 'club', 'district'].includes(key) ? option : option.id,
       ...(key === 'country' && { state: null, club: null }),
       ...(key === 'state' && { club: null }),
       ...(key === 'occupation' && option.id === 'Unemployed' && { occupationDetails: '' }),
@@ -178,6 +168,7 @@ const MemberEditScreen = ({ route, navigation }) => {
         age: form.age === '' ? null : Number(form.age),
         countryId: form.country?.id ?? null,
         stateId: form.state?.id ?? null,
+        ...(form.district && !sameId(form.district.id, member.districtId) && { districtId: form.district.id }),
         clubId: form.club ? String(form.club.id) : null,
         occupation: form.occupation,
         occupationDetails: form.occupationDetails.trim(),
@@ -317,8 +308,20 @@ const MemberEditScreen = ({ route, navigation }) => {
               () => openLocation('state', 'State', () => clubService.getStatesByCountry(form.country.id)),
               { disabled: !form.country })}
             {fieldError('state')}
+            {form.state?.label?.trim().toLowerCase() === 'tamil nadu' &&
+              select('district', 'District', locationLabel(form.district), () =>
+                openLocation('district', 'District', async () => {
+                  const { data } = await api.get('/district/all');
+                  return {
+                    ...data,
+                    data: data.data?.map(item => ({ districtId: item.id, districtName: item.district })),
+                  };
+                }))}
+            {!!member.membershipNumber && (
+              <Text style={styles.field.label}>Membership Number: {member.membershipNumber}</Text>
+            )}
             {select('club', 'Club', locationLabel(form.club),
-              () => openLocation('club', 'Club', () => getClubOptions(form.state.id)), { disabled: !form.state })}
+              () => openLocation('club', 'Club', () => clubService.getForState(form.state.id)), { disabled: !form.state })}
             {fieldError('club')}
           </View>
 

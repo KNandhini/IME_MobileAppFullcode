@@ -1,9 +1,11 @@
-﻿using IME.Core.DTOs;
+﻿
+using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Razorpay.Api;
 using System.Security.Cryptography;
 using System.Text;
+using Newtonsoft.Json.Linq;
 
 namespace IME.Infrastructure.Services;
 
@@ -11,6 +13,10 @@ public class RazorpayService : IRazorpayService
 {
     private readonly string _keyId;
     private readonly string _keySecret;
+
+    // ==========================================
+    // CONSTRUCTOR
+    // ==========================================
 
     public RazorpayService(IConfiguration configuration)
     {
@@ -28,9 +34,18 @@ public class RazorpayService : IRazorpayService
             throw new InvalidOperationException(
                 "Razorpay credentials are not configured.");
         }
+
+        // Log mode only. Never log the secret.
+        Console.WriteLine(
+            $"Razorpay Mode: {(_keyId.StartsWith("rzp_live_")
+                ? "LIVE"
+                : "TEST/UNKNOWN")}");
     }
 
-    // Create actual Razorpay order
+    // ==========================================
+    // 1. CREATE RAZORPAY ORDER
+    // ==========================================
+
     public RazorpayOrderResponse CreateOrder(
         int memberId,
         decimal amount)
@@ -78,12 +93,17 @@ public class RazorpayService : IRazorpayService
                     "Razorpay order ID is missing."),
 
             KeyId = _keyId,
+
             Amount = amountInPaise,
+
             Currency = "INR"
         };
     }
 
-    // Verify Razorpay signature
+    // ==========================================
+    // 2. VERIFY RAZORPAY PAYMENT SIGNATURE
+    // ==========================================
+
     public bool VerifySignature(
         RazorpayVerifyRequest request,
         string storedOrderId)
@@ -97,9 +117,9 @@ public class RazorpayService : IRazorpayService
         }
 
         if (!string.Equals(
-            storedOrderId,
-            request.RazorpayOrderId,
-            StringComparison.Ordinal))
+                storedOrderId,
+                request.RazorpayOrderId,
+                StringComparison.Ordinal))
         {
             return false;
         }
@@ -128,7 +148,10 @@ public class RazorpayService : IRazorpayService
         }
     }
 
-    // Fetch actual payment details from Razorpay
+    // ==========================================
+    // 3. FETCH RAZORPAY PAYMENT DETAILS
+    // ==========================================
+
     public RazorpayCapturedPaymentDTO FetchPayment(
         string paymentId)
     {
@@ -138,28 +161,98 @@ public class RazorpayService : IRazorpayService
                 "Payment ID is required.");
         }
 
+        paymentId = paymentId.Trim();
+
         var client = new RazorpayClient(
             _keyId,
             _keySecret);
 
         Payment payment = client.Payment.Fetch(paymentId);
 
+        // Convert Razorpay response into JSON
+        JObject data = JObject.FromObject(payment.Attributes);
+
         return new RazorpayCapturedPaymentDTO
         {
             PaymentId =
-                Convert.ToString(payment["id"]) ?? string.Empty,
+                data.Value<string>("id") ?? string.Empty,
 
             OrderId =
-                Convert.ToString(payment["order_id"]) ?? string.Empty,
+                data.Value<string>("order_id") ?? string.Empty,
 
             Amount =
-                Convert.ToInt64(payment["amount"]),
+                data.Value<long>("amount"),
 
             Currency =
-                Convert.ToString(payment["currency"]) ?? string.Empty,
+                data.Value<string>("currency") ?? string.Empty,
 
             Status =
-                Convert.ToString(payment["status"]) ?? string.Empty
+                data.Value<string>("status") ?? string.Empty,
+
+            Fee =
+                data.Value<long?>("fee"),
+
+            Tax =
+                data.Value<long?>("tax"),
+
+            Method =
+                data.Value<string>("method"),
+
+            BankRRN =
+                data.SelectToken("acquirer_data.rrn")
+                    ?.ToString(),
+
+            FeeBearer =
+                data.Value<string>("fee_bearer"),
+
+            CreatedAt =
+                data.Value<long?>("created_at"),
+
+            AmountRefunded =
+                data.Value<long?>("amount_refunded"),
+
+            Captured =
+                data.Value<bool?>("captured")
+        };
+    }
+
+    // ==========================================
+    // 4. FETCH ORIGINAL RAZORPAY ORDER
+    // NEW METHOD
+    // ==========================================
+
+    public RazorpayOrderDetailsDTO FetchOrder(string orderId)
+    {
+        if (string.IsNullOrWhiteSpace(orderId))
+        {
+            throw new ArgumentException("Order ID is required.");
+        }
+
+        var client = new RazorpayClient(_keyId, _keySecret);
+
+        Order order = client.Order.Fetch(orderId.Trim());
+
+        JObject data = JObject.FromObject(order.Attributes);
+
+        return new RazorpayOrderDetailsDTO
+        {
+            OrderId = data.Value<string>("id") ?? string.Empty,
+
+            Amount = data.Value<long?>("amount"),
+
+            AmountPaid = data.Value<long?>("amount_paid"),
+
+            AmountDue = data.Value<long?>("amount_due"),
+
+            Currency = data.Value<string>("currency") ?? string.Empty,
+
+            Status = data.Value<string>("status") ?? string.Empty,
+
+            Attempts = data.Value<int?>("attempts"),
+
+            Receipt = data.Value<string>("receipt"),
+
+            CreatedAt = data.Value<long?>("created_at")
         };
     }
 }

@@ -271,10 +271,9 @@ const AdminSignupScreen = ({
     setClubs([]);
     setSelectedClub(null);
     try {
-      const res = await clubService.getAll(1, 200, '', true);
+      const res = await clubService.getForState(stateId);
       if (res.success && res.data) {
-        const filtered = res.data.filter((c) => c.stateId === stateId);
-        setClubs(filtered);
+        setClubs(res.data);
       }
     } catch (e) {
       console.warn('Clubs fetch failed:', e.message);
@@ -887,7 +886,7 @@ const AdminSignupScreen = ({
                       </TouchableOpacity>
                     );
                   }}
-                  ListEmptyComponent={<Text style={styles.pickerEmpty}>No clubs in this state</Text>}
+                  ListEmptyComponent={<Text style={styles.pickerEmpty}>No clubs available</Text>}
                 />
                 <TouchableOpacity style={[styles.pickerCancel, { marginBottom: 20 }]} onPress={() => setClubModal(false)}>
                   <Text style={styles.pickerCancelText}>Cancel</Text>

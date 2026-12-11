@@ -122,7 +122,7 @@ const LoginScreen = ({ navigation }) => {
 
       if (!Number.isSafeInteger(userId) || userId <= 0 ||
           !Number.isSafeInteger(memberId) || memberId <= 0 ||
-          ![2, 5, 6].includes(roleId) ||
+          ![2, 5, 6, 7].includes(roleId) ||
           typeof paymentToken !== 'string' || !paymentToken.trim() ||
           !(Date.parse(paymentTokenExpiresAt) > Date.now())) {
         Alert.alert('Payment Session Unavailable', 'Please sign in again or contact support.');

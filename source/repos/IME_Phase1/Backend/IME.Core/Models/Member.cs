@@ -22,6 +22,9 @@ public class Member
     public string? CountryName { get; set; }
     public int? StateId { get; set; }
     public string? StateName { get; set; }
+    public int? DistrictId { get; set; }
+    public string? DistrictName { get; set; }
+    public string? MembershipNumber { get; set; }
     public string? ClubId { get; set; }
     public string? ClubName { get; set; }
     public DateTime? GraceExpiryDate { get; set; }  // NEW
@@ -33,7 +36,7 @@ public class Member
     public string? Qualification { get; set; }        // free-text educational qualification
 
     public string? PANNumber { get; set; }
-    // NEW — 1 = Admin, 2 = Member. Defaults to 2 so the existing member
+    // NEW ï¿½ 1 = Admin, 2 = Member. Defaults to 2 so the existing member
     // signup flow keeps working without sending this field at all.
     public int RoleId { get; set; } = 2;
 }

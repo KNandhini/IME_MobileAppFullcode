@@ -1,4 +1,5 @@
 
+import { MUNICIPAL_ENGINEERS_LABEL, orderMembershipCategories } from '../utils/membershipCategories';
 import { COLORS } from './theme';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, ScrollView, Animated, StatusBar, TouchableOpacity, SafeAreaView, Dimensions, Modal } from 'react-native';
@@ -114,7 +115,7 @@ const MembershipBenefitsScreen = ({ navigation }) => {
     const getMembershipCategoryName = (roleName) => {
         switch (roleName) {
             case 'Member':
-                return 'Serving / Retired Engineers';
+                return MUNICIPAL_ENGINEERS_LABEL;
 
             case 'Student':
                 return 'Engineering Students';
@@ -163,7 +164,7 @@ const MembershipBenefitsScreen = ({ navigation }) => {
             console.log('CURRENT FEES API RESPONSE:', response);
 
             if (response?.success && Array.isArray(response.data)) {
-                setMembershipFees(response.data);
+                setMembershipFees(orderMembershipCategories(response.data));
             } else {
                 setMembershipFees([]);
                 console.log(

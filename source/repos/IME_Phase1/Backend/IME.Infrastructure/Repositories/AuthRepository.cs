@@ -103,6 +103,7 @@ public class AuthRepository : IAuthRepository
         command.Parameters.AddWithValue("@ProfilePhotoPath", member.ProfilePhotoPath ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@CountryId", member.CountryId ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@StateId", member.StateId ?? (object)DBNull.Value);
+        command.Parameters.Add("@DistrictId", System.Data.SqlDbType.Int).Value = (object?)member.DistrictId ?? DBNull.Value;
         command.Parameters.AddWithValue("@ClubId", member.ClubId ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@Occupation", member.Occupation ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@OccupationDetails", member.OccupationDetails ?? (object)DBNull.Value);

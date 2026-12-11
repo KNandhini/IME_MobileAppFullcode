@@ -416,26 +416,25 @@ const MainTabs = ({ navigation }) => {
             ),
           }}
         />
-        {/* Chats tab button is hidden for students — they only get
-            Home / Feed / IUE Profile / Logout in the footer. */}
-        <Tab.Screen
-          name="ChatsTab"
-          component={ChatsListScreen}
-          options={{
-            title: 'Chats',
-            headerShown: false,
-            tabBarLabel: makeTabLabel('Chats'),
-            tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
-            tabBarButton: isStudent ? () => null : undefined,
-            tabBarIcon: ({ color, focused }) => (
-              <Ionicons
-                name={focused ? 'chatbubbles' : 'chatbubbles-outline'}
-                size={24}
-                color={color}
-              />
-            ),
-          }}
-        />
+        {!isStudent && (
+          <Tab.Screen
+            name="ChatsTab"
+            component={ChatsListScreen}
+            options={{
+              title: 'Chats',
+              headerShown: false,
+              tabBarLabel: makeTabLabel('Chats'),
+              tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
+              tabBarIcon: ({ color, focused }) => (
+                <Ionicons
+                  name={focused ? 'chatbubbles' : 'chatbubbles-outline'}
+                  size={24}
+                  color={color}
+                />
+              ),
+            }}
+          />
+        )}
         <Tab.Screen
           name="LogoutTab"
           component={View}

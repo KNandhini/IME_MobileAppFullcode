@@ -3605,66 +3605,58 @@ export const FeedScreenCard = _FeedScreenStyleBundle.FeedScreenCard;
 export const FeedScreenVw = _FeedScreenStyleBundle.FeedScreenVw;
 
 // FeesDetails
-export const FeesDetailsStyles = (() => {
-  const LIGHT = COLORS.bg;
-
-  const NAVY = COLORS.navy;
-
-  const WHITE = COLORS.white;
-
-  const GREY = COLORS.grey;
-
-
-  const GOLD = COLORS.gold;
-
-  return createScreenStyles({
-    root: { flex: 1, backgroundColor: LIGHT },
-    header: {
-     paddingTop: 48,
-  paddingBottom: 24,
-  paddingHorizontal: 16,
-    },
-
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-
-    backBtn: {
-      marginRight: 14,
-      padding: 4,
-    },
-
-    headerTitle: {
-      color: WHITE,
-      fontSize: 19,
-      fontWeight: '800',
-    },
-    backBtn: { marginRight: 14, padding: 4 },
-    headerTitle: { color: WHITE, fontSize: 19, fontWeight: '800' },
-    scroll: { padding: 16, paddingBottom: 40 },
-    introText: { fontSize: 14, lineHeight: 21, color: GREY, marginBottom: 16, textAlign: 'justify' },
-    table: {
-      backgroundColor: WHITE, borderRadius: 12, overflow: 'hidden',
-      elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.06, shadowRadius: 4,
-    },
-    row: { flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 14, alignItems: 'center' },
-    tableHead: { backgroundColor: NAVY },
-    rowAlt: { backgroundColor: '#F7F9FB' },
-    headText: { color: WHITE, fontWeight: '700', fontSize: 12 },
-    cellCategory: { flex: 2, fontSize: 13, color: '#333', fontWeight: '600' },
-    cellAmount: { flex: 1, fontSize: 13, color: NAVY, fontWeight: '700', textAlign: 'right' },
-    note: { fontSize: 12, color: GREY, marginTop: 12, fontStyle: 'italic', lineHeight: 18 },
-    paymentCard: {
-      backgroundColor: WHITE, borderRadius: 12, padding: 16, marginTop: 18,
-      borderLeftWidth: 4, borderLeftColor: GOLD,
-    },
-    cardHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 8 },
-    paymentTitle: { fontSize: 15, fontWeight: '700', color: NAVY },
-    cardBody: { fontSize: 13, lineHeight: 19, color: '#444', textAlign: 'justify', },
-  });
-})();
+export const FeesDetailsStyles = createScreenStyles({
+  root: { flex: 1, backgroundColor: COLORS.background },
+  header: { paddingBottom: SPACING.sm },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  backBtn: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { flex: 1, color: COLORS.white, fontSize: FONT.h2, fontWeight: '800' },
+  scroll: {
+    width: '100%',
+    maxWidth: 680,
+    alignSelf: 'center',
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.xl,
+    gap: SPACING.lg,
+  },
+  sectionTitle: {
+    textAlign: 'justify',
+    color: COLORS.textPrimary,
+    fontSize: FONT.h2,
+    lineHeight: 27,
+    fontWeight: '800',
+    marginBottom: SPACING.xs,
+  },
+  section: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.lg,
+    gap: SPACING.md,
+  },
+  heading: { textAlign: 'justify', color: COLORS.primary, fontSize: FONT.xl, lineHeight: 23, fontWeight: '800' },
+  subheading: { textAlign: 'justify', color: COLORS.textPrimary, fontSize: FONT.lg, lineHeight: 22, fontWeight: '700' },
+  dividedSubheading: { borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: SPACING.md },
+  body: { textAlign: 'justify', color: COLORS.textPrimary, fontSize: FONT.base, lineHeight: 22 },
+  feeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: SPACING.md,
+    rowGap: SPACING.xs,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    backgroundColor: COLORS.selected,
+    borderStartWidth: 3,
+    borderStartColor: COLORS.accent,
+    borderRadius: RADIUS.sm,
+  },
+  feeLabel: { flexShrink: 1, color: COLORS.textPrimary, fontSize: FONT.base, fontWeight: '700' },
+  feeAmount: { color: COLORS.textPrimary, fontSize: FONT.xl, fontWeight: '800' },
+  emphasis: { fontWeight: '700' },
+});
 
 export const ForgotPasswordScreenStyles = (() => {
   const NAVY = '#252943';

@@ -6,7 +6,7 @@ import { AppText as Text, AppTextInput as TextInput } from '../components/IMETex
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import DOBField from '../components/DOBField';
-import { clubService } from '../services/clubService';
+import { clubService, REGIONAL_CLUB_TYPE } from '../services/clubService';
 import { memberService } from '../services/memberService';
 import api from '../utils/api';
 import { ClubFormScreenStyles as styles } from './screenStyles';
@@ -24,7 +24,7 @@ const toPublicUrl = (filePath) => {
   return `${API_BASE}/${relative}`;
 };
 
-const CLUB_TYPES = ['Lions', 'Rotary', 'NGO', 'Professional', 'Sports', 'Cultural', 'Educational', 'Other'];
+const CLUB_TYPES = ['Lions', 'Rotary', 'NGO', 'Professional', 'Sports', 'Cultural', 'Educational', 'Other', REGIONAL_CLUB_TYPE];
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024; // 5 MB — same limit the server enforces
 
@@ -349,6 +349,8 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
     return `${y}-${m}-${d}`;
   };
 
+  const requiresLocalDetails = form.clubType !== REGIONAL_CLUB_TYPE;
+
   const validate = () => {
     const e = {};
 
@@ -356,11 +358,11 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
       e.clubCode = 'Club Code is required.';
     }
 
-    if (!form.countryId) {
+    if (requiresLocalDetails && !form.countryId) {
       e.countryId = 'Country is required.';
     }
 
-    if (!form.stateId) {
+    if (requiresLocalDetails && !form.stateId) {
       e.stateId = 'State is required.';
     }
 
@@ -374,15 +376,15 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
       e.description = 'Description allows only letters, numbers, spaces and - . , /';
     }
 
-    if (!form.city.trim()) {
+    if (requiresLocalDetails && !form.city.trim()) {
       e.city = 'City is required.';
-    } else if (!/^[A-Za-z\s]+$/.test(form.city.trim())) {
+    } else if (form.city.trim() && !/^[A-Za-z\s]+$/.test(form.city.trim())) {
       e.city = 'City must contain alphabets only.';
     }
 
-    if (!form.district.trim()) {
+    if (requiresLocalDetails && !form.district.trim()) {
       e.district = 'District is required.';
-    } else if (!/^[A-Za-z\s]+$/.test(form.district.trim())) {
+    } else if (form.district.trim() && !/^[A-Za-z\s]+$/.test(form.district.trim())) {
       e.district = 'District must contain alphabets only.';
     }
 
@@ -390,7 +392,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
       e.pincode = 'Pincode must contain numbers only.';
     }
 
-    if (!form.addressLine1.trim()) {
+    if (requiresLocalDetails && !form.addressLine1.trim()) {
       e.addressLine1 = 'Address Line 1 is required.';
     } else if (form.addressLine1.length > 250) {
       e.addressLine1 = 'Address Line 1 must be at most 250 characters.';
@@ -406,25 +408,25 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
       }
     }
 
-    if (!form.contactPersonName.trim()) {
+    if (requiresLocalDetails && !form.contactPersonName.trim()) {
       e.contactPersonName = 'Contact Person is required.';
-    } else if (!/^[A-Za-z\s]+$/.test(form.contactPersonName.trim())) {
+    } else if (form.contactPersonName.trim() && !/^[A-Za-z\s]+$/.test(form.contactPersonName.trim())) {
       e.contactPersonName = 'Contact Person must contain alphabets only.';
     } else if (form.contactPersonName.length > 150) {
       e.contactPersonName = 'Contact Person must be at most 150 characters.';
     }
 
-    if (!form.contactNumber.trim()) {
+    if (requiresLocalDetails && !form.contactNumber.trim()) {
       e.contactNumber = 'Contact Number is required.';
-    } else if (!/^\d+$/.test(form.contactNumber)) {
+    } else if (form.contactNumber.trim() && !/^\d+$/.test(form.contactNumber)) {
       e.contactNumber = 'Contact Number must contain numbers only.';
     }
 
-    if (!form.email.trim()) {
+    if (requiresLocalDetails && !form.email.trim()) {
       e.email = 'Email is required.';
-    } else if (!form.email.includes('@')) {
+    } else if (form.email.trim() && !form.email.includes('@')) {
       e.email = 'Invalid email — missing @.';
-    } else {
+    } else if (form.email.trim()) {
       const emailRegex = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z]{2,})+$/;
       const repeatedTLD = /(\.[A-Za-z]{2,})\1+/;
       if (!emailRegex.test(form.email)) {
@@ -438,7 +440,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
       e.clubType = 'Club Type is required.';
     }
 
-    if (!form.establishedDate) {
+    if (requiresLocalDetails && !form.establishedDate) {
       e.establishedDate = 'Established Date is required.';
     }
 
@@ -633,7 +635,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
         {/* ── Location Details ── */}
       
 
-        <Field label="Country" required error={errors.countryId}>
+        <Field label="Country" required={requiresLocalDetails} error={errors.countryId}>
           <TouchableOpacity
             style={[styles.selector, errors.countryId && styles.selectorError]}
             onPress={() => setCountryModal(true)}
@@ -645,7 +647,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
           </TouchableOpacity>
         </Field>
 
-        <Field label="State" required error={errors.stateId}>
+        <Field label="State" required={requiresLocalDetails} error={errors.stateId}>
           <TouchableOpacity
             style={[styles.selector, !form.countryId && styles.selectorDisabled, errors.stateId && styles.selectorError]}
             onPress={() => form.countryId && setStateModal(true)}
@@ -659,7 +661,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
 
         <View style={styles.row}>
           <View style={styles.fieldFlex}>
-            <Field label="City" required error={errors.city}>
+            <Field label="City" required={requiresLocalDetails} error={errors.city}>
               <StyledInput
                 value={form.city}
                 onChangeText={v => set('city', v.replace(/[^A-Za-z\s]/g, ''))}
@@ -670,7 +672,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
           </View>
 
           <View style={styles.fieldFlex}>
-            <Field label="District" required error={errors.district}>
+            <Field label="District" required={requiresLocalDetails} error={errors.district}>
               <StyledInput
                 value={form.district}
                 onChangeText={v => set('district', v.replace(/[^A-Za-z\s]/g, ''))}
@@ -681,7 +683,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
           </View>
         </View>
 
-        <Field label="Address Line 1" required error={errors.addressLine1}>
+        <Field label="Address Line 1" required={requiresLocalDetails} error={errors.addressLine1}>
           <StyledInput
             value={form.addressLine1}
             onChangeText={v => set('addressLine1', v.slice(0, 250))}
@@ -717,7 +719,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
         {/* ── Contact Details ── */}
         
 
-        <Field label="Contact Person" required error={errors.contactPersonName}>
+        <Field label="Contact Person" required={requiresLocalDetails} error={errors.contactPersonName}>
           <StyledInput
             value={form.contactPersonName}
             onChangeText={v => set('contactPersonName', v.slice(0, 150))}
@@ -729,7 +731,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
 
         <View style={styles.row}>
           <View style={styles.fieldFlex}>
-            <Field label="Phone" required error={errors.contactNumber}>
+            <Field label="Phone" required={requiresLocalDetails} error={errors.contactNumber}>
               <StyledInput
                 value={form.contactNumber}
                 onChangeText={v => set('contactNumber', v.replace(/[^0-9]/g, ''))}
@@ -753,7 +755,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
           </View>
         </View>
 
-        <Field label="Email" required error={errors.email}>
+        <Field label="Email" required={requiresLocalDetails} error={errors.email}>
           <StyledInput
             value={form.email}
             onChangeText={v => set('email', v)}
@@ -792,7 +794,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
        {/* ── Established Date — same dd/mm/yyyy typing + wheel-list picker used in AchievementFormScreen ── */}
 <DOBField
   label="Established Date"
-  required
+  required={requiresLocalDetails}
   value={selectedDate}
   minDate={minDate}
   maxDate={maxDate}

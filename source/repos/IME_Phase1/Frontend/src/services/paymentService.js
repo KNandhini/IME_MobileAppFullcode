@@ -56,7 +56,7 @@ export const paymentService = {
     // Others = 5
     // Student = 6
 
-    if (![2, 5, 6].includes(validRoleId)) {
+    if (![2, 5, 6, 7].includes(validRoleId)) {
       throw new Error(
         'Invalid membership category'
       );

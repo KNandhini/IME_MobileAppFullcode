@@ -1,6 +1,7 @@
 using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Infrastructure.Data;
+using System.Data;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -36,7 +37,7 @@ public class PaymentRepository : IPaymentRepository
         return null;
     }
 
-    // NEW: returns the active fee for all 3 categories at once.
+    // Returns the active fee for each membership category.
     public async Task<List<MembershipFeeDTO>> GetAllCurrentFeesAsync()
     {
         var fees = new List<MembershipFeeDTO>();
@@ -331,31 +332,212 @@ public class PaymentRepository : IPaymentRepository
 
     // Call only after server-side signature and captured-payment verification.
     public async Task<RazorpayPaymentResultDTO> CompleteRazorpayPaymentAsync(
-        string razorpayOrderId, string razorpayPaymentId, int userId, long verifiedAmountInPaise)
+    string razorpayOrderId,
+    string razorpayPaymentId,
+    int userId,
+    long verifiedAmountInPaise,
+    RazorpayCapturedPaymentDTO? payment = null)
     {
-        using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CompleteRazorpayPayment", connection);
-        command.Parameters.AddWithValue("@RazorpayOrderId", razorpayOrderId);
-        command.Parameters.AddWithValue("@RazorpayPaymentId", razorpayPaymentId);
-        command.Parameters.AddWithValue("@UserId", userId);
-        command.Parameters.AddWithValue("@VerifiedAmountInPaise", verifiedAmountInPaise);
-        using var reader = await command.ExecuteReaderAsync();
+        // Validate server-fetched Razorpay payment
+        // Validate server-fetched Razorpay payment
+        if (payment == null ||
+            !string.Equals(
+                payment.PaymentId,
+                razorpayPaymentId,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                payment.OrderId,
+                razorpayOrderId,
+                StringComparison.Ordinal) ||
+            !string.Equals(
+                payment.Status,
+                "captured",
+                StringComparison.OrdinalIgnoreCase) ||
+            payment.Captured != true ||
+            payment.AmountRefunded != 0 ||
+            !string.Equals(
+                payment.Currency,
+                "INR",
+                StringComparison.OrdinalIgnoreCase) ||
+            verifiedAmountInPaise <= 0)
+        {
+            return new RazorpayPaymentResultDTO
+            {
+                Success = false,
+                Message = "Captured payment verification incomplete or mismatched."
+            };
+        }
+
+        // Validate normal payment amount
+        bool isExactAmount =
+            payment.Amount == verifiedAmountInPaise;
+
+        // Validate payment including customer-paid charges
+        bool isAmountWithCharges =
+            payment.Amount > verifiedAmountInPaise &&
+            payment.Fee.HasValue &&
+            payment.Fee.Value > 0 &&
+            payment.Amount - verifiedAmountInPaise == payment.Fee.Value;
+
+        // Reject invalid payment amount
+        if (!isExactAmount && !isAmountWithCharges)
+        {
+            return new RazorpayPaymentResultDTO
+            {
+                Success = false,
+                Message = "Payment amount mismatch."
+            };
+        }
+
+        using var connection =
+            await _dbContext.CreateOpenConnectionAsync();
+
+        using var command =
+            _dbContext.CreateStoredProcCommand(
+                "sp_CompleteRazorpayPayment",
+                connection);
+
+        // Existing parameters
+        command.Parameters.AddWithValue(
+            "@RazorpayOrderId",
+            razorpayOrderId);
+
+        command.Parameters.AddWithValue(
+            "@RazorpayPaymentId",
+            razorpayPaymentId);
+
+        command.Parameters.AddWithValue(
+            "@UserId",
+            userId);
+
+        command.Parameters.AddWithValue(
+            "@VerifiedAmountInPaise",
+            verifiedAmountInPaise);
+
+        // Additional payment details
+        command.Parameters.Add(
+            "@PaidAmountInPaise",
+            SqlDbType.BigInt).Value = payment.Amount;
+
+        var feeParameter = command.Parameters.Add(
+            "@RazorpayFee",
+            SqlDbType.Decimal);
+
+        feeParameter.Precision = 10;
+        feeParameter.Scale = 2;
+        feeParameter.Value =
+            (object?)payment.RazorpayFee ?? DBNull.Value;
+
+        var gstParameter = command.Parameters.Add(
+            "@GST",
+            SqlDbType.Decimal);
+
+        gstParameter.Precision = 10;
+        gstParameter.Scale = 2;
+        gstParameter.Value =
+            (object?)payment.GST ?? DBNull.Value;
+
+        command.Parameters.Add(
+            "@PaymentMethod",
+            SqlDbType.NVarChar,
+            50).Value =
+            (object?)payment.Method ?? DBNull.Value;
+
+        command.Parameters.Add(
+            "@BankRRN",
+            SqlDbType.NVarChar,
+            100).Value =
+            (object?)payment.BankRRN ?? DBNull.Value;
+
+        command.Parameters.Add(
+            "@RazorpayStatus",
+            SqlDbType.NVarChar,
+            50).Value = payment.Status;
+
+        command.Parameters.Add(
+            "@FeeBearer",
+            SqlDbType.NVarChar,
+            50).Value =
+            (object?)payment.FeeBearer ?? DBNull.Value;
+
+        command.Parameters.Add(
+            "@RazorpayCreatedDate",
+            SqlDbType.DateTime2).Value =
+            (object?)payment.RazorpayCreatedDate ?? DBNull.Value;
+
+        command.Parameters.Add(
+            "@AmountRefunded",
+            SqlDbType.BigInt).Value =
+            payment.AmountRefunded.Value;
+
+        // Execute stored procedure
+        using var reader =
+            await command.ExecuteReaderAsync();
+
         if (!await reader.ReadAsync())
-            return new RazorpayPaymentResultDTO { Success = false, Message = "No payment result returned." };
+        {
+            return new RazorpayPaymentResultDTO
+            {
+                Success = false,
+                Message = "No payment result returned."
+            };
+        }
 
         return new RazorpayPaymentResultDTO
         {
-            Success = Convert.ToBoolean(reader["Success"]),
-            Message = Convert.ToString(reader["Message"]) ?? string.Empty,
-            PaymentId = reader["PaymentId"] == DBNull.Value ? null : Convert.ToInt32(reader["PaymentId"]),
-            MemberId = reader["MemberId"] == DBNull.Value ? null : Convert.ToInt32(reader["MemberId"]),
-            UserId = reader["UserId"] == DBNull.Value ? null : Convert.ToInt32(reader["UserId"]),
-            Email = reader["Email"] == DBNull.Value ? null : Convert.ToString(reader["Email"]),
-            FullName = reader["FullName"] == DBNull.Value ? null : Convert.ToString(reader["FullName"]),
-            Amount = reader["Amount"] == DBNull.Value ? null : Convert.ToDecimal(reader["Amount"]),
-            RazorpayOrderId = reader["RazorpayOrderId"] == DBNull.Value ? null : Convert.ToString(reader["RazorpayOrderId"]),
-            RazorpayPaymentId = reader["RazorpayPaymentId"] == DBNull.Value ? null : Convert.ToString(reader["RazorpayPaymentId"]),
-            AlreadyProcessed = Convert.ToBoolean(reader["AlreadyProcessed"])
+            Success =
+                Convert.ToBoolean(reader["Success"]),
+
+            Message =
+                Convert.ToString(reader["Message"])
+                ?? string.Empty,
+
+            PaymentId =
+                reader["PaymentId"] == DBNull.Value
+                    ? null
+                    : Convert.ToInt32(reader["PaymentId"]),
+
+            MembershipNumber = reader["MembershipNumber"] as string,
+
+            MemberId =
+                reader["MemberId"] == DBNull.Value
+                    ? null
+                    : Convert.ToInt32(reader["MemberId"]),
+
+            UserId =
+                reader["UserId"] == DBNull.Value
+                    ? null
+                    : Convert.ToInt32(reader["UserId"]),
+
+            Email =
+                reader["Email"] == DBNull.Value
+                    ? null
+                    : Convert.ToString(reader["Email"]),
+
+            FullName =
+                reader["FullName"] == DBNull.Value
+                    ? null
+                    : Convert.ToString(reader["FullName"]),
+
+            Amount =
+                reader["Amount"] == DBNull.Value
+                    ? null
+                    : Convert.ToDecimal(reader["Amount"]),
+
+            RazorpayOrderId =
+                reader["RazorpayOrderId"] == DBNull.Value
+                    ? null
+                    : Convert.ToString(reader["RazorpayOrderId"]),
+
+            RazorpayPaymentId =
+                reader["RazorpayPaymentId"] == DBNull.Value
+                    ? null
+                    : Convert.ToString(reader["RazorpayPaymentId"]),
+
+            AlreadyProcessed =
+                Convert.ToBoolean(reader["AlreadyProcessed"])
         };
     }
+
+
 }

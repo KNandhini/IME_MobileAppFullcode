@@ -641,6 +641,7 @@ const UserProfileScreen = ({ navigation, route }) => {
   const [chatLoading, setChatLoading] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [profilePhoto, setProfilePhoto] = useState(null);
+  const [districtName, setDistrictName] = useState(null);
   const [clubName, setClubName] = useState(null);
 
   // ── Full-screen media viewer state (shared across all cards) ──
@@ -673,6 +674,8 @@ const UserProfileScreen = ({ navigation, route }) => {
       const res = await memberService.getProfile(memberId);
       if (res.success && res.data) {
         const d = res.data;
+
+        setDistrictName(d.districtName ?? null);
 
         if (d.clubName) {
           setClubName(d.clubName);
@@ -809,6 +812,7 @@ const UserProfileScreen = ({ navigation, route }) => {
         <View style={styles.nameClubWrap}>
           <Text style={styles.memberName}>{memberName || 'Member'}</Text>
           {!!clubName && <Text style={styles.clubName}>{clubName}</Text>}
+          {!!districtName && <Text style={styles.clubName}>{districtName}</Text>}
         </View>
         <View style={styles.actionBtns}>
           <TouchableOpacity

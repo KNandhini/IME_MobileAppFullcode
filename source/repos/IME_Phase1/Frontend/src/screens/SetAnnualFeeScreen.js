@@ -1,3 +1,4 @@
+import { MUNICIPAL_ENGINEERS_LABEL, orderMembershipCategories } from '../utils/membershipCategories';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from 'react';
 import { View, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Platform, KeyboardAvoidingView } from 'react-native';
@@ -21,7 +22,8 @@ const formatDate = (date) => {
 // human-chosen identifiers) and how to label/icon them for this screen.
 // 'Admin' is intentionally excluded — it's not a membership fee category.
 const ROLE_NAME_DISPLAY = {
-  Member: { label: 'Serving / Retired Engineers', icon: 'account-hard-hat-outline' },
+  Member: { label: MUNICIPAL_ENGINEERS_LABEL, icon: 'account-hard-hat-outline' },
+  'Private Engineers': { label: ' Private/Registered Engineers', icon: 'account-hard-hat-outline' },
   Student: { label: 'Engineering Students', icon: 'school-outline' },
   Others: { label: 'Organisations / Others', icon: 'office-building-outline' },
 };
@@ -109,7 +111,7 @@ const SetAnnualFeeScreen = () => {
             label: ROLE_NAME_DISPLAY[r.roleName].label,
             icon: ROLE_NAME_DISPLAY[r.roleName].icon,
           }));
-        setCategories(mapped);
+        setCategories(orderMembershipCategories(mapped));
       } else {
         setCategoriesError(true);
       }

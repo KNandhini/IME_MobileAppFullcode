@@ -16,6 +16,8 @@ const GOLD = COLORS.accent;
 const ProfileScreen = ({ navigation }) => {
   const { user, logout } = useAuth();
   const [profilePhoto, setProfilePhoto] = useState(null);
+  const [districtName, setDistrictName] = useState(null);
+  const [membershipNumber, setMembershipNumber] = useState(null);
 
   // ── Load photo on mount ───────────────────────────────────────────────────
   useEffect(() => {
@@ -39,6 +41,8 @@ const ProfileScreen = ({ navigation }) => {
       const res = await memberService.getProfile(id);
       if (res.success && res.data) {
         const d = res.data;
+        setDistrictName(d.districtName ?? null);
+        setMembershipNumber(d.membershipNumber ?? null);
         const baseUrl = api.defaults.baseURL.replace('/api', '');
 
         if (d.profilePhotoPath) {
@@ -108,6 +112,18 @@ const ProfileScreen = ({ navigation }) => {
             <Text style={styles.label}>Member ID:</Text>
             <Text style={styles.value}>{user?.memberId || 'N/A'}</Text>
           </View>
+          {!!membershipNumber && (
+            <View style={styles.infoRow}>
+              <Text style={styles.label}>Membership Number:</Text>
+              <Text style={styles.value}>{membershipNumber}</Text>
+            </View>
+          )}
+          {!!districtName && (
+            <View style={styles.infoRow}>
+              <Text style={styles.label}>District:</Text>
+              <Text style={styles.value}>{districtName}</Text>
+            </View>
+          )}
         </Card.Content>
       </Card>
 

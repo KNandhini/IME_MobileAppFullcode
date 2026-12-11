@@ -128,17 +128,22 @@ const SignupScreen = ({ navigation, route }) => {
   const [profilePhoto, setProfilePhoto] = useState(null);
   const [countries, setCountries] = useState([]);
   const [states, setStates] = useState([]);
+  const [districts, setDistricts] = useState([]);
   const [clubs, setClubs] = useState([]);
 
   const [countryModal, setCountryModal] = useState(false);
   const [stateModal, setStateModal] = useState(false);
+  const [districtModal, setDistrictModal] = useState(false);
   const [clubModal, setClubModal] = useState(false);
 
   const [selectedCountry, setSelectedCountry] = useState(null);
   const [selectedState, setSelectedState] = useState(null);
+  const [selectedDistrict, setSelectedDistrict] = useState(null);
   const [selectedClub, setSelectedClub] = useState(null);
 
   const [statesLoading, setStatesLoading] = useState(false);
+  const [districtsLoading, setDistrictsLoading] = useState(false);
+  const [districtsError, setDistrictsError] = useState(false);
   const [clubsLoading, setClubsLoading] = useState(false);
 
 
@@ -158,6 +163,8 @@ const SignupScreen = ({ navigation, route }) => {
   const [occupationDetails, setOccupationDetails] = useState('');
   const [qualification, setQualification] = useState('');
   const [panNumber, setPanNumber] = useState('');
+
+  const isTamilNadu = selectedState?.stateName?.trim().toLowerCase() === 'tamil nadu';
 
   const showOccupationDetails = occupation === 'Employed' || occupation === 'Self Employed';
   const showEducationSection = occupation === 'Employed' || occupation === 'Self Employed' || occupation === 'Unemployed';
@@ -232,6 +239,7 @@ const SignupScreen = ({ navigation, route }) => {
     setStatesLoading(true);
     setStates([]);
     setSelectedState(null);
+    setSelectedDistrict(null);
     setSelectedClub(null);
     setClubs([]);
     try {
@@ -254,15 +262,34 @@ const SignupScreen = ({ navigation, route }) => {
 
 
 
+  const openDistrictPicker = async () => {
+    setDistrictModal(true);
+    if (districts.length || districtsLoading) return;
+
+    setDistrictsLoading(true);
+    setDistrictsError(false);
+    try {
+      const { data } = await api.get('/district/all');
+      if (data?.success && Array.isArray(data.data)) {
+        setDistricts(data.data);
+      } else {
+        setDistrictsError(true);
+      }
+    } catch {
+      setDistrictsError(true);
+    } finally {
+      setDistrictsLoading(false);
+    }
+  };
+
   const loadClubsByState = async (stateId) => {
     setClubsLoading(true);
     setClubs([]);
     setSelectedClub(null);
     try {
-      const res = await clubService.getAll(1, 200, '', true);
+      const res = await clubService.getForState(stateId);
       if (res.success && res.data) {
-        const filtered = res.data.filter(c => c.stateId === stateId);
-        setClubs(filtered);
+        setClubs(res.data);
       }
     } catch (e) {
       console.warn('Clubs fetch failed:', e.message);
@@ -357,6 +384,7 @@ const SignupScreen = ({ navigation, route }) => {
     }
     if (!selectedCountry) e.country = 'Country is required';
     if (!selectedState) e.state = 'State is required';
+    if (isTamilNadu && !selectedDistrict) e.district = 'Select a district';
     if (!selectedClub) e.club = 'Please select a club';
     if (!occupation) e.occupation = 'Occupation is required';
 
@@ -419,6 +447,7 @@ const SignupScreen = ({ navigation, route }) => {
 
     countryId: selectedCountry?.countryId ?? null,
     stateId: selectedState?.stateId ?? null,
+    districtId: isTamilNadu ? selectedDistrict?.id ?? null : null,
     clubId: selectedClub?.clubId?.toString() ?? null,
 
     roleId: membershipCategory?.roleId,
@@ -520,12 +549,27 @@ const SignupScreen = ({ navigation, route }) => {
         memberId: data.memberId,
         paymentParams,
       }));
-      if (payNow && data.paymentToken &&
-          Date.parse(data.paymentTokenExpiresAt) > Date.now()) {
+      const paymentToken = data.paymentToken ?? data.PaymentToken;
+      const paymentTokenExpiresAt = data.paymentTokenExpiresAt ?? data.PaymentTokenExpiresAt;
+      console.log('[SIGNUP PAYMENT DEBUG]', {
+        payNow, userId: data.userId, memberId: data.memberId,
+        roleId: Number(payload.roleId),
+        hasPaymentToken: Boolean(paymentToken),
+        paymentTokenExpiresAt,
+        tokenValid: Date.parse(paymentTokenExpiresAt) > Date.now(),
+        responseFields: Object.keys(data),
+      });
+      if (payNow) {
+        if (typeof paymentToken !== 'string' || !paymentToken.trim() ||
+            !(Date.parse(paymentTokenExpiresAt) > Date.now())) {
+          Alert.alert('Payment Session Unavailable',
+            'Your account was created, but payment is not completed. Please login to continue payment.',
+            [{ text: 'Login', onPress: () => navigation.replace('Login') }],
+            { cancelable: false });
+          return;
+        }
         const openPayment = () => navigation.replace('RegistrationPayment', {
-          ...paymentParams,
-          paymentToken: data.paymentToken,
-          paymentTokenExpiresAt: data.paymentTokenExpiresAt,
+          ...paymentParams, paymentToken, paymentTokenExpiresAt,
         });
         if (photoUploadError) {
           Alert.alert('Profile Photo', photoUploadError, [{ text: 'Continue', onPress: openPayment }]);
@@ -535,9 +579,7 @@ const SignupScreen = ({ navigation, route }) => {
         return;
       }
       Alert.alert('Registration Successful!',
-        (payNow
-          ? 'Your account was created. Please login to continue payment.'
-          : 'Your account has a 3-day grace period. Please login and complete payment before it expires.') +
+        'Your account has a 3-day grace period. Please login and complete payment before it expires.' +
         (photoUploadError ? `\n\n${photoUploadError}` : ''),
         [{ text: 'Login', onPress: () => navigation.replace('Login') }],
         { cancelable: false });
@@ -558,7 +600,7 @@ const SignupScreen = ({ navigation, route }) => {
   const handleSignup = async () => {
     if (registrationBusy.current || loading) return;
     if (!validate()) return;
-    if (![2, 5, 6].includes(Number(roleId))) {
+    if (![2, 5, 6, 7].includes(Number(roleId))) {
       Alert.alert('Invalid Category', 'Please select a valid membership category.');
       return;
     }
@@ -725,6 +767,18 @@ const SignupScreen = ({ navigation, route }) => {
             />
 
             {/* ── Club ── */}
+            {isTamilNadu && (
+              <SelectField
+                label="District"
+                required
+                error={errors.district}
+                value={selectedDistrict?.district || ''}
+                placeholder="Select district"
+                onPress={openDistrictPicker}
+              />
+            )}
+
+            {/* ?? Club ?? */}
             <SelectField
               label="Club"
               required
@@ -935,6 +989,7 @@ const SignupScreen = ({ navigation, route }) => {
                     <TouchableOpacity
                       style={styles.pickerItem}
                       onPress={() => {
+                        if (item.stateId !== selectedState?.stateId) setSelectedDistrict(null);
                         setSelectedState(item);
                         setStateModal(false);
                         loadClubsByState(item.stateId);
@@ -953,6 +1008,52 @@ const SignupScreen = ({ navigation, route }) => {
           </Modal>
 
           {/* ── Club Modal ── */}
+          <Modal visible={districtModal} transparent animationType="slide" onRequestClose={() => setDistrictModal(false)}>
+            <View style={styles.pickerOverlay}>
+              <View style={styles.pickerSheet}>
+                <Text style={styles.pickerTitle}>Select District</Text>
+                {districtsLoading ? (
+                  <ActivityIndicator color={NAVY} />
+                ) : districtsError ? (
+                  <TouchableOpacity style={styles.pickerItem} onPress={openDistrictPicker}>
+                    <Text style={styles.pickerItemText}>Could not load districts. Tap to retry.</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <FlatList
+                    data={districts}
+                    keyExtractor={item => String(item.id)}
+                    style={{ maxHeight: 380 }}
+                    renderItem={({ item }) => (
+                      <TouchableOpacity
+                        style={[styles.pickerItem, selectedDistrict?.id === item.id && styles.pickerItemActive]}
+                        onPress={() => {
+                          setSelectedDistrict(item);
+                          setErrors(previous => ({ ...previous, district: undefined }));
+                          setDistrictModal(false);
+                        }}
+                      >
+                        <Text style={styles.pickerItemText}>{item.district}</Text>
+                      </TouchableOpacity>
+                    )}
+                    ListEmptyComponent={<Text style={styles.pickerEmpty}>No districts available</Text>}
+                  />
+                )}
+                {!!selectedDistrict && (
+                  <TouchableOpacity style={styles.pickerItem} onPress={() => {
+                    setSelectedDistrict(null);
+                    setDistrictModal(false);
+                  }}>
+                    <Text style={styles.pickerItemText}>Clear district</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity style={[styles.pickerCancel, { marginBottom: 20 }]} onPress={() => setDistrictModal(false)}>
+                  <Text style={styles.pickerCancelText}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </Modal>
+
+          {/* ?? Club Modal ?? */}
           <Modal visible={clubModal} transparent animationType="slide" onRequestClose={() => setClubModal(false)}>
             <View style={styles.pickerOverlay}>
               <View style={styles.pickerSheet}>
@@ -978,7 +1079,7 @@ const SignupScreen = ({ navigation, route }) => {
                       </Text>
                     </TouchableOpacity>
                   )}
-                  ListEmptyComponent={<Text style={styles.pickerEmpty}>No clubs in this state</Text>}
+                  ListEmptyComponent={<Text style={styles.pickerEmpty}>No clubs available</Text>}
                 />
                 <TouchableOpacity style={[styles.pickerCancel, { marginBottom: 20 }]} onPress={() => setClubModal(false)}>
                   <Text style={styles.pickerCancelText}>Cancel</Text>

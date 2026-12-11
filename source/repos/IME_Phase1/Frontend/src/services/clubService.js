@@ -4,6 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetch } from 'expo/fetch';
 import { File as ExpoFile } from 'expo-file-system';
 //const BASE_URL = 'http://10.0.2.2:51150/api';
+export const REGIONAL_CLUB_TYPE = 'Regional';
+
 export const clubService = {
   getAll: async (pageNumber = 1, pageSize = 50, search = '', isActive = null) => {
     try {
@@ -15,6 +17,20 @@ export const clubService = {
     } catch (error) {
       console.error('Get all clubs error:', error);
       return toSafeServiceError(error, { source: 'clubService' });
+    }
+  },
+
+  getForState: async (stateId) => {
+    const clubs = [];
+    const pageSize = 50;
+    for (let page = 1; ; page += 1) {
+      const response = await clubService.getAll(page, pageSize, '', true);
+      if (!response.success) return response;
+      const items = response.data || [];
+      clubs.push(...items.filter(club =>
+        club.clubType === REGIONAL_CLUB_TYPE || String(club.stateId) === String(stateId)
+      ));
+      if (items.length < pageSize) return { ...response, data: clubs };
     }
   },
 

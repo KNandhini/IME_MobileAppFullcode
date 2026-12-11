@@ -24,12 +24,12 @@ const OFFICE_BEARERS = [
         desc: "Performs the President's roles and responsibilities in their absence.",
     },
     {
-        title: 'Secretary General',
+        title: 'Secretary',
         icon: 'briefcase-outline',
         desc: 'Administrative head responsible for the day-to-day running of the institution.',
     },
     {
-        title: 'Treasurer General',
+        title: 'Treasurer',
         icon: 'cash-check',
         desc: 'In charge of receipts and expenditure; maintains accounts as per audit requirements.',
     },

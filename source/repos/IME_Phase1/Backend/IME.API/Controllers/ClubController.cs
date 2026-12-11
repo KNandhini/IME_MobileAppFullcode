@@ -5,6 +5,7 @@ using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Services;
 using System.Security.Claims;
+using System.Data.SqlClient;
 
 namespace IME.API.Controllers;
 
@@ -77,6 +78,11 @@ public class ClubController : ControllerBase
             var newId = await _clubRepository.CreateClubAsync(club);
             return Ok(new ApiResponse<object> { Success = true, Data = new { ClubId = newId }, Message = "Club created successfully" });
         }
+        catch (SqlException ex) when (
+            (ex.Number is 2601 or 2627) && ex.Message.Contains("UX_tbl_club_ClubName_NotDeleted"))
+        {
+            return Conflict(new ApiResponse<object> { Success = false, Message = "A club with this name already exists." });
+        }
         catch (Exception ex)
         {
             return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
@@ -102,6 +108,11 @@ public class ClubController : ControllerBase
                 return NotFound(new ApiResponse<object> { Success = false, Message = "Club not found" });
 
             return Ok(new ApiResponse<object> { Success = true, Message = "Club updated successfully" });
+        }
+        catch (SqlException ex) when (
+            (ex.Number is 2601 or 2627) && ex.Message.Contains("UX_tbl_club_ClubName_NotDeleted"))
+        {
+            return Conflict(new ApiResponse<object> { Success = false, Message = "A club with this name already exists." });
         }
         catch (Exception ex)
         {
@@ -324,7 +335,7 @@ public class ClubController : ControllerBase
     }
     private static Club MapFromDTO(CreateClubDTO d) => new()
     {
-        ClubName           = d.ClubName,
+        ClubName           = d.ClubName.Trim(),
         ClubCode           = d.ClubCode,
         Description        = d.Description,
         CountryId          = d.CountryId,

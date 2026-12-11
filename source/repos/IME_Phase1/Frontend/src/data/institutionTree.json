@@ -5,7 +5,7 @@
   "children": [
     {
       "id": "committee-green",
-      "name": "Adhoc Executive Committee",
+      "name": "Executive Committee",
       "color": "green",
       "type": "committee",
       "children": [
@@ -21,7 +21,7 @@
         },
         {
           "id": "member-2",
-          "name": "Dr. M. Vaitheeswaran, Ph.D.",
+          "name": "Dr. M. Vaitheeswaran",
           "role": "Vice President",
           "designation": "Officer on Special Duty",
           "department": "MA&WS - Government of Tamil Nadu",
@@ -30,8 +30,8 @@
         },
         {
           "id": "member-3",
-          "name": "Dr. V. Murugesan, Ph.D.",
-          "role": "Secretary General",
+          "name": "Dr. V. Murugesan",
+          "role": "Secretary",
           "designation": "Chief Engineer (Rtd)",
           "departmentShortName": "DTP",
           "organization": "Directorate of Town Panchayat Chennai",
@@ -40,7 +40,7 @@
         {
           "id": "member-4",
           "name": "Er. C. Kannan",
-          "role": "Treasurer General",
+          "role": "Treasurer",
           "designation": "Superintending Engineer",
           "department": "Vellore Corporation",
           "departmentShortName": "Vellore Corporation",
@@ -66,7 +66,7 @@
         },
         {
           "id": "member-7",
-          "name": "Mr. L. Gopalakrishnan",
+          "name": "Er. L. Gopalakrishnan",
           "role": "EC Member",
           "designation": "Deputy Director / Planning (Rtd)",
           "organization": "Office of DMA Chennai",
@@ -93,7 +93,7 @@
         },
         {
           "id": "member-2",
-          "name": "Dr. M. Vaitheeswaran, Ph.D.",
+          "name": "Dr. M. Vaitheeswaran",
           "role": "Vice President",
           "designation": "Officer on Special Duty",
           "department": "MA&WS - Government of Tamil Nadu",
@@ -102,8 +102,8 @@
         },
         {
           "id": "member-3",
-          "name": "Dr. V. Murugesan, Ph.D.",
-          "role": "Secretary General",
+          "name": "Dr. V. Murugesan",
+          "role": "Secretary",
           "designation": "Chief Engineer (Rtd)",
           "departmentShortName": "DTP",
           "organization": "Directorate of Town Panchayat Chennai",
@@ -112,7 +112,7 @@
         {
           "id": "member-4",
           "name": "Er. C. Kannan",
-          "role": "Treasurer General",
+          "role": "Treasurer",
           "designation": "Superintending Engineer",
           "department": "Vellore Corporation",
           "departmentShortName": "Vellore Corporation",
@@ -138,7 +138,7 @@
         },
         {
           "id": "member-7",
-          "name": "Mr. L. Gopalakrishnan",
+          "name": "Er. L. Gopalakrishnan",
           "role": "EC Member",
           "designation": "Deputy Director / Planning (Rtd)",
           "organization": "Office of DMA Chennai",
@@ -146,8 +146,8 @@
         },
         {
           "id": "member-8",
-          "name": "Mr. J. Subramanian",
-          "role": "EC Member",
+          "name": "Er. J. Subramanian",
+          "role": "GC Member",
           "designation": "Executive Engineer",
           "department": "Town Panchayat",
           "departmentShortName": "Trichy Zone",
@@ -155,15 +155,15 @@
         },
         {
           "id": "member-9",
-          "name": "Mr. K. Boopathy",
-          "role": "EC Member",
+          "name": "Er. K. Boopathy",
+          "role": "GC Member",
           "designation": "Superintending Engineer (Rtd)",
           "photo": ""
         },
         {
           "id": "member-10",
-          "name": "Ms. V. Hemalatha",
-          "role": "EC Member",
+          "name": "Er. V. Hemalatha",
+          "role": "GC Member",
           "designation": "Executive Engineer",
           "department": "Storm Water Department",
           "departmentShortName": "GCC",
@@ -171,8 +171,8 @@
         },
         {
           "id": "member-11",
-          "name": "Mr. V. Srinivasan",
-          "role": "EC Member",
+          "name": "Er. V. Srinivasan",
+          "role": "GC Member",
           "designation": "Regional Executive Engineer",
           "department": "O/O RDMA",
           "departmentShortName": "Madurai",
@@ -180,16 +180,16 @@
         },
         {
           "id": "member-12",
-          "name": "Mr. P. Pradhan Babu",
-          "role": "EC Member",
+          "name": "Er. P. Pradhan Babu",
+          "role": "GC Member",
           "designation": "Assistant Engineer",
           "department": "Thanjavur Corporation",
           "photo": ""
         },
         {
           "id": "member-13",
-          "name": "Ms. P. Nalini",
-          "role": "EC Member",
+          "name": "Er. P. Nalini",
+          "role": "GC Member",
           "designation": "Assistant Executive Engineer",
           "department": "O/O DMA",
           "departmentShortName": "Chennai",
@@ -198,7 +198,7 @@
         {
           "id": "member-14",
           "name": "Dr. R. Ragunathan",
-          "role": "EC Member",
+          "role": "Convener",
           "designation": "Chief Engineer (Rtd)",
           "department": "O/O CMA",
           "photo": ""
@@ -206,7 +206,7 @@
         {
           "id": "member-15",
           "name": "Er. A. Shanmugam",
-          "role": "EC Member",
+          "role": "GC Member",
           "designation": "Superintending Engineer (Rtd)",
           "photo": ""
         }
