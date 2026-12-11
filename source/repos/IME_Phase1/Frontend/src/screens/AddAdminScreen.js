@@ -865,7 +865,7 @@ const AdminSignupScreen = ({
           <Modal visible={clubModal} transparent animationType="slide" onRequestClose={() => setClubModal(false)}>
             <View style={styles.pickerOverlay}>
               <View style={styles.pickerSheet}>
-                <Text style={styles.pickerTitle}>Select Club</Text>
+                <Text style={styles.pickerTitle}>Select Region</Text>
                 <FlatList
                   data={clubs}
                   keyExtractor={(item) => String(item.clubId)}

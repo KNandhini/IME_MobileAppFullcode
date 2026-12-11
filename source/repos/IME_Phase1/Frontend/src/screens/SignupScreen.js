@@ -780,7 +780,7 @@ const SignupScreen = ({ navigation, route }) => {
 
             {/* ?? Club ?? */}
             <SelectField
-              label="Club"
+              label="Region"
               required
               value={selectedClub?.clubName || ''}
               placeholder="Select club…"
