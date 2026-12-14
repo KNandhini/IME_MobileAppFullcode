@@ -4,7 +4,7 @@ import { toSafeServiceError } from '../utils/errorHandler';
 export const memberService = {
   getProfile: async (memberId) => {
     try {
-      debugger;
+      
       const response = await api.get(`/member/profile/${memberId}`);
       return response.data;
     } catch (error) {
@@ -13,7 +13,7 @@ export const memberService = {
     }
   },
   getMembersByClub: async (clubId, pageNumber = 1, pageSize = 200) => {
-    debugger;
+    
     const response = await api.get(
         `/member/by-club?clubId=${clubId}&pageNumber=${pageNumber}&pageSize=${pageSize}`
     );
@@ -116,11 +116,11 @@ getMemberPhotosByIds: async (memberIds = []) => {
 
   deleteMember: async (memberId) => {
     try {
-      debugger;
+      
       const response = await api.delete(`/member/${memberId}`);
       return response.data;
     } catch (error) {
-      debugger;
+      
       console.error('Delete member error:', error);
       return toSafeServiceError(error, { source: 'memberService' });
     }

@@ -64,7 +64,7 @@ export const jobPostingService = {
   },
 
   create: async (jobPostingData) => {
-    debugger;
+    
     const response = await api.post('/jobpostings', jobPostingData);
     return response.data;
   },
@@ -102,7 +102,7 @@ export const jobPostingService = {
 
   // ── DELETE a single attachment ────────────────────────────
   deleteAttachment: async (attachmentId) => {
-    debugger;
+    
     const response = await api.delete(`/jobpostings/attachments/${attachmentId}`);
     return response.data;
   },

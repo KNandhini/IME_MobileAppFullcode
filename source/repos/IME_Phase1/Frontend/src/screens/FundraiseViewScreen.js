@@ -264,18 +264,18 @@ const FundraiseViewScreen = ({ route, navigation }) => {
 
   // ── Download / share a non-image attachment — same pattern as SupportDetailScreen ──
   const handleAttachmentDownload = async (attachment) => {
-    debugger;
+    
     const fileName = attachment.fileName || 'attachment';
     const rowId = attachment.url;
     setDownloadingId(rowId);
     try {
       const token = await AsyncStorage.getItem('authToken');
       const tempUri = FileSystem.cacheDirectory + fileName;
-debugger;
+
       const result = await FileSystem.downloadAsync(attachment.url, tempUri, {
         headers: { Authorization: token ? `Bearer ${token}` : '' },
       });
-debugger;
+
       if (result.status !== 200) {
         Alert.alert('Error', 'Failed to download file.');
         return;

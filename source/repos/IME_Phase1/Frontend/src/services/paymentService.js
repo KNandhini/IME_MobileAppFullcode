@@ -40,7 +40,7 @@ export const paymentService = {
     existingOrderId
   ) => {
 
-    debugger; 
+     
 
     const validMemberId = Number(memberId);
     const validRoleId = Number(roleId);
@@ -72,7 +72,7 @@ export const paymentService = {
 
     try {
 
-      debugger; // DEBUG POINT 2
+       // DEBUG POINT 2
 
       const response = await api.post(
         existingOrderId ? '/payment/resume-order' : '/payment/create-order',
@@ -84,7 +84,7 @@ export const paymentService = {
         getPaymentConfig(paymentToken)
       );
 
-      debugger; // DEBUG POINT 3
+       // DEBUG POINT 3
 
       console.log('[CREATE ORDER RESPONSE]', {
         status: response.status,
@@ -102,7 +102,7 @@ export const paymentService = {
 
     } catch (error) {
 
-      debugger; // DEBUG POINT 4
+       // DEBUG POINT 4
 
       console.warn('[CREATE ORDER ERROR]', {
         code: error.code,
@@ -131,7 +131,7 @@ export const paymentService = {
     paymentToken = null
   ) => {
 
-    debugger; // DEBUG POINT 5
+     // DEBUG POINT 5
 
     if (
       !razorpayOrderId ||
@@ -152,7 +152,7 @@ export const paymentService = {
 
     try {
 
-      debugger; // DEBUG POINT 6
+       // DEBUG POINT 6
 
       const response = await api.post(
         '/payment/verify-payment',
@@ -164,7 +164,7 @@ export const paymentService = {
         getPaymentConfig(paymentToken)
       );
 
-      debugger; // DEBUG POINT 7
+       // DEBUG POINT 7
 
       console.log('[VERIFY PAYMENT RESPONSE]', {
         status: response.status,
@@ -175,7 +175,7 @@ export const paymentService = {
 
     } catch (error) {
 
-      debugger; // DEBUG POINT 8
+       // DEBUG POINT 8
 
       console.warn('[VERIFY PAYMENT ERROR]', {
         code: error.code,

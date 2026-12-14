@@ -32,7 +32,7 @@ const PAYING_ROLE_IDS = [2, 5, 6, 7]; // Member, Others, Student, Private Engine
 
   const checkPaymentGrace = async () => {
     try {
-      debugger;
+      
    //   if (user?.roleId === 1) return;
    //   if (user?.roleId !== 2) return;
     if (!PAYING_ROLE_IDS.includes(Number(user?.roleId))) return;

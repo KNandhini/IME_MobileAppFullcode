@@ -16,7 +16,7 @@ export const supportService = {
   },
 
   create: async (formData, attachments = []) => {
-    debugger;
+    
   const token = await AsyncStorage.getItem('authToken');
 
   const form = new FormData();
@@ -45,7 +45,7 @@ safeAppend('clubId',     formData.clubId);
       type: file.mimeType || 'image/jpeg',
     });
   });
-debugger;
+
   const response = await fetch(`${BASE_URL}/api/support`, {
     method: 'POST',
     headers: {
@@ -59,7 +59,7 @@ debugger;
 
 /*update: async (supportId, formData, attachments = []) => {
   const form = new FormData();
-debugger;
+
   const safeAppend = (key, value) => {
     if (value === null || value === undefined || value === 'null' || value === '') return;
     form.append(key, String(value));
@@ -90,7 +90,7 @@ debugger;
   return res.data;
 },*/
 update: async (supportId, formData, attachments = []) => {
-  debugger;
+  
   const token = await AsyncStorage.getItem('authToken');
 
   const form = new FormData();

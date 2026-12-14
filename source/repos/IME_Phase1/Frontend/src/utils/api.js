@@ -71,7 +71,7 @@ const isPaymentRequest = (config) => {
 api.interceptors.request.use(
   async (config) => {
 
-    debugger; 
+     
 
     const membershipPayment = isPaymentRequest(config);
 
@@ -81,7 +81,7 @@ api.interceptors.request.use(
 
     if (membershipPayment) {
 
-      debugger;
+      
 
       const authorization =
         config.headers?.get?.('Authorization') ||
@@ -177,7 +177,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => {
 
-    debugger; 
+     
 
     console.log('[API SUCCESS]', {
       url: response.config?.url,
@@ -190,7 +190,7 @@ api.interceptors.response.use(
 
   async (error) => {
 
-    debugger; 
+     
 
     console.warn('[API ERROR]', {
       baseURL: error.config?.baseURL,

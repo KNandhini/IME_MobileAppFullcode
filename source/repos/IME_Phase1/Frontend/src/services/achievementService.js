@@ -16,7 +16,7 @@ const getToken = async () => {
 
 // For create/update with media — hits /api/achievements (NOT /api/file/...)
 const multipartPost = async (url, formData) => {
-  debugger;
+  
   const token = await getToken();
   const res = await fetch(`${BASE_URL}/api${url}`, {   // ✅ was /api/file${url}
     method: 'POST',
@@ -24,7 +24,7 @@ const multipartPost = async (url, formData) => {
     body: formData,
   });
   if (!res.ok) {
-    debugger;
+    
     const text = await res.text();
     throw new Error(text || `HTTP ${res.status}`);
   }
@@ -38,7 +38,7 @@ const multipartPut = async (url, formData) => {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: formData,
   });
-  debugger;
+  
   if (!res.ok) {
     const text = await res.text();
     throw new Error(text || `HTTP ${res.status}`);
@@ -80,7 +80,7 @@ export const achievementService = {
   // Helper: logs every field/file in a FormData object
 
   createWithMedia: async (formData) => {
-    debugger
+    
     const url = '/achievements';
     logFormData('createWithMedia (POST)', url, formData);
     return multipartPost(url, formData);
@@ -88,7 +88,7 @@ export const achievementService = {
 
   // ✅ Hits PUT /api/achievements/:id  (multipart)
   updateWithMedia: async (achievementId, formData) => {
-    debugger;
+    
     const url = `/achievements/${achievementId}`;
     logFormData('updateWithMedia (PUT)', url, formData);
     return multipartPut(url, formData);
@@ -109,7 +109,7 @@ export const achievementService = {
   },
 
   deleteAttachment: async (attachmentId) => {
-    debugger;
+   
     console.log('[achievementService.deleteAttachment] request:', {
       url: `/achievements/attachments/${attachmentId}`,
       attachmentId,

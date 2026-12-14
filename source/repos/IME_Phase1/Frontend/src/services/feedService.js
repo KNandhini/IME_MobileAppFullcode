@@ -6,7 +6,7 @@ import { File as ExpoFile } from 'expo-file-system';
 
 export const feedService = {
   getFeed: async (pageNumber = 1, pageSize = 10) => {
-    debugger;
+    
     const response = await api.get('/feed', {
       params: { pageNumber, pageSize },
     });
@@ -26,7 +26,7 @@ export const feedService = {
   },*/
   getMemberFeed: async (memberId, pageNumber = 1, pageSize = 10) => {
   try {
-    debugger;
+    
     // ── Get auth token from AsyncStorage ──
     let token;
     try {
@@ -44,10 +44,10 @@ export const feedService = {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     });
-    debugger;
+    
     return response.data;
   } catch (error) {
-    debugger;
+    
     console.error('getMemberFeed error:', error);
     return toSafeServiceError(error, { source: 'feedService' });
   }
@@ -124,7 +124,7 @@ createPost: async (content, mediaItems = [], clubId = 0) => {
   }
 },
   deletePost: async (postId) => {
-    debugger;
+    
   const response = await api.delete(`/Feed/post/${postId}`);
   return response.data;
 },
