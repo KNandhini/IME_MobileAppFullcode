@@ -16,16 +16,30 @@ BEGIN TRY
         (33,N'Chengalpattu',730),(34,N'Kallakurichi',729),(35,N'Ranipet',731),(36,N'Tenkasi',733),
         (37,N'Tirupathur',732),(38,N'Mayiladuthurai',735);
 
-    -- Match the existing records by their verified LGD codes or the new code/name pair.
-    IF (SELECT COUNT(*) FROM dbo.tbl_DistrictMaster) <> 38 OR EXISTS (
+    DECLARE @TamilNaduStateId int;
+    SELECT @TamilNaduStateId = StateId
+    FROM dbo.tbl_state
+    WHERE StateName = N'Tamil Nadu';
+
+    IF @TamilNaduStateId IS NULL
+        THROW 50001, 'Tamil Nadu is missing from dbo.tbl_state.', 1;
+
+    -- Other states' districts may also be present in the shared district master.
+    IF EXISTS (
         SELECT 1 FROM @DistrictCodes c WHERE NOT EXISTS (
             SELECT 1 FROM dbo.tbl_DistrictMaster d
-            WHERE d.Code = c.LgdCode OR (d.Code = c.Code AND d.District = c.District)
+            WHERE d.StateId = @TamilNaduStateId
+              AND (
+                  d.Code = c.LgdCode
+                  OR (d.Code = c.Code AND d.District = c.District)
+              )
         )
     ) THROW 50001, 'District master differs from the expected Tamil Nadu records.', 1;
 
-    UPDATE d SET d.Code = c.Code, d.District = c.District
-    FROM dbo.tbl_DistrictMaster d JOIN @DistrictCodes c ON d.Code = c.LgdCode;
+    UPDATE d SET d.Code = c.Code, d.District = c.District, d.StateId = @TamilNaduStateId
+    FROM dbo.tbl_DistrictMaster d
+    JOIN @DistrictCodes c ON d.Code = c.LgdCode
+    WHERE d.StateId = @TamilNaduStateId;
 
     IF EXISTS (
         SELECT 1 FROM (VALUES (2,'North Region'),(6,'South Region'),(7,'East Region'),

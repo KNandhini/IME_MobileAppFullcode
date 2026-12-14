@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import DOBField from '../components/DOBField';
 import { clubService, REGIONAL_CLUB_TYPE } from '../services/clubService';
+import { districtService } from '../services/districtService';
 import { memberService } from '../services/memberService';
 import api from '../utils/api';
 import { ClubFormScreenStyles as styles } from './screenStyles';
@@ -60,11 +61,16 @@ export default function ClubFormScreen({ route, navigation }) {
 
   const [countries, setCountries] = useState([]);
   const [states, setStates] = useState([]);
+  const [districts, setDistricts] = useState([]);
+  const [selectedDistrictIds, setSelectedDistrictIds] = useState([]);
   const [members, setMembers] = useState([]);
   const [clubMembers, setClubMembers] = useState([]);
 
   const [countryModal, setCountryModal] = useState(false);
   const [stateModal, setStateModal] = useState(false);
+  const [districtModal, setDistrictModal] = useState(false);
+  const [districtsLoading, setDistrictsLoading] = useState(false);
+  const [districtsError, setDistrictsError] = useState(false);
   const [typeModal, setTypeModal] = useState(false);
   const [memberModal, setMemberModal] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
@@ -89,7 +95,6 @@ export default function ClubFormScreen({ route, navigation }) {
     stateId: null,
     stateName: '',
     city: '',
-    district: '',
     addressLine1: '',
     addressLine2: '',
     pincode: '',
@@ -207,7 +212,6 @@ export default function ClubFormScreen({ route, navigation }) {
         stateId:            d.stateId || null,
         stateName:          d.stateName || '',
         city:               d.city || '',
-        district:           d.district || '',
         addressLine1:       d.addressLine1 || '',
         addressLine2:       d.addressLine2 || '',
         pincode:            d.pincode || '',
@@ -223,6 +227,11 @@ export default function ClubFormScreen({ route, navigation }) {
         registrationNumber: d.registrationNumber || '',
         isActive:           d.isActive !== false,
       });
+      const districtIds = Array.isArray(d.districtIds)
+        ? d.districtIds.map(Number).filter(Number.isFinite)
+        : String(d.districtIds || '').split(',').map(Number).filter(Number.isFinite);
+      setSelectedDistrictIds(districtIds);
+      if (d.stateId) loadDistrictsByState(d.stateId, districtIds);
 
       // ── Sync the Date object that backs DOBField ──
       if (d.establishedDate) {
@@ -248,8 +257,29 @@ export default function ClubFormScreen({ route, navigation }) {
           setForm(prev => prev.countryId === countryId && !prev.stateId ? {
             ...prev, stateId: tamilNadu.stateId, stateName: tamilNadu.stateName,
           } : prev);
+          if (!isEditMode) loadDistrictsByState(tamilNadu.stateId);
         }
       }
+    }
+  };
+
+  const loadDistrictsByState = async (stateId, selectedIds = []) => {
+    setDistrictsLoading(true);
+    setDistrictsError(false);
+    setDistricts([]);
+    try {
+      const res = await districtService.getByState(stateId);
+      if (res.success && Array.isArray(res.data)) {
+        setDistricts(res.data);
+        if (selectedIds.length) setSelectedDistrictIds(selectedIds);
+      } else {
+        setDistrictsError(true);
+      }
+    } catch (error) {
+      console.warn('Districts fetch failed:', error.message);
+      setDistrictsError(true);
+    } finally {
+      setDistrictsLoading(false);
     }
   };
 
@@ -285,6 +315,8 @@ export default function ClubFormScreen({ route, navigation }) {
     set('countryName', country.countryName);
     set('stateId', null);
     set('stateName', '');
+    setDistricts([]);
+    setSelectedDistrictIds([]);
     setStates([]);
     setCountryModal(false);
     await loadStates(country.countryId);
@@ -293,7 +325,16 @@ export default function ClubFormScreen({ route, navigation }) {
   const selectState = (state) => {
     set('stateId', state.stateId);
     set('stateName', state.stateName);
+    setSelectedDistrictIds([]);
+    loadDistrictsByState(state.stateId);
     setStateModal(false);
+  };
+
+  const toggleDistrict = (districtId) => {
+    setSelectedDistrictIds(previous => previous.includes(districtId)
+      ? previous.filter(id => id !== districtId)
+      : [...previous, districtId]);
+    setErrors(previous => ({ ...previous, districts: undefined }));
   };
 
   const toggleAdminMember = (member) => {
@@ -358,12 +399,15 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
       e.clubCode = 'Club Code is required.';
     }
 
-    if (requiresLocalDetails && !form.countryId) {
+    if (!form.countryId) {
       e.countryId = 'Country is required.';
     }
 
-    if (requiresLocalDetails && !form.stateId) {
+    if (!form.stateId) {
       e.stateId = 'State is required.';
+    }
+    if (!selectedDistrictIds.length) {
+      e.districts = 'Select at least one district.';
     }
 
     if (!form.clubName.trim()) {
@@ -380,12 +424,6 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
       e.city = 'City is required.';
     } else if (form.city.trim() && !/^[A-Za-z\s]+$/.test(form.city.trim())) {
       e.city = 'City must contain alphabets only.';
-    }
-
-    if (requiresLocalDetails && !form.district.trim()) {
-      e.district = 'District is required.';
-    } else if (form.district.trim() && !/^[A-Za-z\s]+$/.test(form.district.trim())) {
-      e.district = 'District must contain alphabets only.';
     }
 
     if (form.pincode && !/^\d+$/.test(form.pincode)) {
@@ -472,7 +510,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
       countryId:          form.countryId,
       stateId:            form.stateId,
       city:               form.city.trim() || null,
-      district:           form.district.trim() || null,
+      districtIds:        selectedDistrictIds,
       addressLine1:       form.addressLine1.trim() || null,
       addressLine2:       form.addressLine2.trim() || null,
       pincode:            form.pincode.trim() || null,
@@ -564,7 +602,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
               >
                 <Text style={styles.navCancel}>Cancel</Text>
               </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isEditMode ? 'Edit Club' : 'Add Club'}</Text>
+        <Text style={styles.headerTitle}>{isEditMode ? 'Edit Region' : 'Add Region'}</Text>
         <TouchableOpacity onPress={handleSave} style={styles.headerBtn} disabled={saving || loading}>
           {saving || loading
             ? <ActivityIndicator size="small" color={COLORS.accent} />
@@ -596,17 +634,17 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
         {/* ── Basic Details ── */}
       
 
-        <Field label="Club Name" required error={errors.clubName}>
+        <Field label="Region Name" required error={errors.clubName}>
           <StyledInput
             value={form.clubName}
             onChangeText={v => set('clubName', v.replace(/[^A-Za-z\s]/g, '').slice(0, 200))}
-            placeholder="Enter club name"
+            placeholder="Enter region name"
             hasError={!!errors.clubName}
             maxLength={200}
           />
         </Field>
 
-        <Field label="Club Code" required error={errors.clubCode}>
+        <Field label="Region Code" required error={errors.clubCode}>
           <View style={styles.codeRow}>
             <StyledInput
               style={styles.codeInput}
@@ -659,29 +697,29 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
           </TouchableOpacity>
         </Field>
 
-        <View style={styles.row}>
-          <View style={styles.fieldFlex}>
-            <Field label="City" required={requiresLocalDetails} error={errors.city}>
-              <StyledInput
-                value={form.city}
-                onChangeText={v => set('city', v.replace(/[^A-Za-z\s]/g, ''))}
-                placeholder="Enter city"
-                hasError={!!errors.city}
-              />
-            </Field>
-          </View>
+        <Field label="City" required={requiresLocalDetails} error={errors.city}>
+          <StyledInput
+            value={form.city}
+            onChangeText={v => set('city', v.replace(/[^A-Za-z\s]/g, ''))}
+            placeholder="Enter city"
+            hasError={!!errors.city}
+          />
+        </Field>
 
-          <View style={styles.fieldFlex}>
-            <Field label="District" required={requiresLocalDetails} error={errors.district}>
-              <StyledInput
-                value={form.district}
-                onChangeText={v => set('district', v.replace(/[^A-Za-z\s]/g, ''))}
-                placeholder="Enter district"
-                hasError={!!errors.district}
-              />
-            </Field>
-          </View>
-        </View>
+        <Field label="Districts" required error={errors.districts}>
+          <TouchableOpacity
+            style={[styles.selector, (!form.stateId || districtsLoading) && styles.selectorDisabled, errors.districts && styles.selectorError]}
+            onPress={() => form.stateId && setDistrictModal(true)}
+            disabled={!form.stateId || districtsLoading}
+          >
+            <Text style={selectedDistrictIds.length ? styles.selectorValue : styles.selectorPlaceholder}>
+              {districtsLoading
+                ? 'Loading districts…'
+                : districts.filter(item => selectedDistrictIds.includes(item.id)).map(item => item.district).join(', ') || 'Select districts'}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={COLORS.placeholder} />
+          </TouchableOpacity>
+        </Field>
 
         <Field label="Address Line 1" required={requiresLocalDetails} error={errors.addressLine1}>
           <StyledInput
@@ -897,6 +935,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
                   presetClub: {
                     clubId: clubId || null,
                     clubName: form.clubName,
+                    districtIds: selectedDistrictIds,
                   },
                 });
               }}
@@ -1051,6 +1090,43 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
         onSelect={selectState}
         onClose={() => setStateModal(false)}
       />
+
+      <Modal visible={districtModal} transparent animationType="slide" onRequestClose={() => setDistrictModal(false)}>
+        <View style={styles.pickerOverlay}>
+          <View style={styles.pickerSheet}>
+            <Text style={styles.pickerTitle}>Select Districts</Text>
+            {districtsLoading ? (
+              <ActivityIndicator color={COLORS.accent} />
+            ) : districtsError ? (
+              <TouchableOpacity style={styles.pickerItem} onPress={() => form.stateId && loadDistrictsByState(form.stateId, selectedDistrictIds)}>
+                <Text style={styles.pickerItemText}>Could not load districts. Tap to retry.</Text>
+              </TouchableOpacity>
+            ) : (
+              <FlatList
+                data={districts}
+                keyExtractor={item => String(item.id)}
+                style={{ maxHeight: 380 }}
+                renderItem={({ item }) => {
+                  const selected = selectedDistrictIds.includes(item.id);
+                  return (
+                    <TouchableOpacity
+                      style={[styles.pickerItem, styles.pickerItemRow, selected && styles.pickerItemActive]}
+                      onPress={() => toggleDistrict(item.id)}
+                    >
+                      <Text style={[styles.pickerItemText, selected && styles.pickerItemTextActive]}>{item.district}</Text>
+                      <Text style={[styles.checkMark, selected && styles.checkMarkActive]}>{selected ? '✓' : ''}</Text>
+                    </TouchableOpacity>
+                  );
+                }}
+                ListEmptyComponent={<Text style={styles.pickerEmpty}>No districts available</Text>}
+              />
+            )}
+            <TouchableOpacity style={styles.pickerDone} onPress={() => setDistrictModal(false)}>
+              <Text style={styles.pickerDoneText}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       {/* ── Club Type Modal ── */}
       <PickerModal

@@ -34,6 +34,16 @@ export const clubService = {
     }
   },
 
+  getByDistrict: async (districtId) => {
+    try {
+      const response = await api.get(`/club/by-district/${districtId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Get regions by district error:', error);
+      return toSafeServiceError(error, { source: 'clubService' });
+    }
+  },
+
   getById: async (clubId) => {
     try {
       const response = await api.get(`/club/${clubId}`);

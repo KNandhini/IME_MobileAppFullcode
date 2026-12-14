@@ -103,7 +103,12 @@ public class MemberController : ControllerBase
     {
         try
         {
-            if ((request.ProfilePhoto != null || request.DistrictId.HasValue) && !User.IsInRole("Admin"))
+            var isAdmin = User.IsInRole("Admin");
+            if (request.ProfilePhoto != null && !isAdmin)
+                return Forbid();
+
+            if (request.DistrictId.HasValue && !isAdmin &&
+                (!int.TryParse(User.FindFirst("MemberId")?.Value, out var tokenMemberId) || tokenMemberId != memberId))
                 return Forbid();
 
             if (request.ProfilePhoto is byte[] photo &&

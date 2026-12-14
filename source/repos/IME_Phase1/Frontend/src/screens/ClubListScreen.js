@@ -77,7 +77,7 @@ const insets = useSafeAreaInsets();
 
   const handleDelete = (club) => {
     Alert.alert(
-      'Delete Club',
+      'Delete Region',
       `Delete "${club.clubName}"? This cannot be undone.`,
       [
         { text: 'Cancel', style: 'cancel' },
@@ -86,7 +86,7 @@ const insets = useSafeAreaInsets();
           onPress: async () => {
             const res = await clubService.delete(club.clubId);
             if (res.success) {
-              Alert.alert('Deleted', 'Club deleted successfully.');
+              Alert.alert('Deleted', 'Region deleted successfully.');
               loadClubs();
             } else {
               Alert.alert('Error', res.message || 'Failed to delete');
@@ -189,7 +189,7 @@ const insets = useSafeAreaInsets();
   return (
     <View style={styles.container}>
      <Searchbar
-  placeholder="Search clubs..."
+  placeholder="Search regions..."
   value={search}
   onChangeText={handleSearch}
   style={[styles.searchbar, { backgroundColor: COLORS.white }]}
@@ -220,7 +220,7 @@ const insets = useSafeAreaInsets();
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={styles.emptyIcon}>🏢</Text>
-            <Text style={styles.emptyText}>No clubs found</Text>
+            <Text style={styles.emptyText}>No regions found</Text>
           </View>
         }
       />

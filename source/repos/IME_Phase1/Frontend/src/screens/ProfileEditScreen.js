@@ -8,6 +8,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { memberService } from '../services/memberService';
 import { clubService } from '../services/clubService';
+import { districtService } from '../services/districtService';
 import { Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import api from '../utils/api';
@@ -58,11 +59,19 @@ const ProfileEditScreen = ({ navigation }) => {
   // ── Location state ────────────────────────────────────────────────────────
   const [countries, setCountries] = useState([]);
   const [states, setStates] = useState([]);
+  const [districts, setDistricts] = useState([]);
+  const [regions, setRegions] = useState([]);
   const [countryModal, setCountryModal] = useState(false);
   const [stateModal, setStateModal] = useState(false);
+  const [districtModal, setDistrictModal] = useState(false);
+  const [regionModal, setRegionModal] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState(null);
   const [selectedState, setSelectedState] = useState(null);
+  const [selectedDistrict, setSelectedDistrict] = useState(null);
+  const [selectedRegion, setSelectedRegion] = useState(null);
   const [statesLoading, setStatesLoading] = useState(false);
+  const [districtsLoading, setDistrictsLoading] = useState(false);
+  const [regionsLoading, setRegionsLoading] = useState(false);
 
   // ── Occupation / Education state (NEW) ────────────────────────────────────
   const [occupation, setOccupation] = useState('');
@@ -97,6 +106,9 @@ const ProfileEditScreen = ({ navigation }) => {
         // ✅ Store clubId from profile
         const cid = d.clubId ?? d.ClubId ?? null;
         setClubId(cid);
+        if (d.districtId) {
+          setSelectedDistrict({ id: d.districtId, district: d.districtName || '' });
+        }
 
         setFormData({
           fullName: d.fullName || '',
@@ -119,6 +131,7 @@ const ProfileEditScreen = ({ navigation }) => {
         if (d.countryId) {
           setSelectedCountry({ countryId: d.countryId, countryName: d.countryName || '' });
           loadStates(d.countryId, d.stateId, d.stateName);
+          if (d.stateId) loadDistrictsByState(d.stateId, d.districtId, cid);
         }
         if (d.dateOfBirth) setSelectedDate(new Date(d.dateOfBirth));
       }
@@ -234,6 +247,57 @@ const uploadProfilePhoto = async (photoUri) => {
     }
   };
 
+  const loadDistrictsByState = async (stateId, districtId = null, regionId = null) => {
+    setDistrictsLoading(true);
+    setDistricts([]);
+    try {
+      const res = await districtService.getByState(stateId);
+      if (!res.success) {
+        Alert.alert('Unable to load districts', getSafeErrorMessage(res));
+        return;
+      }
+      setDistricts(res.data || []);
+      if (districtId) {
+        const district = res.data?.find(item => String(item.id) === String(districtId));
+        setSelectedDistrict(district || null);
+        if (district) {
+          await loadRegionsByDistrict(districtId, regionId);
+        } else {
+          setSelectedRegion(null);
+          setClubId(null);
+        }
+      }
+    } catch (error) {
+      Alert.alert('Unable to load districts', getSafeErrorMessage(error));
+    } finally {
+      setDistrictsLoading(false);
+    }
+  };
+
+  const loadRegionsByDistrict = async (districtId, selectedRegionId = null) => {
+    setRegionsLoading(true);
+    setRegions([]);
+    setSelectedRegion(null);
+    setClubId(null);
+    try {
+      const res = await clubService.getByDistrict(districtId);
+      if (!res.success) {
+        Alert.alert('Unable to load regions', getSafeErrorMessage(res));
+        return;
+      }
+      setRegions(res.data || []);
+      if (selectedRegionId) {
+        const region = res.data?.find(item => String(item.clubId) === String(selectedRegionId));
+        setSelectedRegion(region || null);
+        setClubId(region ? region.clubId : null);
+      }
+    } catch (error) {
+      Alert.alert('Unable to load regions', getSafeErrorMessage(error));
+    } finally {
+      setRegionsLoading(false);
+    }
+  };
+
   // ── Field updater ─────────────────────────────────────────────────────────
   const updateField = (field, value) => {
     let v = value;
@@ -294,6 +358,8 @@ const uploadProfilePhoto = async (photoUri) => {
     if (!formData.dateOfBirth) e.dateOfBirth = 'Required';
     if (!selectedCountry) e.country = 'Required';
     if (!selectedState) e.state = 'Required';
+    if (!selectedDistrict) e.district = 'Required';
+    if (!selectedRegion) e.region = 'Required';
 
     // ── Occupation / Education (NEW) ──
     if (!occupation) e.occupation = 'Required';
@@ -320,7 +386,8 @@ const uploadProfilePhoto = async (photoUri) => {
         dateOfBirth: formData.dateOfBirth,
         countryId: selectedCountry?.countryId ?? null,
         stateId: selectedState?.stateId ?? null,
-        clubId: clubId,
+        districtId: selectedDistrict?.id ?? null,
+        clubId: selectedRegion?.clubId ?? clubId,
 
         // ── Occupation / Education (NEW) ──
         occupation,
@@ -484,6 +551,44 @@ const uploadProfilePhoto = async (photoUri) => {
               </View>
             </TouchableOpacity>
             {errors.state && <Text style={styles.error}>{errors.state}</Text>}
+
+            <TouchableOpacity
+              onPress={() => selectedState ? setDistrictModal(true) : Alert.alert('Select state first')}
+              disabled={!selectedState || districtsLoading}
+              activeOpacity={0.8}
+            >
+              <View pointerEvents="none">
+                <TextInput
+                  label={districtsLoading ? 'Loading districts…' : 'District *'}
+                  value={selectedDistrict?.district || ''}
+                  mode="outlined"
+                  theme={inputTheme}
+                  style={[styles.input, !selectedState && { opacity: 0.5 }]}
+                  editable={false}
+                  right={<TextInput.Icon icon="chevron-down" />}
+                />
+              </View>
+            </TouchableOpacity>
+            {errors.district && <Text style={styles.error}>{errors.district}</Text>}
+
+            <TouchableOpacity
+              onPress={() => selectedDistrict ? setRegionModal(true) : Alert.alert('Select district first')}
+              disabled={!selectedDistrict || regionsLoading}
+              activeOpacity={0.8}
+            >
+              <View pointerEvents="none">
+                <TextInput
+                  label={regionsLoading ? 'Loading regions…' : 'Region *'}
+                  value={selectedRegion?.clubName || ''}
+                  mode="outlined"
+                  theme={inputTheme}
+                  style={[styles.input, !selectedDistrict && { opacity: 0.5 }]}
+                  editable={false}
+                  right={<TextInput.Icon icon="chevron-down" />}
+                />
+              </View>
+            </TouchableOpacity>
+            {errors.region && <Text style={styles.error}>{errors.region}</Text>}
           </View>
 
           {/* ── Other Details ── */}
@@ -657,6 +762,11 @@ const uploadProfilePhoto = async (photoUri) => {
                   onPress={() => {
                     setSelectedCountry(item);
                     setSelectedState(null);
+                    setSelectedDistrict(null);
+                    setSelectedRegion(null);
+                    setClubId(null);
+                    setDistricts([]);
+                    setRegions([]);
                     setStates([]);
                     setCountryModal(false);
                     loadStates(item.countryId);
@@ -690,7 +800,13 @@ const uploadProfilePhoto = async (photoUri) => {
                   style={[styles.pickerItem, selectedState?.stateId === item.stateId && styles.pickerItemActive]}
                   onPress={() => {
                     setSelectedState(item);
+                    setSelectedDistrict(null);
+                    setSelectedRegion(null);
+                    setClubId(null);
+                    setDistricts([]);
+                    setRegions([]);
                     setStateModal(false);
+                    loadDistrictsByState(item.stateId);
                   }}
                 >
                   <Text style={[styles.pickerItemText, selectedState?.stateId === item.stateId && styles.pickerItemTextActive]}>
@@ -701,6 +817,73 @@ const uploadProfilePhoto = async (photoUri) => {
               ListEmptyComponent={<Text style={styles.pickerEmpty}>No states found</Text>}
             />
             <TouchableOpacity style={styles.pickerCancel} onPress={() => setStateModal(false)}>
+              <Text style={styles.pickerCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={districtModal} transparent animationType="slide" onRequestClose={() => setDistrictModal(false)}>
+        <View style={styles.pickerOverlay}>
+          <View style={styles.pickerSheet}>
+            <Text style={styles.pickerTitle}>Select District</Text>
+            {districtsLoading ? <ActivityIndicator color={COLORS.accent} /> : (
+              <FlatList
+                data={districts}
+                keyExtractor={item => String(item.id)}
+                style={{ maxHeight: 380 }}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={[styles.pickerItem, selectedDistrict?.id === item.id && styles.pickerItemActive]}
+                    onPress={() => {
+                      setSelectedDistrict(item);
+                      setSelectedRegion(null);
+                      setClubId(null);
+                      setRegions([]);
+                      setDistrictModal(false);
+                      setErrors(previous => ({ ...previous, district: undefined, region: undefined }));
+                      loadRegionsByDistrict(item.id);
+                    }}
+                  >
+                    <Text style={styles.pickerItemText}>{item.district}</Text>
+                  </TouchableOpacity>
+                )}
+                ListEmptyComponent={<Text style={styles.pickerEmpty}>No districts available</Text>}
+              />
+            )}
+            <TouchableOpacity style={styles.pickerCancel} onPress={() => setDistrictModal(false)}>
+              <Text style={styles.pickerCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={regionModal} transparent animationType="slide" onRequestClose={() => setRegionModal(false)}>
+        <View style={styles.pickerOverlay}>
+          <View style={styles.pickerSheet}>
+            <Text style={styles.pickerTitle}>Select Region</Text>
+            {regionsLoading ? <ActivityIndicator color={COLORS.accent} /> : (
+              <FlatList
+                data={regions}
+                keyExtractor={item => String(item.clubId)}
+                style={{ maxHeight: 380 }}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={[styles.pickerItem, selectedRegion?.clubId === item.clubId && styles.pickerItemActive]}
+                    onPress={() => {
+                      setSelectedRegion(item);
+                      setClubId(item.clubId);
+                      setRegionModal(false);
+                      setErrors(previous => ({ ...previous, region: undefined }));
+                    }}
+                  >
+                    <Text style={styles.pickerItemText}>{item.clubName}</Text>
+                  </TouchableOpacity>
+                )}
+                ListEmptyComponent={<Text style={styles.pickerEmpty}>No regions available for this district</Text>}
+              />
+            )}
+            <TouchableOpacity style={styles.pickerCancel} onPress={() => setRegionModal(false)}>
               <Text style={styles.pickerCancelText}>Cancel</Text>
             </TouchableOpacity>
           </View>

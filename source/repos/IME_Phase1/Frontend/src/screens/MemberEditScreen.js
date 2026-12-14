@@ -7,8 +7,9 @@ import * as FileSystem from 'expo-file-system/legacy';
 import GradientHeader from '../components/GradientHeader';
 import { AppText as Text } from '../components/IMEText';
 import { clubService } from '../services/clubService';
+import { districtService } from '../services/districtService';
 import { memberService } from '../services/memberService';
-import api, { BASE_URL } from '../utils/api';
+import { BASE_URL } from '../utils/api';
 import { getSafeErrorMessage } from '../utils/errorHandler';
 import { ProfileEditScreenStyles as styles, InputTheme as inputTheme } from './screenStyles';
 import { COLORS } from './theme';
@@ -97,8 +98,9 @@ const MemberEditScreen = ({ route, navigation }) => {
     setForm(previous => ({
       ...previous,
       [key]: ['country', 'state', 'club', 'district'].includes(key) ? option : option.id,
-      ...(key === 'country' && { state: null, club: null }),
-      ...(key === 'state' && { club: null }),
+      ...(key === 'country' && { state: null, district: null, club: null }),
+      ...(key === 'state' && { district: null, club: null }),
+      ...(key === 'district' && { club: null }),
       ...(key === 'occupation' && option.id === 'Unemployed' && { occupationDetails: '' }),
     }));
     setErrors(previous => ({ ...previous, [key]: undefined }));
@@ -142,10 +144,12 @@ const MemberEditScreen = ({ route, navigation }) => {
     }
     if (!sameId(form.country?.id, member.countryId ?? undefined) ||
         !sameId(form.state?.id, member.stateId ?? undefined) ||
+        !sameId(form.district?.id, member.districtId ?? undefined) ||
         !sameId(form.club?.id, member.clubId ?? undefined)) {
       if (!form.country) nextErrors.country = 'Select a country.';
       if (!form.state) nextErrors.state = 'Select a state.';
-      if (!form.club) nextErrors.club = 'Select a club.';
+      if (!form.district) nextErrors.district = 'Select a district.';
+      if (!form.club) nextErrors.club = 'Select a region.';
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -168,7 +172,7 @@ const MemberEditScreen = ({ route, navigation }) => {
         age: form.age === '' ? null : Number(form.age),
         countryId: form.country?.id ?? null,
         stateId: form.state?.id ?? null,
-        ...(form.district && !sameId(form.district.id, member.districtId) && { districtId: form.district.id }),
+        districtId: form.district?.id ?? null,
         clubId: form.club ? String(form.club.id) : null,
         occupation: form.occupation,
         occupationDetails: form.occupationDetails.trim(),
@@ -308,20 +312,20 @@ const MemberEditScreen = ({ route, navigation }) => {
               () => openLocation('state', 'State', () => clubService.getStatesByCountry(form.country.id)),
               { disabled: !form.country })}
             {fieldError('state')}
-            {form.state?.label?.trim().toLowerCase() === 'tamil nadu' &&
+            {form.state &&
               select('district', 'District', locationLabel(form.district), () =>
                 openLocation('district', 'District', async () => {
-                  const { data } = await api.get('/district/all');
+                  const res = await districtService.getByState(form.state.id);
                   return {
-                    ...data,
-                    data: data.data?.map(item => ({ districtId: item.id, districtName: item.district })),
+                    ...res,
+                    data: res.data?.map(item => ({ districtId: item.id, districtName: item.district })),
                   };
                 }))}
             {!!member.membershipNumber && (
               <Text style={styles.field.label}>Membership Number: {member.membershipNumber}</Text>
             )}
-            {select('club', 'Club', locationLabel(form.club),
-              () => openLocation('club', 'Club', () => clubService.getForState(form.state.id)), { disabled: !form.state })}
+            {select('club', 'Region', locationLabel(form.club),
+              () => openLocation('club', 'Region', () => clubService.getByDistrict(form.district.id)), { disabled: !form.district })}
             {fieldError('club')}
           </View>
 

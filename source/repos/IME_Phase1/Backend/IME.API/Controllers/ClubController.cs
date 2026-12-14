@@ -62,6 +62,24 @@ public class ClubController : ControllerBase
         }
     }
 
+    [HttpGet("by-district/{districtId:int}")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ApiResponse<List<ClubDTO>>>> GetByDistrict(int districtId)
+    {
+        if (districtId <= 0)
+            return BadRequest(new ApiResponse<List<ClubDTO>> { Success = false, Message = "Invalid DistrictId." });
+
+        try
+        {
+            var clubs = await _clubRepository.GetClubsByDistrictAsync(districtId);
+            return Ok(new ApiResponse<List<ClubDTO>> { Success = true, Data = clubs.Select(MapToDTO).ToList() });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new ApiResponse<List<ClubDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+        }
+    }
+
     [HttpPost]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ApiResponse<object>>> Create([FromBody] CreateClubDTO request)
@@ -70,6 +88,10 @@ public class ClubController : ControllerBase
         {
             if (string.IsNullOrWhiteSpace(request.ClubName))
                 return BadRequest(new ApiResponse<object> { Success = false, Message = "Club name is required" });
+            if (request.StateId is null or <= 0 || request.DistrictIds is null || request.DistrictIds.Count == 0)
+                return BadRequest(new ApiResponse<object> { Success = false, Message = "Select a state and at least one district." });
+            if (request.DistrictIds.Any(id => id <= 0) || request.DistrictIds.Distinct().Count() != request.DistrictIds.Count)
+                return BadRequest(new ApiResponse<object> { Success = false, Message = "District selection contains invalid or duplicate IDs." });
 
             var userName = GetCurrentUser();
             var club = MapFromDTO(request);
@@ -78,10 +100,15 @@ public class ClubController : ControllerBase
             var newId = await _clubRepository.CreateClubAsync(club);
             return Ok(new ApiResponse<object> { Success = true, Data = new { ClubId = newId }, Message = "Club created successfully" });
         }
-        catch (SqlException ex) when (
-            (ex.Number is 2601 or 2627) && ex.Message.Contains("UX_tbl_club_ClubName_NotDeleted"))
+        catch (SqlException ex) when (ex.Number is 50010 or 50011)
         {
-            return Conflict(new ApiResponse<object> { Success = false, Message = "A club with this name already exists." });
+            return BadRequest(new ApiResponse<object> { Success = false, Message = ex.Message });
+        }
+        catch (SqlException ex) when (
+            (ex.Number is 2601 or 2627) &&
+            (ex.Message.Contains("UX_tbl_club_ClubName_NotDeleted") || ex.Message.Contains("UQ_tbl_ClubDistrict_District")))
+        {
+            return Conflict(new ApiResponse<object> { Success = false, Message = "The name is already in use or a district is assigned to another region." });
         }
         catch (Exception ex)
         {
@@ -97,6 +124,10 @@ public class ClubController : ControllerBase
         {
             if (string.IsNullOrWhiteSpace(request.ClubName))
                 return BadRequest(new ApiResponse<object> { Success = false, Message = "Club name is required" });
+            if (request.StateId is null or <= 0 || request.DistrictIds is null || request.DistrictIds.Count == 0)
+                return BadRequest(new ApiResponse<object> { Success = false, Message = "Select a state and at least one district." });
+            if (request.DistrictIds.Any(id => id <= 0) || request.DistrictIds.Distinct().Count() != request.DistrictIds.Count)
+                return BadRequest(new ApiResponse<object> { Success = false, Message = "District selection contains invalid or duplicate IDs." });
 
             var userName = GetCurrentUser();
             var club = MapFromDTO(request);
@@ -109,10 +140,15 @@ public class ClubController : ControllerBase
 
             return Ok(new ApiResponse<object> { Success = true, Message = "Club updated successfully" });
         }
-        catch (SqlException ex) when (
-            (ex.Number is 2601 or 2627) && ex.Message.Contains("UX_tbl_club_ClubName_NotDeleted"))
+        catch (SqlException ex) when (ex.Number is 50010 or 50011)
         {
-            return Conflict(new ApiResponse<object> { Success = false, Message = "A club with this name already exists." });
+            return BadRequest(new ApiResponse<object> { Success = false, Message = ex.Message });
+        }
+        catch (SqlException ex) when (
+            (ex.Number is 2601 or 2627) &&
+            (ex.Message.Contains("UX_tbl_club_ClubName_NotDeleted") || ex.Message.Contains("UQ_tbl_ClubDistrict_District")))
+        {
+            return Conflict(new ApiResponse<object> { Success = false, Message = "The name is already in use or a district is assigned to another region." });
         }
         catch (Exception ex)
         {
@@ -276,7 +312,8 @@ public class ClubController : ControllerBase
         StateId            = c.StateId,
         StateName          = c.StateName,
         City               = c.City,
-        District           = c.District,
+        DistrictIds        = c.DistrictIds,
+        Districts          = c.Districts,
         AddressLine1       = c.AddressLine1,
         AddressLine2       = c.AddressLine2,
         Pincode            = c.Pincode,
@@ -341,7 +378,7 @@ public class ClubController : ControllerBase
         CountryId          = d.CountryId,
         StateId            = d.StateId,
         City               = d.City,
-        District           = d.District,
+        DistrictIds        = d.DistrictIds ?? new List<int>(),
         AddressLine1       = d.AddressLine1,
         AddressLine2       = d.AddressLine2,
         Pincode            = d.Pincode,

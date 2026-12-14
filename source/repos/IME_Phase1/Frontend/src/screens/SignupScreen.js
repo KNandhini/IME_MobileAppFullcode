@@ -8,6 +8,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import api from '../utils/api';
 import { clubService } from '../services/clubService';
+import { districtService } from '../services/districtService';
 // Registration shares the nested field/input/picker style contract used by
 // AddAdminScreen (for example styles.field.wrapper and styles.styledInput.base).
 import { AddAdminScreenStyles as styles } from './screenStyles';
@@ -164,8 +165,6 @@ const SignupScreen = ({ navigation, route }) => {
   const [qualification, setQualification] = useState('');
   const [panNumber, setPanNumber] = useState('');
 
-  const isTamilNadu = selectedState?.stateName?.trim().toLowerCase() === 'tamil nadu';
-
   const showOccupationDetails = occupation === 'Employed' || occupation === 'Self Employed';
   const showEducationSection = occupation === 'Employed' || occupation === 'Self Employed' || occupation === 'Unemployed';
 
@@ -201,7 +200,7 @@ const SignupScreen = ({ navigation, route }) => {
       if (tamilNadu) {
         autoSelectedStateRef.current = true;
         setSelectedState(tamilNadu);
-        loadClubsByState(tamilNadu.stateId);
+        loadDistrictsByState(tamilNadu.stateId);
       }
     }
   }, [states]);
@@ -239,6 +238,7 @@ const SignupScreen = ({ navigation, route }) => {
     setStatesLoading(true);
     setStates([]);
     setSelectedState(null);
+    setDistricts([]);
     setSelectedDistrict(null);
     setSelectedClub(null);
     setClubs([]);
@@ -262,16 +262,17 @@ const SignupScreen = ({ navigation, route }) => {
 
 
 
-  const openDistrictPicker = async () => {
-    setDistrictModal(true);
-    if (districts.length || districtsLoading) return;
-
+  const loadDistrictsByState = async (stateId) => {
     setDistrictsLoading(true);
     setDistrictsError(false);
+    setDistricts([]);
+    setSelectedDistrict(null);
+    setSelectedClub(null);
+    setClubs([]);
     try {
-      const { data } = await api.get('/district/all');
-      if (data?.success && Array.isArray(data.data)) {
-        setDistricts(data.data);
+      const res = await districtService.getByState(stateId);
+      if (res.success && Array.isArray(res.data)) {
+        setDistricts(res.data);
       } else {
         setDistrictsError(true);
       }
@@ -282,12 +283,16 @@ const SignupScreen = ({ navigation, route }) => {
     }
   };
 
-  const loadClubsByState = async (stateId) => {
+  const openDistrictPicker = () => {
+    setDistrictModal(true);
+  };
+
+  const loadClubsByDistrict = async (districtId) => {
     setClubsLoading(true);
     setClubs([]);
     setSelectedClub(null);
     try {
-      const res = await clubService.getForState(stateId);
+      const res = await clubService.getByDistrict(districtId);
       if (res.success && res.data) {
         setClubs(res.data);
       }
@@ -384,8 +389,8 @@ const SignupScreen = ({ navigation, route }) => {
     }
     if (!selectedCountry) e.country = 'Country is required';
     if (!selectedState) e.state = 'State is required';
-    if (isTamilNadu && !selectedDistrict) e.district = 'Select a district';
-    if (!selectedClub) e.club = 'Please select a club';
+    if (!selectedDistrict) e.district = 'Select a district';
+    if (!selectedClub) e.club = 'Please select a region';
     if (!occupation) e.occupation = 'Occupation is required';
 
     if (showOccupationDetails) {
@@ -446,7 +451,7 @@ const SignupScreen = ({ navigation, route }) => {
 
     countryId: selectedCountry?.countryId ?? null,
     stateId: selectedState?.stateId ?? null,
-    districtId: isTamilNadu ? selectedDistrict?.id ?? null : null,
+    districtId: selectedDistrict?.id ?? null,
     clubId: selectedClub?.clubId?.toString() ?? null,
 
     roleId: membershipCategory?.roleId,
@@ -766,26 +771,26 @@ const SignupScreen = ({ navigation, route }) => {
             />
 
             {/* ── Club ── */}
-            {isTamilNadu && (
-              <SelectField
-                label="District"
-                required
-                error={errors.district}
-                value={selectedDistrict?.district || ''}
-                placeholder="Select district"
-                onPress={openDistrictPicker}
-              />
-            )}
+            <SelectField
+              label="District"
+              required
+              error={errors.district}
+              value={selectedDistrict?.district || ''}
+              placeholder={selectedState ? 'Select district' : 'Select state first'}
+              onPress={openDistrictPicker}
+              disabled={!selectedState}
+              loading={districtsLoading}
+            />
 
             {/* ?? Club ?? */}
             <SelectField
               label="Region"
               required
               value={selectedClub?.clubName || ''}
-              placeholder="Select club…"
-              onPress={() => selectedState ? setClubModal(true) : Alert.alert('Select state first')}
+              placeholder="Select region…"
+              onPress={() => selectedDistrict ? setClubModal(true) : Alert.alert('Select district first')}
               error={errors.club}
-              disabled={!selectedState}
+              disabled={!selectedDistrict}
               loading={clubsLoading}
             />
 
@@ -991,7 +996,7 @@ const SignupScreen = ({ navigation, route }) => {
                         if (item.stateId !== selectedState?.stateId) setSelectedDistrict(null);
                         setSelectedState(item);
                         setStateModal(false);
-                        loadClubsByState(item.stateId);
+                        loadDistrictsByState(item.stateId);
                       }}
                     >
                       <Text style={styles.pickerItemText}>{item.stateName}</Text>
@@ -1014,7 +1019,10 @@ const SignupScreen = ({ navigation, route }) => {
                 {districtsLoading ? (
                   <ActivityIndicator color={NAVY} />
                 ) : districtsError ? (
-                  <TouchableOpacity style={styles.pickerItem} onPress={openDistrictPicker}>
+                  <TouchableOpacity
+                    style={styles.pickerItem}
+                    onPress={() => selectedState && loadDistrictsByState(selectedState.stateId)}
+                  >
                     <Text style={styles.pickerItemText}>Could not load districts. Tap to retry.</Text>
                   </TouchableOpacity>
                 ) : (
@@ -1027,6 +1035,7 @@ const SignupScreen = ({ navigation, route }) => {
                         style={[styles.pickerItem, selectedDistrict?.id === item.id && styles.pickerItemActive]}
                         onPress={() => {
                           setSelectedDistrict(item);
+                          loadClubsByDistrict(item.id);
                           setErrors(previous => ({ ...previous, district: undefined }));
                           setDistrictModal(false);
                         }}
@@ -1040,6 +1049,8 @@ const SignupScreen = ({ navigation, route }) => {
                 {!!selectedDistrict && (
                   <TouchableOpacity style={styles.pickerItem} onPress={() => {
                     setSelectedDistrict(null);
+                    setSelectedClub(null);
+                    setClubs([]);
                     setDistrictModal(false);
                   }}>
                     <Text style={styles.pickerItemText}>Clear district</Text>
@@ -1056,7 +1067,7 @@ const SignupScreen = ({ navigation, route }) => {
           <Modal visible={clubModal} transparent animationType="slide" onRequestClose={() => setClubModal(false)}>
             <View style={styles.pickerOverlay}>
               <View style={styles.pickerSheet}>
-                <Text style={styles.pickerTitle}>Select Club</Text>
+                <Text style={styles.pickerTitle}>Select Region</Text>
                 <FlatList
                   data={clubs}
                   keyExtractor={item => String(item.clubId)}

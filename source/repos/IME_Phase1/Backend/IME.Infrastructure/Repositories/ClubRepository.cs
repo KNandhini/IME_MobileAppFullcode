@@ -46,6 +46,20 @@ public class ClubRepository : IClubRepository
         return null;
     }
 
+    public async Task<List<Club>> GetClubsByDistrictAsync(int districtId)
+    {
+        var clubs = new List<Club>();
+        using var connection = await _dbContext.CreateOpenConnectionAsync();
+        using var command = _dbContext.CreateStoredProcCommand("sp_GetClubsByDistrict", connection);
+        command.Parameters.AddWithValue("@DistrictId", districtId);
+
+        using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+            clubs.Add(MapClub(reader));
+
+        return clubs;
+    }
+
     public async Task<int> CreateClubAsync(Club club)
     {
         using var connection = await _dbContext.CreateOpenConnectionAsync();
@@ -187,7 +201,8 @@ public class ClubRepository : IClubRepository
         StateId            = r.IsDBNull(r.GetOrdinal("StateId"))            ? null : r.GetInt32(r.GetOrdinal("StateId")),
         StateName          = r.IsDBNull(r.GetOrdinal("StateName"))          ? null : r.GetString(r.GetOrdinal("StateName")),
         City               = r.IsDBNull(r.GetOrdinal("City"))               ? null : r.GetString(r.GetOrdinal("City")),
-        District           = r.IsDBNull(r.GetOrdinal("District"))           ? null : r.GetString(r.GetOrdinal("District")),
+        DistrictIds        = ReadIntList(r, "DistrictIds"),
+        Districts          = ReadStringList(r, "Districts"),
         AddressLine1       = r.IsDBNull(r.GetOrdinal("AddressLine1"))       ? null : r.GetString(r.GetOrdinal("AddressLine1")),
         AddressLine2       = r.IsDBNull(r.GetOrdinal("AddressLine2"))       ? null : r.GetString(r.GetOrdinal("AddressLine2")),
         Pincode            = r.IsDBNull(r.GetOrdinal("Pincode"))            ? null : r.GetString(r.GetOrdinal("Pincode")),
@@ -211,6 +226,27 @@ public class ClubRepository : IClubRepository
         ModifiedDate       = r.IsDBNull(r.GetOrdinal("ModifiedDate"))       ? null : r.GetDateTime(r.GetOrdinal("ModifiedDate")),
     };
 
+    private static List<int> ReadIntList(SqlDataReader reader, string columnName)
+    {
+        var ordinal = reader.GetOrdinal(columnName);
+        return reader.IsDBNull(ordinal)
+            ? new List<int>()
+            : reader.GetString(ordinal)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(int.Parse)
+                .ToList();
+    }
+
+    private static List<string> ReadStringList(SqlDataReader reader, string columnName)
+    {
+        var ordinal = reader.GetOrdinal(columnName);
+        return reader.IsDBNull(ordinal)
+            ? new List<string>()
+            : reader.GetString(ordinal)
+                .Split(", ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+    }
+
     private static void AddClubParameters(SqlCommand cmd, Club club)
     {
         cmd.Parameters.AddWithValue("@ClubName",           club.ClubName);
@@ -219,7 +255,7 @@ public class ClubRepository : IClubRepository
         cmd.Parameters.AddWithValue("@CountryId",          (object?)club.CountryId          ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@StateId",            (object?)club.StateId            ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@City",               (object?)club.City               ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@District",           (object?)club.District           ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@DistrictIds",        club.DistrictIds.Count > 0 ? string.Join(",", club.DistrictIds) : DBNull.Value);
         cmd.Parameters.AddWithValue("@AddressLine1",       (object?)club.AddressLine1       ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@AddressLine2",       (object?)club.AddressLine2       ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@Pincode",            (object?)club.Pincode            ?? DBNull.Value);

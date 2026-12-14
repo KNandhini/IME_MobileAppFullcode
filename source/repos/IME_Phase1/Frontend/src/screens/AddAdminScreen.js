@@ -6,6 +6,7 @@ import { Menu } from 'react-native-paper';
 import * as ImagePicker from 'expo-image-picker';
 import api from '../utils/api';
 import { clubService } from '../services/clubService';
+import { districtService } from '../services/districtService';
 import { AddAdminScreenStyles as styles } from './screenStyles';
 import { getSafeErrorMessage } from '../utils/errorHandler';
 import { COLORS } from './theme'; // ← adjust this path to wherever COLORS actually lives
@@ -142,17 +143,22 @@ const AdminSignupScreen = ({
   // ── Location state ─────────────────────────────────────────────────────
   const [countries, setCountries] = useState([]);
   const [states, setStates] = useState([]);
+  const [districts, setDistricts] = useState([]);
   const [clubs, setClubs] = useState([]);
 
   const [countryModal, setCountryModal] = useState(false);
   const [stateModal, setStateModal] = useState(false);
+  const [districtModal, setDistrictModal] = useState(false);
   const [clubModal, setClubModal] = useState(false);
 
   const [selectedCountry, setSelectedCountry] = useState(null); // { countryId, countryName }
   const [selectedState, setSelectedState] = useState(null); // { stateId, stateName }
+  const [selectedDistrict, setSelectedDistrict] = useState(null);
   const [selectedClub, setSelectedClub] = useState(null);   // { clubId, clubName } — SINGLE
 
   const [statesLoading, setStatesLoading] = useState(false);
+  const [districtsLoading, setDistrictsLoading] = useState(false);
+  const [districtsError, setDistrictsError] = useState(false);
   const [clubsLoading, setClubsLoading] = useState(false);
 
   // Refs used to auto-select India as the default country and Tamil Nadu as
@@ -216,7 +222,7 @@ const AdminSignupScreen = ({
       if (tamilNadu) {
         autoSelectedStateRef.current = true;
         setSelectedState(tamilNadu);
-        loadClubsByState(tamilNadu.stateId);
+        loadDistrictsByState(tamilNadu.stateId);
       }
     }
   }, [states]);
@@ -254,7 +260,9 @@ const AdminSignupScreen = ({
     setStatesLoading(true);
     setStates([]);
     setSelectedState(null);
-    setSelectedClub(null);
+    setDistricts([]);
+    setSelectedDistrict(null);
+    if (!hideClubSelection) setSelectedClub(null);
     setClubs([]);
     try {
       const res = await clubService.getStatesByCountry(countryId);
@@ -266,12 +274,38 @@ const AdminSignupScreen = ({
     }
   };
 
-  const loadClubsByState = async (stateId) => {
+  const loadDistrictsByState = async (stateId) => {
+    setDistrictsLoading(true);
+    setDistrictsError(false);
+    setDistricts([]);
+    setSelectedDistrict(null);
+    if (!hideClubSelection) setSelectedClub(null);
+    setClubs([]);
+    try {
+      const res = await districtService.getByState(stateId);
+      if (res.success && Array.isArray(res.data)) {
+        const presetDistrictIds = (presetClub?.districtIds || []).map(Number);
+        const options = hideClubSelection
+          ? res.data.filter(district => presetDistrictIds.includes(district.id))
+          : res.data;
+        setDistricts(options);
+      } else {
+        setDistrictsError(true);
+      }
+    } catch (e) {
+      console.warn('Districts fetch failed:', e.message);
+      setDistrictsError(true);
+    } finally {
+      setDistrictsLoading(false);
+    }
+  };
+
+  const loadClubsByDistrict = async (districtId) => {
     setClubsLoading(true);
     setClubs([]);
     setSelectedClub(null);
     try {
-      const res = await clubService.getForState(stateId);
+      const res = await clubService.getByDistrict(districtId);
       if (res.success && res.data) {
         setClubs(res.data);
       }
@@ -357,7 +391,8 @@ const AdminSignupScreen = ({
     }
     if (!selectedCountry) e.country = 'Country is required';
     if (!selectedState) e.state = 'State is required';
-    if (!hideClubSelection && !selectedClub) e.club = 'Please select a club';
+    if (!selectedDistrict) e.district = 'Please select a district';
+    if (!hideClubSelection && !selectedClub) e.club = 'Please select a region';
 
     // ── Occupation ──
     if (!occupation) e.occupation = 'Occupation is required';
@@ -472,6 +507,7 @@ const AdminSignupScreen = ({
         designationId: formData.designationId,
         countryId: selectedCountry?.countryId ?? null,
         stateId: selectedState?.stateId ?? null,
+        districtId: selectedDistrict?.id ?? null,
         clubId: clubId == null ? null : String(clubId),
         roleId: 1,
         occupation,
@@ -659,19 +695,34 @@ const AdminSignupScreen = ({
               loading={statesLoading}
             />
 
-            {/* ── Club (SINGLE SELECT — an admin manages one club) ── */}
+            {/* ── District ── */}
+            <SelectField
+              label="District"
+              required
+              value={selectedDistrict?.district || ''}
+              placeholder="Select district…"
+              onPress={() => selectedState
+                ? setDistrictModal(true)
+                : Alert.alert('Select state first')}
+              error={errors.district}
+              disabled={!selectedState}
+              loading={districtsLoading}
+            />
+
+            {/* ── Region (SINGLE SELECT — an admin manages one region) ── */}
             {!hideClubSelection && (
               <SelectField
-                label="Club"
+                label="Region"
                 required
                 value={selectedClub?.clubName || ''}
-                placeholder="Select club…"
+                placeholder="Select region…"
                 onPress={() =>
-                  selectedState
+                  selectedDistrict
                     ? setClubModal(true)
-                    : Alert.alert('Select state first')
+                    : Alert.alert('Select district first')
                 }
                 error={errors.club}
+                disabled={!selectedDistrict}
                 loading={clubsLoading}
               />
             )}
@@ -846,7 +897,7 @@ const AdminSignupScreen = ({
                       onPress={() => {
                         setSelectedState(item);
                         setStateModal(false);
-                        loadClubsByState(item.stateId);
+                        loadDistrictsByState(item.stateId);
                       }}
                     >
                       <Text style={styles.pickerItemText}>{item.stateName}</Text>
@@ -855,6 +906,45 @@ const AdminSignupScreen = ({
                   ListEmptyComponent={<Text style={styles.pickerEmpty}>No states found</Text>}
                 />
                 <TouchableOpacity style={[styles.pickerCancel, { marginBottom: 20 }]} onPress={() => setStateModal(false)}>
+                  <Text style={styles.pickerCancelText}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </Modal>
+
+          {/* ── District Modal ── */}
+          <Modal visible={districtModal} transparent animationType="slide" onRequestClose={() => setDistrictModal(false)}>
+            <View style={styles.pickerOverlay}>
+              <View style={styles.pickerSheet}>
+                <Text style={styles.pickerTitle}>Select District</Text>
+                {districtsLoading ? (
+                  <ActivityIndicator color={NAVY} />
+                ) : districtsError ? (
+                  <TouchableOpacity style={styles.pickerItem} onPress={() => selectedState && loadDistrictsByState(selectedState.stateId)}>
+                    <Text style={styles.pickerItemText}>Could not load districts. Tap to retry.</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <FlatList
+                    data={districts}
+                    keyExtractor={(item) => String(item.id)}
+                    style={{ maxHeight: 380 }}
+                    renderItem={({ item }) => (
+                      <TouchableOpacity
+                        style={[styles.pickerItem, selectedDistrict?.id === item.id && styles.pickerItemActive]}
+                        onPress={() => {
+                          setSelectedDistrict(item);
+                          setDistrictModal(false);
+                          setErrors(previous => ({ ...previous, district: undefined }));
+                          if (!hideClubSelection) loadClubsByDistrict(item.id);
+                        }}
+                      >
+                        <Text style={styles.pickerItemText}>{item.district}</Text>
+                      </TouchableOpacity>
+                    )}
+                    ListEmptyComponent={<Text style={styles.pickerEmpty}>No districts available</Text>}
+                  />
+                )}
+                <TouchableOpacity style={[styles.pickerCancel, { marginBottom: 20 }]} onPress={() => setDistrictModal(false)}>
                   <Text style={styles.pickerCancelText}>Cancel</Text>
                 </TouchableOpacity>
               </View>
