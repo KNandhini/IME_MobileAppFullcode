@@ -77,7 +77,7 @@
     {
       "id": "committee-pink",
       "name": "Governing Council Committee",
-      "shortname": "Governing Council Committee Member",
+      "shortname": "Governing Council Committee Members(EC & GC Members)",
       "color": "pink",
       "type": "committee",
       "children": [

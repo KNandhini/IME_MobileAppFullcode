@@ -201,17 +201,17 @@ const AboutScreen = ({ navigation }) => {
             <View style={styles.contactRow}>
               <TouchableOpacity
                 style={styles.contactBtn}
-                onPress={() => Linking.openURL('mailto:iuei2026@gmail.com')}
+                onPress={() => Linking.openURL('mailto:imeindia2026@gmail.com')}
               >
                 <Text style={styles.contactBtnIcon}>✉️</Text>
-                <Text style={styles.contactBtnText}>iuei2026@gmail.com</Text>
+                <Text style={styles.contactBtnText}>imeindia2026@gmail.com</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.contactBtn}
-                onPress={() => Linking.openURL('tel:+919789966699')}
+                onPress={() => Linking.openURL('tel:+917010208808')}
               >
                 <Text style={styles.contactBtnIcon}>📞</Text>
-                <Text style={styles.contactBtnText}>9789966699</Text>
+                <Text style={styles.contactBtnText}>7010208808</Text>
               </TouchableOpacity>
             </View>
           </View>

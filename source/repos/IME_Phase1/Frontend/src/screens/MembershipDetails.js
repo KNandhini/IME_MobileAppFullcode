@@ -16,7 +16,7 @@ const MEMBERSHIP_TIERS = [
     {
         title: 'Members (Fellow Members)',
         icon: 'account-tie-outline',
-        eligibility: 'Serving or retired engineers and planners in municipal corporations, municipalities, town panchayats, or urban parastatals with a degree or diploma in engineering or planning. Only this grade may vote or stand for election, subject to the applicable eligibility rules.',
+        eligibility: 'Serving or Retired Municipal Engineers and Planners in municipal corporations, municipalities, town panchayats, or urban parastatals with a degree or diploma in engineering or planning. Only this grade may vote or stand for election, subject to the applicable eligibility rules.',
     },
     {
         title: 'Honorary Fellows',
