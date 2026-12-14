@@ -470,7 +470,7 @@ const AchievementFormScreen = ({ route, navigation }) => {
 
     setLoading(true);
     try {
-      debugger;
+      
       const formData = new FormData();
       formData.append('title', title.trim());
       formData.append('description', description.trim());

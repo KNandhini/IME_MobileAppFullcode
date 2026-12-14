@@ -182,7 +182,7 @@ const CorpDetailScreen = ({ route, navigation }) => {
       try {
         obj = JSON.parse(raw);
       } catch (e) {
-        debugger;
+        
         throw new Error('Could not load data for this local body. Please retry.');
       }
       if (scraped?.sourceUrl) obj._sourceUrl = scraped.sourceUrl;

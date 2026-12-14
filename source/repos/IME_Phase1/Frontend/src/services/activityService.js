@@ -55,7 +55,7 @@ export const activityService = {
   },
 
   deleteAttachment: async (attachmentId) => {
-    debugger;
+   
     const response = await api.delete(`/activity/attachments/${attachmentId}`);
     return response.data;
   },

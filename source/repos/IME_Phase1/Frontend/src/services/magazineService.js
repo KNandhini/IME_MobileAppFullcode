@@ -84,9 +84,9 @@ export const magazineService = {
   },
   // Use native fetch instead of axios — axios + FormData has reliability issues in React Native.
   updateWithMedia: async (id, formData) => {
-    debugger;
+    
     const token = await AsyncStorage.getItem('authToken');
-    debugger;
+    
     const response = await fetch(`${BASE_URL}/api/Magazines/${id}`, {
       method: 'PUT',
       headers: {
@@ -124,7 +124,7 @@ export const magazineService = {
 
   addForumDiscussion: async ({ magazineId, memberId, memberName, comment }) => {
     try {
-      debugger;
+      
       const res = await api.post(`/Magazines/${magazineId}/discussion`, {
         magazineId,
         memberId,
@@ -133,7 +133,7 @@ export const magazineService = {
       });
       return res.data; // { success, data: insertedRow }
     } catch (e) {
-      debugger;
+      
       console.warn('addForumDiscussion error:', e);
       return { success: false };
     }
