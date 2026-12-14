@@ -127,7 +127,7 @@ public class MemberController : ControllerBase
                 Age = request.Age,
                 Place=request.Place,
                 DateOfBirth = request.DateOfBirth,
-                DesignationId = request.DesignationId,
+                // The repository derives the designation from the target member.
                 CountryId = request.CountryId,
                 StateId = request.StateId,
                 DistrictId = request.DistrictId,

@@ -128,7 +128,7 @@ const AdminSignupScreen = ({
   const [formData, setFormData] = useState({
     fullName: '', email: '', password: '', confirmPassword: '',
     contactNumber: '', address: '', gender: '', age: '',
-    dateOfBirth: '', designationId: 1, // TODO: point at your actual "Admin" designation id if you have one
+    dateOfBirth: '', designationId: 1, // Default for new admins
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
