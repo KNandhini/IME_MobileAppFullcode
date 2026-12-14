@@ -423,7 +423,7 @@ builder.Services.AddAuthorization(options =>
                 "RoleId",
                 "2",
                 "5",
-                "6");
+                "6","7");
 
             policy.RequireClaim("MemberId");
         });

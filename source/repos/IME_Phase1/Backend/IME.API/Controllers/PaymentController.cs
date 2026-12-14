@@ -19,6 +19,9 @@ public class PaymentController : ControllerBase
     private readonly IMemberRepository _memberRepository;
     private readonly ILogger<PaymentController> _logger;
 
+    // Membership categories that can have a fee: 2 = Member, 5 = Others, 6 = Student, 7 = Private Engineers
+    private static readonly int[] FeeRoleIds = { 2, 5, 6, 7 };
+
     public PaymentController(IPaymentRepository paymentRepository, IRazorpayService razorpayService, IMemberRepository memberRepository, ILogger<PaymentController> logger)
     {
         _paymentRepository = paymentRepository;
@@ -114,6 +117,8 @@ public class PaymentController : ControllerBase
         var operation = "membership fee lookup";
         try
         {
+            // GetCurrentFeeAsync refreshes fee status first, so a scheduled fee
+            // that starts today is already the active fee here.
             var fee = await _paymentRepository.GetCurrentFeeAsync(roleId);
             if (fee == null || fee.Amount <= 0)
                 return BadRequest(new ApiResponse<object> { Success = false, Message = "No valid membership fee." });
@@ -346,7 +351,7 @@ public class PaymentController : ControllerBase
 
     [HttpGet("check-razorpay-payment/{paymentId}")]
     [Authorize(Roles = "Admin")]
-    
+
     public IActionResult CheckRazorpayPayment(string paymentId)
     {
         try
@@ -380,8 +385,8 @@ public class PaymentController : ControllerBase
        // ==========================================
 
     [HttpPost("recover-payment")]
-     [Authorize(Roles = "Admin")]
-   // [AllowAnonymous]
+    [Authorize(Roles = "Admin")]
+    // [AllowAnonymous]
     public async Task<ActionResult<ApiResponse<object>>> RecoverPayment(
      [FromBody] RazorpayRecoveryRequest request)
     {
@@ -631,7 +636,7 @@ public class PaymentController : ControllerBase
 
     [HttpGet("latest-fee")]
     [Authorize(Roles = "Admin")]
-   // [AllowAnonymous]
+    // [AllowAnonymous]
     public async Task<ActionResult<ApiResponse<MembershipFeeDTO>>> GetLatestFee()
     {
         try
@@ -648,9 +653,8 @@ public class PaymentController : ControllerBase
         }
     }
 
-    // CHANGED: now requires a roleId route parameter so the app gets the
-    // fee for the specific category the user picked, not a single global fee.
-    // Role 2 = Member, 5 = Others, 6 = Student.
+    // Returns the fee that is active today for the given category.
+    // A fee scheduled for a future date becomes active on that date.
     [HttpGet("current-fee/{roleId}")]
     [AllowAnonymous]
     public async Task<ActionResult<ApiResponse<MembershipFeeDTO>>> GetCurrentFee(int roleId)
@@ -669,7 +673,7 @@ public class PaymentController : ControllerBase
         }
     }
 
-    // NEW: returns the active fee for all 3 categories in one call.
+    // Returns the active fee for all categories in one call.
     // Used by MembershipBenefitsScreen to show live DB-driven prices.
     [HttpGet("current-fees")]
     [AllowAnonymous]
@@ -686,16 +690,28 @@ public class PaymentController : ControllerBase
         }
     }
 
-    // CHANGED: SetFeeDTO must now include a RoleId property — the admin app
-    // sends which of the 3 categories this fee change applies to.
+    // CHANGED: validates the input, then sets or schedules the fee.
+    // SetFeeDTO must include RoleId, Amount and EffectiveFrom.
+    // EffectiveFrom = today  -> active immediately.
+    // EffectiveFrom = future -> the current fee stays active until that date.
     [HttpPost("set-fee")]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ApiResponse<object>>> SetMembershipFee([FromBody] SetFeeDTO request)
     {
+        if (request == null || !FeeRoleIds.Contains(request.RoleId))
+            return BadRequest(new ApiResponse<object> { Success = false, Message = "Invalid membership category." });
+
+        if (request.Amount <= 0 || request.Amount > 1_000_000 ||
+            decimal.Round(request.Amount, 2) != request.Amount)
+            return BadRequest(new ApiResponse<object> { Success = false, Message = "Enter a valid amount (up to 2 decimal places)." });
+
+        if (request.EffectiveFrom.Year < 2000)
+            return BadRequest(new ApiResponse<object> { Success = false, Message = "Enter a valid effective date." });
+
         try
         {
             var userId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "0");
-            var (feeId, message) = await _paymentRepository.SetFeeAsync(request.RoleId, request.Amount, request.EffectiveFrom, userId);
+            var (feeId, message) = await _paymentRepository.SetFeeAsync(request.RoleId, request.Amount, request.EffectiveFrom.Date, userId);
 
             return Ok(new ApiResponse<object>
             {
@@ -706,6 +722,7 @@ public class PaymentController : ControllerBase
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Set-fee failed for RoleId {RoleId}.", request.RoleId);
             return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
         }
     }
@@ -907,7 +924,7 @@ public class PaymentController : ControllerBase
             foreach (var row in membership)
             {
                 sheet1.Cell(r1, 1).Value = row.SNo;
-                sheet1.Cell(r1, 1).Style.NumberFormat.Format = "0";   // add this line
+                sheet1.Cell(r1, 1).Style.NumberFormat.Format = "0";
 
                 sheet1.Cell(r1, 2).Value = row.ClubName;
                 sheet1.Cell(r1, 3).Value = row.PaymentDate.ToString("dd-MMM-yyyy");
@@ -970,7 +987,7 @@ public class PaymentController : ControllerBase
             sheet2.Cell(r2, 5).Style.Font.Bold = true;
             sheet2.Cell(r2, 5).Style.NumberFormat.Format = "#,##0.00";
             sheet2.Columns().AdjustToContents();
-            sheet2.Column(2).Width = Math.Max(sheet2.Column(2).Width, 8);   // same idea for Sheet 2's narrow columns if needed
+            sheet2.Column(2).Width = Math.Max(sheet2.Column(2).Width, 8);
             sheet2.SheetView.FreezeRows(2);
 
             using var stream = new MemoryStream();

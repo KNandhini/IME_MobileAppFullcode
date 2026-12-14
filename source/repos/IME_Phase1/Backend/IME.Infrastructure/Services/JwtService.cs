@@ -118,7 +118,12 @@ public class JwtService
         // Only membership roles require payment.
         // RoleId 1 (Admin) is excluded.
 
-        if (roleId != 2 && roleId != 5 && roleId != 6)
+        /*if (roleId != 2 && roleId != 5 && roleId != 6 &&roleId!=7)
+        {
+            throw new InvalidOperationException(
+                "Payment is not applicable for this role.");
+        }*/
+        if(roleId==1)
         {
             throw new InvalidOperationException(
                 "Payment is not applicable for this role.");
