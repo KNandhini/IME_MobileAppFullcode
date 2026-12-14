@@ -11,9 +11,9 @@ import { isTokenExpired } from './tokenUtils';
 
 // Android Emulator
 //const API_BASE_URL = 'http://10.0.2.2:51150/api';
-
+const API_BASE_URL = 'http://127.0.0.1:51150/api';
 // Production API
-const API_BASE_URL = 'https://imei.co.in/api';
+//const API_BASE_URL = 'https://imei.co.in/api';
 
 // Physical Android Device
 // const API_BASE_URL = 'http://192.168.1.2:51150/api';
@@ -71,7 +71,7 @@ const isPaymentRequest = (config) => {
 api.interceptors.request.use(
   async (config) => {
 
-    debugger; 
+     
 
     const membershipPayment = isPaymentRequest(config);
 
@@ -81,7 +81,7 @@ api.interceptors.request.use(
 
     if (membershipPayment) {
 
-      debugger;
+      
 
       const authorization =
         config.headers?.get?.('Authorization') ||
@@ -177,7 +177,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => {
 
-    debugger; 
+     
 
     console.log('[API SUCCESS]', {
       url: response.config?.url,
@@ -190,7 +190,7 @@ api.interceptors.response.use(
 
   async (error) => {
 
-    debugger; 
+     
 
     console.warn('[API ERROR]', {
       baseURL: error.config?.baseURL,

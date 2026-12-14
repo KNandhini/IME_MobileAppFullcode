@@ -44,6 +44,9 @@ BEGIN TRY
           AND ClubName IN ('North Region', 'South Region', 'East Region', 'West Region', 'Central Region')) <> 5
         THROW 50002, 'All five regional clubs must be active after migration.', 1;
 
+    IF OBJECT_ID('dbo.tbl_ClubDistrict', 'U') IS NOT NULL
+       AND OBJECT_ID('dbo.tbl_DistrictMaster', 'U') IS NOT NULL
+    BEGIN
     EXEC(N'CREATE OR ALTER PROCEDURE dbo.sp_GetAllClubs
     @PageNumber INT = 1,
     @PageSize   INT = 50,
@@ -57,7 +60,19 @@ BEGIN
         c.ClubId, c.ClubName, c.ClubCode, c.Description,
         c.CountryId, cn.CountryName,
         c.StateId,   st.StateName,
-        c.City, c.District, c.AddressLine1, c.AddressLine2, c.Pincode,
+        c.City,
+        STUFF((SELECT '','' + CONVERT(VARCHAR(12), cd.DistrictId)
+               FROM dbo.tbl_ClubDistrict cd
+               WHERE cd.ClubId = c.ClubId
+               ORDER BY cd.DistrictId
+               FOR XML PATH(''''), TYPE).value(''.'', ''NVARCHAR(MAX)''), 1, 1, '''') AS DistrictIds,
+        STUFF((SELECT '', '' + dm.District
+               FROM dbo.tbl_ClubDistrict cd
+               JOIN dbo.tbl_DistrictMaster dm ON dm.Id = cd.DistrictId
+               WHERE cd.ClubId = c.ClubId
+               ORDER BY dm.District
+               FOR XML PATH(''''), TYPE).value(''.'', ''NVARCHAR(MAX)''), 1, 2, '''') AS Districts,
+        c.AddressLine1, c.AddressLine2, c.Pincode,
         c.ContactPersonName, c.ContactNumber, c.AlternateNumber, c.Email, c.Website,
         c.ClubType, c.EstablishedDate, c.TotalMembers,
         c.AdminMemberIds, c.AdminMemberNames,
@@ -79,6 +94,7 @@ BEGIN
         c.CreatedDate DESC, c.ClubId DESC
     OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
 END');
+    END;
 
     COMMIT TRANSACTION;
 END TRY

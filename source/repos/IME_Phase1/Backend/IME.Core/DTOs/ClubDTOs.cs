@@ -12,7 +12,8 @@ public class ClubDTO
     public int? StateId { get; set; }
     public string? StateName { get; set; }
     public string? City { get; set; }
-    public string? District { get; set; }
+    public List<int> DistrictIds { get; set; } = new();
+    public List<string> Districts { get; set; } = new();
     public string? AddressLine1 { get; set; }
     public string? AddressLine2 { get; set; }
     public string? Pincode { get; set; }
@@ -47,7 +48,7 @@ public class CreateClubDTO
     public int? CountryId { get; set; }
     public int? StateId { get; set; }
     public string? City { get; set; }
-    public string? District { get; set; }
+    public List<int> DistrictIds { get; set; } = new();
     public string? AddressLine1 { get; set; }
     public string? AddressLine2 { get; set; }
     public string? Pincode { get; set; }

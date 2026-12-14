@@ -84,7 +84,7 @@ const MagazineDetailScreen = ({ route, navigation }) => {
   // Pull logged-in member info — adjust keys to whatever you store at login
   const loadCurrentMember = async () => {
     try {
-      debugger;
+      
       const userData = await AsyncStorage.getItem("userData");
 
       if (userData) {
@@ -108,7 +108,7 @@ const MagazineDetailScreen = ({ route, navigation }) => {
   // everything again whenever you come back to this screen
   const loadDiscussion = async () => {
     try {
-      debugger;
+      
       setDiscussionLoading(true);
       const res = await magazineService.getForumDiscussion(item.magazineId);
       if (res?.success) setDiscussions(res.data ?? []);
@@ -125,7 +125,7 @@ const MagazineDetailScreen = ({ route, navigation }) => {
 
     setSending(true);
     try {
-      debugger;
+      
       const res = await magazineService.addForumDiscussion({
         magazineId: item.magazineId,
         memberId: currentMember.memberId,

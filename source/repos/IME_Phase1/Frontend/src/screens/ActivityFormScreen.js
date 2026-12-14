@@ -276,7 +276,7 @@ const ActivityFormScreen = ({ route, navigation }) => {
   };
 
   const handlePickAttachment = async () => {
-    debugger;
+    
     const totalCount = existingAttachments.length + attachments.length;
     if (totalCount >= 5) { Alert.alert('Limit reached', 'Max 5 attachments.'); return; }
     const slots = 5 - totalCount;

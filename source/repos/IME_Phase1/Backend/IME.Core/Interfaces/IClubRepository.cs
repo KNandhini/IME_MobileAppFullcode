@@ -6,6 +6,7 @@ public interface IClubRepository
 {
     Task<List<Club>> GetAllClubsAsync(int pageNumber, int pageSize, string? search, bool? isActive);
     Task<Club?> GetClubByIdAsync(int clubId);
+    Task<List<Club>> GetClubsByDistrictAsync(int districtId);
     Task<int> CreateClubAsync(Club club);
     Task<bool> UpdateClubAsync(Club club);
     Task<bool> DeleteClubAsync(int clubId, string? modifiedBy);

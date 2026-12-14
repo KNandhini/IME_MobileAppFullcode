@@ -1,5 +1,7 @@
 -- ============================================================
 -- Club Master Setup: Tables + Stored Procedures
+-- Deploy 05_DistrictMaster.sql and then SQL_Club_AlterV2.sql before
+-- using district-based region selection in the API.
 -- ============================================================
 
 -- 1. tbl_country
@@ -51,7 +53,6 @@ BEGIN
         CountryId          INT           NULL,
         StateId            INT           NULL,
         City               VARCHAR(100)  NULL,
-        District           VARCHAR(100)  NULL,
         AddressLine1       VARCHAR(255)  NULL,
         AddressLine2       VARCHAR(255)  NULL,
         Pincode            VARCHAR(20)   NULL,
@@ -82,6 +83,19 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID('dbo.tbl_ClubDistrict', 'U') IS NULL
+   AND OBJECT_ID('dbo.tbl_DistrictMaster', 'U') IS NOT NULL
+BEGIN
+    CREATE TABLE dbo.tbl_ClubDistrict (
+        ClubId INT NOT NULL,
+        DistrictId INT NOT NULL,
+        CONSTRAINT PK_tbl_ClubDistrict PRIMARY KEY (ClubId, DistrictId),
+        CONSTRAINT FK_tbl_ClubDistrict_Club FOREIGN KEY (ClubId) REFERENCES dbo.tbl_club(ClubId),
+        CONSTRAINT FK_tbl_ClubDistrict_District FOREIGN KEY (DistrictId) REFERENCES dbo.tbl_DistrictMaster(Id)
+    );
+END
+GO
+
 -- ============================================================
 -- STORED PROCEDURES
 -- ============================================================
@@ -103,17 +117,28 @@ BEGIN
         c.ClubId, c.ClubName, c.ClubCode, c.Description,
         c.CountryId, cn.CountryName,
         c.StateId,   st.StateName,
-        c.City, c.District, c.AddressLine1, c.AddressLine2, c.Pincode,
+        c.City,
+        STUFF((SELECT ',' + CONVERT(VARCHAR(12), cd.DistrictId)
+               FROM dbo.tbl_ClubDistrict cd
+               WHERE cd.ClubId = c.ClubId
+               ORDER BY cd.DistrictId
+               FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') AS DistrictIds,
+        STUFF((SELECT ', ' + dm.District
+               FROM dbo.tbl_ClubDistrict cd
+               JOIN dbo.tbl_DistrictMaster dm ON dm.Id = cd.DistrictId
+               WHERE cd.ClubId = c.ClubId
+               ORDER BY dm.District
+               FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS Districts,
+        c.AddressLine1, c.AddressLine2, c.Pincode,
         c.ContactPersonName, c.ContactNumber, c.AlternateNumber, c.Email, c.Website,
-        c.ClubType, c.EstablishedDate, c.TotalMembers, c.AdminMemberId,
-        m.FullName AS AdminMemberName,
-        c.RegistrationNumber,
+        c.ClubType, c.EstablishedDate, c.TotalMembers,
+        c.AdminMemberIds, c.AdminMemberNames,
+        c.RegistrationNumber, c.LogoPath,
         c.IsActive, c.IsDeleted,
         c.CreatedBy, c.CreatedDate, c.ModifiedBy, c.ModifiedDate
     FROM tbl_club c
     LEFT JOIN tbl_country cn ON cn.CountryId = c.CountryId
     LEFT JOIN tbl_state   st ON st.StateId   = c.StateId
-    LEFT JOIN tbl_Members m  ON m.MemberId   = c.AdminMemberId
     WHERE c.IsDeleted = 0
       AND (@IsActive IS NULL OR c.IsActive = @IsActive)
       AND (@Search IS NULL OR @Search = ''
@@ -137,18 +162,71 @@ BEGIN
         c.ClubId, c.ClubName, c.ClubCode, c.Description,
         c.CountryId, cn.CountryName,
         c.StateId,   st.StateName,
-        c.City, c.District, c.AddressLine1, c.AddressLine2, c.Pincode,
+        c.City,
+        STUFF((SELECT ',' + CONVERT(VARCHAR(12), cd.DistrictId)
+               FROM dbo.tbl_ClubDistrict cd
+               WHERE cd.ClubId = c.ClubId
+               ORDER BY cd.DistrictId
+               FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') AS DistrictIds,
+        STUFF((SELECT ', ' + dm.District
+               FROM dbo.tbl_ClubDistrict cd
+               JOIN dbo.tbl_DistrictMaster dm ON dm.Id = cd.DistrictId
+               WHERE cd.ClubId = c.ClubId
+               ORDER BY dm.District
+               FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS Districts,
+        c.AddressLine1, c.AddressLine2, c.Pincode,
         c.ContactPersonName, c.ContactNumber, c.AlternateNumber, c.Email, c.Website,
-        c.ClubType, c.EstablishedDate, c.TotalMembers, c.AdminMemberId,
-        m.FullName AS AdminMemberName,
-        c.RegistrationNumber,
+        c.ClubType, c.EstablishedDate, c.TotalMembers,
+        c.AdminMemberIds, c.AdminMemberNames,
+        c.RegistrationNumber, c.LogoPath,
         c.IsActive, c.IsDeleted,
         c.CreatedBy, c.CreatedDate, c.ModifiedBy, c.ModifiedDate
     FROM tbl_club c
     LEFT JOIN tbl_country cn ON cn.CountryId = c.CountryId
     LEFT JOIN tbl_state   st ON st.StateId   = c.StateId
-    LEFT JOIN tbl_Members m  ON m.MemberId   = c.AdminMemberId
     WHERE c.ClubId = @ClubId AND c.IsDeleted = 0;
+END
+GO
+
+IF OBJECT_ID('sp_GetClubsByDistrict', 'P') IS NOT NULL DROP PROCEDURE sp_GetClubsByDistrict;
+GO
+CREATE PROCEDURE sp_GetClubsByDistrict
+    @DistrictId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        c.ClubId, c.ClubName, c.ClubCode, c.Description,
+        c.CountryId, cn.CountryName,
+        c.StateId, st.StateName,
+        c.City,
+        STUFF((SELECT ',' + CONVERT(VARCHAR(12), cd2.DistrictId)
+               FROM dbo.tbl_ClubDistrict cd2
+               WHERE cd2.ClubId = c.ClubId
+               ORDER BY cd2.DistrictId
+               FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') AS DistrictIds,
+        STUFF((SELECT ', ' + dm2.District
+               FROM dbo.tbl_ClubDistrict cd2
+               JOIN dbo.tbl_DistrictMaster dm2 ON dm2.Id = cd2.DistrictId
+               WHERE cd2.ClubId = c.ClubId
+               ORDER BY dm2.District
+               FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS Districts,
+        c.AddressLine1, c.AddressLine2, c.Pincode,
+        c.ContactPersonName, c.ContactNumber, c.AlternateNumber, c.Email, c.Website,
+        c.ClubType, c.EstablishedDate, c.TotalMembers,
+        c.AdminMemberIds, c.AdminMemberNames,
+        c.RegistrationNumber, c.LogoPath,
+        c.IsActive, c.IsDeleted,
+        c.CreatedBy, c.CreatedDate, c.ModifiedBy, c.ModifiedDate
+    FROM dbo.tbl_club c
+    LEFT JOIN dbo.tbl_country cn ON cn.CountryId = c.CountryId
+    LEFT JOIN dbo.tbl_state st ON st.StateId = c.StateId
+    WHERE c.IsDeleted = 0 AND c.IsActive = 1
+      AND EXISTS (
+          SELECT 1 FROM dbo.tbl_ClubDistrict cd
+          WHERE cd.ClubId = c.ClubId AND cd.DistrictId = @DistrictId
+      )
+    ORDER BY c.ClubName;
 END
 GO
 
@@ -162,7 +240,7 @@ CREATE PROCEDURE sp_CreateClub
     @CountryId          INT           = NULL,
     @StateId            INT           = NULL,
     @City               VARCHAR(100)  = NULL,
-    @District           VARCHAR(100)  = NULL,
+    @DistrictIds        VARCHAR(MAX)  = NULL,
     @AddressLine1       VARCHAR(255)  = NULL,
     @AddressLine2       VARCHAR(255)  = NULL,
     @Pincode            VARCHAR(20)   = NULL,
@@ -174,27 +252,63 @@ CREATE PROCEDURE sp_CreateClub
     @ClubType           VARCHAR(100)  = NULL,
     @EstablishedDate    DATE          = NULL,
     @TotalMembers       INT           = 0,
-    @AdminMemberId      INT           = NULL,
+    @AdminMemberIds     VARCHAR(500)  = NULL,
+    @AdminMemberNames   VARCHAR(1000) = NULL,
     @RegistrationNumber VARCHAR(100)  = NULL,
     @IsActive           BIT           = 1,
     @CreatedBy          VARCHAR(100)  = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
     INSERT INTO tbl_club (
         ClubName, ClubCode, Description,
-        CountryId, StateId, City, District, AddressLine1, AddressLine2, Pincode,
+        CountryId, StateId, City, AddressLine1, AddressLine2, Pincode,
         ContactPersonName, ContactNumber, AlternateNumber, Email, Website,
-        ClubType, EstablishedDate, TotalMembers, AdminMemberId, RegistrationNumber,
+        ClubType, EstablishedDate, TotalMembers, AdminMemberIds, AdminMemberNames, RegistrationNumber,
         IsActive, IsDeleted, CreatedBy, CreatedDate
     ) VALUES (
         @ClubName, @ClubCode, @Description,
-        @CountryId, @StateId, @City, @District, @AddressLine1, @AddressLine2, @Pincode,
+        @CountryId, @StateId, @City, @AddressLine1, @AddressLine2, @Pincode,
         @ContactPersonName, @ContactNumber, @AlternateNumber, @Email, @Website,
-        @ClubType, @EstablishedDate, @TotalMembers, @AdminMemberId, @RegistrationNumber,
+        @ClubType, @EstablishedDate, @TotalMembers, @AdminMemberIds, @AdminMemberNames, @RegistrationNumber,
         @IsActive, 0, @CreatedBy, GETDATE()
     );
-    SELECT SCOPE_IDENTITY() AS NewClubId;
+    DECLARE @NewClubId int = CONVERT(int, SCOPE_IDENTITY());
+
+    IF NULLIF(LTRIM(RTRIM(@DistrictIds)), '') IS NOT NULL
+    BEGIN
+        IF EXISTS (
+            SELECT 1
+            FROM STRING_SPLIT(@DistrictIds, ',')
+            WHERE TRY_CONVERT(int, LTRIM(RTRIM(value))) IS NULL
+        )
+            THROW 50010, 'DistrictIds must contain valid integer IDs.', 1;
+
+        IF EXISTS (
+            SELECT 1
+            FROM STRING_SPLIT(@DistrictIds, ',') ids
+            LEFT JOIN dbo.tbl_DistrictMaster d
+              ON d.Id = TRY_CONVERT(int, LTRIM(RTRIM(ids.value)))
+            WHERE d.Id IS NULL OR @StateId IS NULL OR d.StateId <> @StateId
+        )
+            THROW 50011, 'Every district must belong to the selected state.', 1;
+
+        INSERT INTO dbo.tbl_ClubDistrict (ClubId, DistrictId)
+        SELECT DISTINCT @NewClubId, TRY_CONVERT(int, LTRIM(RTRIM(value)))
+        FROM STRING_SPLIT(@DistrictIds, ',');
+    END;
+
+    COMMIT TRANSACTION;
+    SELECT @NewClubId AS NewClubId;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
 END
 GO
 
@@ -209,7 +323,7 @@ CREATE PROCEDURE sp_UpdateClub
     @CountryId          INT           = NULL,
     @StateId            INT           = NULL,
     @City               VARCHAR(100)  = NULL,
-    @District           VARCHAR(100)  = NULL,
+    @DistrictIds        VARCHAR(MAX)  = NULL,
     @AddressLine1       VARCHAR(255)  = NULL,
     @AddressLine2       VARCHAR(255)  = NULL,
     @Pincode            VARCHAR(20)   = NULL,
@@ -221,13 +335,18 @@ CREATE PROCEDURE sp_UpdateClub
     @ClubType           VARCHAR(100)  = NULL,
     @EstablishedDate    DATE          = NULL,
     @TotalMembers       INT           = 0,
-    @AdminMemberId      INT           = NULL,
+    @AdminMemberIds     VARCHAR(500)  = NULL,
+    @AdminMemberNames   VARCHAR(1000) = NULL,
     @RegistrationNumber VARCHAR(100)  = NULL,
     @IsActive           BIT           = 1,
     @ModifiedBy         VARCHAR(100)  = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
     UPDATE tbl_club SET
         ClubName           = @ClubName,
         ClubCode           = @ClubCode,
@@ -235,7 +354,6 @@ BEGIN
         CountryId          = @CountryId,
         StateId            = @StateId,
         City               = @City,
-        District           = @District,
         AddressLine1       = @AddressLine1,
         AddressLine2       = @AddressLine2,
         Pincode            = @Pincode,
@@ -247,13 +365,47 @@ BEGIN
         ClubType           = @ClubType,
         EstablishedDate    = @EstablishedDate,
         TotalMembers       = @TotalMembers,
-        AdminMemberId      = @AdminMemberId,
+        AdminMemberIds     = @AdminMemberIds,
+        AdminMemberNames   = @AdminMemberNames,
         RegistrationNumber = @RegistrationNumber,
         IsActive           = @IsActive,
         ModifiedBy         = @ModifiedBy,
         ModifiedDate       = GETDATE()
     WHERE ClubId = @ClubId AND IsDeleted = 0;
-    SELECT @@ROWCOUNT AS RowsAffected;
+    DECLARE @RowsAffected int = @@ROWCOUNT;
+
+    IF @RowsAffected > 0 AND NULLIF(LTRIM(RTRIM(@DistrictIds)), '') IS NOT NULL
+    BEGIN
+        IF EXISTS (
+            SELECT 1
+            FROM STRING_SPLIT(@DistrictIds, ',')
+            WHERE TRY_CONVERT(int, LTRIM(RTRIM(value))) IS NULL
+        )
+            THROW 50010, 'DistrictIds must contain valid integer IDs.', 1;
+
+        IF EXISTS (
+            SELECT 1
+            FROM STRING_SPLIT(@DistrictIds, ',') ids
+            LEFT JOIN dbo.tbl_DistrictMaster d
+              ON d.Id = TRY_CONVERT(int, LTRIM(RTRIM(ids.value)))
+            WHERE d.Id IS NULL OR @StateId IS NULL OR d.StateId <> @StateId
+        )
+            THROW 50011, 'Every district must belong to the selected state.', 1;
+
+        DELETE FROM dbo.tbl_ClubDistrict WHERE ClubId = @ClubId;
+        INSERT INTO dbo.tbl_ClubDistrict (ClubId, DistrictId)
+        SELECT DISTINCT @ClubId, TRY_CONVERT(int, LTRIM(RTRIM(value)))
+        FROM STRING_SPLIT(@DistrictIds, ',');
+    END
+    ELSE IF @RowsAffected > 0
+        DELETE FROM dbo.tbl_ClubDistrict WHERE ClubId = @ClubId;
+        COMMIT TRANSACTION;
+        SELECT @RowsAffected AS RowsAffected;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
 END
 GO
 
