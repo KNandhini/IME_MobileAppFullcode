@@ -17,12 +17,14 @@ public class PaymentController : ControllerBase
     private readonly IPaymentRepository _paymentRepository;
     private readonly IRazorpayService _razorpayService;
     private readonly IMemberRepository _memberRepository;
+    private readonly ILogger<PaymentController> _logger;
 
-    public PaymentController(IPaymentRepository paymentRepository, IRazorpayService razorpayService, IMemberRepository memberRepository)
+    public PaymentController(IPaymentRepository paymentRepository, IRazorpayService razorpayService, IMemberRepository memberRepository, ILogger<PaymentController> logger)
     {
         _paymentRepository = paymentRepository;
         _razorpayService = razorpayService;
         _memberRepository = memberRepository;
+        _logger = logger;
     }
 
     private bool TryGetUserId(out int userId) =>
@@ -109,14 +111,17 @@ public class PaymentController : ControllerBase
         if (!TryGetMembershipDetails(out var memberId, out var roleId)) return Forbid();
         if (request.MemberId != memberId || request.RoleId != roleId)
             return StatusCode(403, new ApiResponse<object> { Success = false, Message = "Invalid membership payment request." });
+        var operation = "membership fee lookup";
         try
         {
             var fee = await _paymentRepository.GetCurrentFeeAsync(roleId);
             if (fee == null || fee.Amount <= 0)
                 return BadRequest(new ApiResponse<object> { Success = false, Message = "No valid membership fee." });
 
+            operation = "Razorpay order creation";
             var order = _razorpayService.CreateOrder(memberId, fee.Amount);
             // The stored procedure validates member ownership, role and effective fee.
+            operation = "SQL order persistence";
             var id = await _paymentRepository.SaveRazorpayOrderAsync(new RazorpayOrderDTO
             {
                 MemberId = memberId,
@@ -129,12 +134,16 @@ public class PaymentController : ControllerBase
                 Currency = order.Currency
             });
             if (id <= 0)
+            {
+                _logger.LogError("Create-order SQL persistence returned no saved order ID.");
                 return StatusCode(500, new ApiResponse<object> { Success = false, Message = "Order could not be saved." });
+            }
             order.FeeId = fee.FeeId;
             return Ok(new ApiResponse<object> { Success = true, Message = "Order created successfully", Data = order });
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            _logger.LogError(exception, "Create-order failed during {Operation}.", operation);
             return StatusCode(500, new ApiResponse<object> { Success = false, Message = "Unable to create payment order." });
         }
     }
