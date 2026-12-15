@@ -1092,14 +1092,14 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
       />
 
       <Modal visible={districtModal} transparent animationType="slide" onRequestClose={() => setDistrictModal(false)}>
-        <View style={styles.pickerOverlay}>
-          <View style={styles.pickerSheet}>
-            <Text style={styles.pickerTitle}>Select Districts</Text>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalSheet}>
+            <Text style={styles.modalTitle}>Select Districts</Text>
             {districtsLoading ? (
               <ActivityIndicator color={COLORS.accent} />
             ) : districtsError ? (
-              <TouchableOpacity style={styles.pickerItem} onPress={() => form.stateId && loadDistrictsByState(form.stateId, selectedDistrictIds)}>
-                <Text style={styles.pickerItemText}>Could not load districts. Tap to retry.</Text>
+              <TouchableOpacity style={styles.modalItem} onPress={() => form.stateId && loadDistrictsByState(form.stateId, selectedDistrictIds)}>
+                <Text style={styles.modalItemText}>Could not load districts. Tap to retry.</Text>
               </TouchableOpacity>
             ) : (
               <FlatList
@@ -1110,19 +1110,21 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
                   const selected = selectedDistrictIds.includes(item.id);
                   return (
                     <TouchableOpacity
-                      style={[styles.pickerItem, styles.pickerItemRow, selected && styles.pickerItemActive]}
+                      style={[styles.modalItem, selected && styles.modalItemSelected]}
                       onPress={() => toggleDistrict(item.id)}
                     >
-                      <Text style={[styles.pickerItemText, selected && styles.pickerItemTextActive]}>{item.district}</Text>
-                      <Text style={[styles.checkMark, selected && styles.checkMarkActive]}>{selected ? '✓' : ''}</Text>
+                      <Text style={[styles.modalItemText, { flex: 1 }, selected && styles.modalItemTextSelected]}>
+                        {item.district}
+                      </Text>
+                      {selected && <Ionicons name="checkmark-circle" size={20} color={COLORS.dark} />}
                     </TouchableOpacity>
                   );
                 }}
-                ListEmptyComponent={<Text style={styles.pickerEmpty}>No districts available</Text>}
+                ListEmptyComponent={<Text style={styles.modalEmpty}>No districts available</Text>}
               />
             )}
-            <TouchableOpacity style={styles.pickerDone} onPress={() => setDistrictModal(false)}>
-              <Text style={styles.pickerDoneText}>Done</Text>
+            <TouchableOpacity style={styles.modalDone} onPress={() => setDistrictModal(false)}>
+              <Text style={styles.modalDoneText}>Done</Text>
             </TouchableOpacity>
           </View>
         </View>

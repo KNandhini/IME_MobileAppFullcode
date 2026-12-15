@@ -9,9 +9,10 @@ import { isTokenExpired } from './tokenUtils';
 // API BASE URL
 // ==========================================
 
-// Android Emulator
-//const API_BASE_URL = 'http://10.0.2.2:51150/api';
-const API_BASE_URL = 'http://127.0.0.1:51150/api';
+// Physical Android device on the same Wi-Fi as this computer.
+const API_BASE_URL = 'http://192.168.1.3:51150/api';
+// Android Emulator: http://10.0.2.2:51150/api
+// Web/local host: http://127.0.0.1:51150/api
 // Production API
 //const API_BASE_URL = 'https://imei.co.in/api';
 

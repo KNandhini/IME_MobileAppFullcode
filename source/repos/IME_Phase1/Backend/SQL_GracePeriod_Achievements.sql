@@ -273,14 +273,37 @@ END;
 GO
 
 -- ── 8. sp_DeleteAchievement ──────────────────────────────
---   AchievementAttachments rows are removed via ON DELETE CASCADE
+--   Delete attachment rows explicitly to support databases without ON DELETE CASCADE
 CREATE OR ALTER PROCEDURE sp_DeleteAchievement
     @AchievementId INT
 AS
 BEGIN
     SET NOCOUNT ON;
-    DELETE FROM Achievements WHERE AchievementId = @AchievementId;
-    SELECT @@ROWCOUNT AS RowsAffected;
+    SET XACT_ABORT ON;
+
+    DECLARE @RowsAffected INT;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DELETE FROM dbo.tbl_AchievementAttachments
+        WHERE AchievementId = @AchievementId;
+
+        DELETE FROM dbo.tbl_Achievements
+        WHERE AchievementId = @AchievementId;
+
+        SET @RowsAffected = @@ROWCOUNT;
+
+        COMMIT TRANSACTION;
+
+        SELECT @RowsAffected AS RowsAffected;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH
 END;
 GO
 
