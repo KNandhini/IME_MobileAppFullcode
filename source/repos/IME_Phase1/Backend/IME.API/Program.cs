@@ -407,7 +407,9 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization(options =>
 {
-    // Normal application authorization remains unchanged.
+    options.AddPolicy("ChatAndLawBot", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireClaim("RoleId", "1", "2"));
 
     // Membership payment endpoints can accept either
     // a normal login JWT or a payment-only JWT.

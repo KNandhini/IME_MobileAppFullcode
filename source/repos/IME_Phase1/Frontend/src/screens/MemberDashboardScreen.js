@@ -1,3 +1,4 @@
+import { canAccessChatAndLawBot } from '../utils/membershipCategories';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, ScrollView, TouchableOpacity, Alert, StatusBar } from 'react-native';
 import { AppText as Text } from '../components/IMEText';
@@ -149,16 +150,18 @@ const PAYING_ROLE_IDS = [2, 5, 6, 7]; // Member, Others, Student, Private Engine
         </View>
 
         {/* Law Bot card */}
-        <TouchableOpacity
-          style={styles.lawBotCard}
-          onPress={() => navigation.navigate('LawBot')}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.lawBotTitle}>⚖️ Law Assistant</Text>
-          <Text style={styles.lawBotSubtitle}>
-            Ask questions
-          </Text>
-        </TouchableOpacity>
+        {canAccessChatAndLawBot(user) && (
+          <TouchableOpacity
+            style={styles.lawBotCard}
+            onPress={() => navigation.navigate('LawBot')}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.lawBotTitle}>⚖️ Law Assistant</Text>
+            <Text style={styles.lawBotSubtitle}>
+              Ask questions
+            </Text>
+          </TouchableOpacity>
+        )}
 
         <View style={styles.grid}>
           {MEMBER_MENU.map((item, index) => (

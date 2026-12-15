@@ -10,7 +10,7 @@ namespace IME.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-//[Authorize]
+[Authorize(Policy = "ChatAndLawBot")]
 public class LawBotController : ControllerBase
 {
     private readonly LawBotService _lawBot;
