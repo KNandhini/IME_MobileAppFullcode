@@ -298,7 +298,7 @@ public class AuthController : ControllerBase
                 Age = request.Age,
                 DateOfBirth = request.DateOfBirth,
                 Place = request.Place,
-                DesignationId = request.DesignationId,
+                DesignationId = MembershipDesignation.Resolve(request.RoleId),
                 ProfilePhotoPath = request.ProfilePhotoPath,
                 MembershipStatus = isAdmin ? "Active" : "Pending",
                 CountryId = request.CountryId,

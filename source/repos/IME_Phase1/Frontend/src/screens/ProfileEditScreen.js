@@ -44,7 +44,6 @@ const ProfileEditScreen = ({ navigation }) => {
     gender: '',
     age: '',
     dateOfBirth: '',
-    designationId: 1,
   });
 
   const [errors, setErrors] = useState({});
@@ -119,7 +118,6 @@ const ProfileEditScreen = ({ navigation }) => {
           gender: d.gender || '',
           age: d.dateOfBirth ? calculateAge(new Date(d.dateOfBirth)) : (d.age != null ? String(d.age) : ''),
           dateOfBirth: d.dateOfBirth ? d.dateOfBirth.split('T')[0] : '',
-          designationId: d.designationId || 1,
         });
 
         // ── Occupation / Education (NEW) ──
@@ -386,7 +384,6 @@ const uploadProfilePhoto = async (photoUri) => {
         gender: formData.gender,
         age: parseInt(formData.age),
         dateOfBirth: formData.dateOfBirth,
-        designationId: formData.designationId,
         countryId: selectedCountry?.countryId ?? null,
         stateId: selectedState?.stateId ?? null,
         districtId: selectedDistrict?.id ?? null,

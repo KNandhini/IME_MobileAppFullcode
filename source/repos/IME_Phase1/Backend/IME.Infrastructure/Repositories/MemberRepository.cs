@@ -132,6 +132,17 @@ public class MemberRepository : IMemberRepository
     public async Task<bool> UpdateMemberProfileAsync(Member member)
     {
         using var connection = await _dbContext.CreateOpenConnectionAsync();
+        // A profile may be edited by someone other than the member.
+        using (var lookup = _dbContext.CreateCommand(
+            @"SELECT u.RoleId, m.DesignationId FROM dbo.tbl_Members m
+              JOIN dbo.tbl_Users u ON u.UserId = m.UserId WHERE m.MemberId = @MemberId", connection))
+        {
+            lookup.Parameters.Add("@MemberId", SqlDbType.Int).Value = member.MemberId;
+            using var roleReader = await lookup.ExecuteReaderAsync();
+            if (!await roleReader.ReadAsync()) return false;
+            member.DesignationId = MembershipDesignation.Resolve(
+                roleReader.GetInt32(0), roleReader.IsDBNull(1) ? null : roleReader.GetInt32(1));
+        }
         using var command = _dbContext.CreateStoredProcCommand("sp_UpdateMemberProfile", connection);
 
         command.Parameters.AddWithValue("@MemberId", member.MemberId);
