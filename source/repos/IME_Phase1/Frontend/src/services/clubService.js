@@ -6,6 +6,18 @@ import { File as ExpoFile } from 'expo-file-system';
 //const BASE_URL = 'http://10.0.2.2:51150/api';
 export const REGIONAL_CLUB_TYPE = 'Regional';
 
+const handleClubSaveError = (error, operation) => {
+  console.error(`${operation} club error:`, error);
+  const safeError = toSafeServiceError(error, { source: 'clubService' });
+  const backendMessage = error?.response?.data?.message;
+
+  if (error?.response?.status === 409 && backendMessage) {
+    return { ...safeError, message: backendMessage };
+  }
+
+  return safeError;
+};
+
 export const clubService = {
   getAll: async (pageNumber = 1, pageSize = 50, search = '', isActive = null) => {
     try {
@@ -59,8 +71,7 @@ export const clubService = {
       const response = await api.post('/club', data);
       return response.data;
     } catch (error) {
-      console.error('Create club error:', error);
-      return toSafeServiceError(error, { source: 'clubService' });
+      return handleClubSaveError(error, 'Create');
     }
   },
 
@@ -69,8 +80,7 @@ export const clubService = {
       const response = await api.put(`/club/${clubId}`, data);
       return response.data;
     } catch (error) {
-      console.error('Update club error:', error);
-      return toSafeServiceError(error, { source: 'clubService' });
+      return handleClubSaveError(error, 'Update');
     }
   },
 

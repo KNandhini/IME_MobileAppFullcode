@@ -515,7 +515,7 @@ const MainStack = () => (
       options={{ ...HEADER_STYLE, title: 'Fund Details' }}
     />
     <Stack.Screen name="RaiseFund" component={RaiseFundScreen} options={{ ...HEADER_STYLE, title: 'Raise Fund' }} />
-    <Stack.Screen name="ClubList" component={ClubListScreen} options={{ ...HEADER_STYLE, title: 'Club List' }} />
+    <Stack.Screen name="ClubList" component={ClubListScreen} options={{ ...HEADER_STYLE, title: 'Region List' }} />
     <Stack.Screen name="ClubForm" component={ClubFormScreen} options={{ headerShown: false }} />
     <Stack.Screen name="ClubDetail" component={ClubDetailScreen} options={{ headerShown: false }} />
 

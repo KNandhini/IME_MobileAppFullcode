@@ -115,7 +115,7 @@ const SignupScreen = ({ navigation, route }) => {
   const [formData, setFormData] = useState({
     fullName: '', email: '', password: '', confirmPassword: '',
     contactNumber: '', address: '', gender: '', age: '',
-    dateOfBirth: '', place: '', designationId: 1,
+    dateOfBirth: '', place: '',
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
@@ -448,7 +448,6 @@ const SignupScreen = ({ navigation, route }) => {
     gender: formData.gender,
     age: parseInt(formData.age),
     dateOfBirth: formData.dateOfBirth,
-    designationId: formData.designationId,
 
     countryId: selectedCountry?.countryId ?? null,
     stateId: selectedState?.stateId ?? null,

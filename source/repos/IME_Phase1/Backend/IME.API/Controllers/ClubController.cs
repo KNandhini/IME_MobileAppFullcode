@@ -106,9 +106,15 @@ public class ClubController : ControllerBase
         }
         catch (SqlException ex) when (
             (ex.Number is 2601 or 2627) &&
-            (ex.Message.Contains("UX_tbl_club_ClubName_NotDeleted") || ex.Message.Contains("UQ_tbl_ClubDistrict_District")))
+            ex.Message.Contains("UX_tbl_club_ClubName_NotDeleted"))
         {
-            return Conflict(new ApiResponse<object> { Success = false, Message = "The name is already in use or a district is assigned to another region." });
+            return Conflict(new ApiResponse<object> { Success = false, Message = "A region with this name already exists. Choose a different name." });
+        }
+        catch (SqlException ex) when (
+            (ex.Number is 2601 or 2627) &&
+            ex.Message.Contains("UQ_tbl_ClubDistrict_District"))
+        {
+            return Conflict(new ApiResponse<object> { Success = false, Message = "One or more selected districts are already assigned to another region." });
         }
         catch (Exception ex)
         {
@@ -146,9 +152,15 @@ public class ClubController : ControllerBase
         }
         catch (SqlException ex) when (
             (ex.Number is 2601 or 2627) &&
-            (ex.Message.Contains("UX_tbl_club_ClubName_NotDeleted") || ex.Message.Contains("UQ_tbl_ClubDistrict_District")))
+            ex.Message.Contains("UX_tbl_club_ClubName_NotDeleted"))
         {
-            return Conflict(new ApiResponse<object> { Success = false, Message = "The name is already in use or a district is assigned to another region." });
+            return Conflict(new ApiResponse<object> { Success = false, Message = "A region with this name already exists. Choose a different name." });
+        }
+        catch (SqlException ex) when (
+            (ex.Number is 2601 or 2627) &&
+            ex.Message.Contains("UQ_tbl_ClubDistrict_District"))
+        {
+            return Conflict(new ApiResponse<object> { Success = false, Message = "One or more selected districts are already assigned to another region." });
         }
         catch (Exception ex)
         {
