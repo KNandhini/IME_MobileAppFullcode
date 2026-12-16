@@ -15,6 +15,7 @@ const MEMBER_MENU = [
   { title: 'Organisation',       route: 'Organisation',   icon: '🏢', params: {} },
   { title: 'Achievements',       route: 'Achievements',   icon: '🏆', params: {} },
   { title: 'Magazine',           route: 'Magazines',      icon: '📰', params: {} },
+  { title: 'Podcasts',          route: 'HealthNutrition',   icon: '🎙️', params: {} },
   { title: 'Job Postings',       route: 'JobPostingList', icon: '💼', params: {} },
   
 ];

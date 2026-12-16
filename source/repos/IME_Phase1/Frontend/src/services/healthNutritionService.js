@@ -3,16 +3,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetch } from 'expo/fetch';
 import { File as ExpoFile } from 'expo-file-system';
 
-// Reads the JWT from the parsed userData object in AsyncStorage — same
-// pattern used by achievementService for multipart requests, since axios
-// + FormData has boundary issues in React Native.
-const getToken = async () => {
-  const userData = await AsyncStorage.getItem('userData');
-  if (!userData) return null;
-  const parsed = JSON.parse(userData);
-  return parsed?.token || parsed?.accessToken || null;
-};
-
 // expo/fetch rejects the old React Native file part { uri, name, type }
 // ("Unsupported FormDataPart implementation"). The screens still build their
 // FormData that way, so convert it here: every { uri } part becomes a real
@@ -33,7 +23,7 @@ const toExpoFormData = (formData) => {
 };
 
 const multipartRequest = async (method, url, formData) => {
-  const token = await getToken();
+  const token = await AsyncStorage.getItem('authToken');
   const fullUrl = `${BASE_URL}/api${url}`;
 
   try {
@@ -63,6 +53,8 @@ const multipartPut = (url, formData) => multipartRequest('PUT', url, formData);
 // intentionally NOT part of feedService / the Post feed. Posts only surface
 // when a member opens the Health & Nutrition tile from the Admin Dashboard
 // (or wherever HealthNutritionScreen is linked from) — never inside FundTab.
+export const canManagePodcasts = user => user?.roleId === 1 || user?.roleId === '1';
+
 export const healthNutritionService = {
   getAll: async ({ search = '', sortDirection = 'DESC', pageNumber = 1, pageSize = 20 } = {}) => {
     const response = await api.get('/healthnutrition', {

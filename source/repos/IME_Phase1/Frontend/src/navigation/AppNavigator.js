@@ -1,3 +1,4 @@
+import { canManagePodcasts } from '../services/healthNutritionService';
 import { canAccessChatAndLawBot } from '../utils/membershipCategories';
 import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { ActivityIndicator, AppState, View, StyleSheet, Animated } from 'react-native';
@@ -461,7 +462,7 @@ const MainTabs = ({ navigation }) => {
   );
 };
 
-const MainStack = ({ canAccess }) => (
+const MainStack = ({ canAccess, podcastAdmin }) => (
   <Stack.Navigator screenOptions={HEADER_STYLE}>
     <Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} />
     {/* Activities */}
@@ -487,7 +488,9 @@ const MainStack = ({ canAccess }) => (
     <Stack.Screen name="Support" component={SupportScreen} options={{ title: 'Support Services' }} />
     <Stack.Screen name="HealthNutrition" component={HealthNutritionScreen} options={{ title: 'Podcasts' }} />
     <Stack.Screen name="HealthNutritionDetail" component={HealthNutritionDetailScreen} options={{ headerShown: false }} />
-    <Stack.Screen name="HealthNutritionForm" component={HealthNutritionFormScreen} options={{ headerShown: false }} />
+    {podcastAdmin && (
+      <Stack.Screen name="HealthNutritionForm" component={HealthNutritionFormScreen} options={{ headerShown: false }} />
+    )}
 
 
     <Stack.Screen name="Circular" component={CircularScreen} options={{ title: 'GO & Circular' }} />
@@ -594,7 +597,7 @@ const AppNavigator = () => {
       <ActivityIndicator size="large" color={COLORS.accent} />
     </View>
   ) : isAuthenticated ? (
-    <MainStack canAccess={canAccessChatAndLawBot(user)} />
+    <MainStack canAccess={canAccessChatAndLawBot(user)} podcastAdmin={canManagePodcasts(user)} />
   ) : (
     <AuthStack />
   );

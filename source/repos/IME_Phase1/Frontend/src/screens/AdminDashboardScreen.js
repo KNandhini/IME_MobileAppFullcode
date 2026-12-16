@@ -20,8 +20,9 @@ const ADMIN_MENU = [
   { title: 'Set Membership Fee',    route: 'SetAnnualFee',      icon: '💰', params: {} },
   { title: 'Fund Requests',        route: 'FundraiseList',     icon: '💸', params: {} },
   { title: 'Region List',       route: 'ClubList',          icon: '🏛️', params: {} },
-  { title: 'Job Postings',      route: 'JobPostingList',    icon: '💼', params: {} },
   { title: 'Magazine',          route: 'Magazines',         icon: '📰', params: {} },
+  { title: 'Podcasts',          route: 'HealthNutrition',   icon: '🎙️', params: {} },
+  { title: 'Job Postings',      route: 'JobPostingList',    icon: '💼', params: {} },
 { title: 'Contribute to Fund',  route: 'FundScreen',        icon: '💵', params: {} }];
 const AdminDashboardScreen = ({ navigation }) => {
   const { user, logout } = useAuth();

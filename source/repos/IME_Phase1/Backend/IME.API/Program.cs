@@ -407,6 +407,10 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization(options =>
 {
+    options.AddPolicy("ManagePodcasts", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireClaim("RoleId", "1"));
+
     options.AddPolicy("ChatAndLawBot", policy => policy
         .RequireAuthenticatedUser()
         .RequireClaim("RoleId", "1", "2"));
