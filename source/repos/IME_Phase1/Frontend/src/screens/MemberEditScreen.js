@@ -1,4 +1,4 @@
-﻿import React, { useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StatusBar, TouchableOpacity, View } from 'react-native';
 import { Menu, TextInput } from 'react-native-paper';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -38,6 +38,31 @@ const MemberEditScreen = ({ route, navigation }) => {
     occupationDetails: member.occupationDetails ?? '',
     qualification: member.qualification ?? '',
   }));
+  const [regionResult, setRegionResult] = useState(null);
+  const district = form.district;
+  const currentRegion = district && regionResult?.district === district ? regionResult : null;
+  const regionLoading = !!district && !currentRegion;
+  const regionError = currentRegion?.error;
+  const selectedRegion = currentRegion?.region;
+
+  useEffect(() => {
+    if (!district?.id) return;
+    let active = true;
+    clubService.getByDistrict(district.id).then(res => {
+      if (!active) return;
+      const options = res.success && Array.isArray(res.data) ? res.data : null;
+      if (options?.length === 1) {
+        setRegionResult({ district, region: options[0] });
+      } else {
+        const error = !options ? 'Unable to load region. Reselect the district to retry.'
+          : options.length ? 'Multiple regions are assigned to this district. Contact an administrator.'
+          : 'No region is assigned to this district.';
+        setRegionResult({ district, error });
+      }
+    });
+    return () => { active = false; };
+  }, [district]);
+  const clubId = district ? selectedRegion?.clubId : form.club?.id;
   const [errors, setErrors] = useState({});
   const [picker, setPicker] = useState(null);
   const [menu, setMenu] = useState(null);
@@ -91,13 +116,13 @@ const MemberEditScreen = ({ route, navigation }) => {
 
   const selectOption = (key, option) => {
     setMenu(null);
-    if (sameId(form[key]?.id ?? form[key], option.id)) {
+    if (key !== 'district' && sameId(form[key]?.id ?? form[key], option.id)) {
       dismissPicker();
       return;
     }
     setForm(previous => ({
       ...previous,
-      [key]: ['country', 'state', 'club', 'district'].includes(key) ? option : option.id,
+      [key]: ['country', 'state', 'district'].includes(key) ? { ...option } : option.id,
       ...(key === 'country' && { state: null, district: null, club: null }),
       ...(key === 'state' && { district: null, club: null }),
       ...(key === 'district' && { club: null }),
@@ -145,11 +170,11 @@ const MemberEditScreen = ({ route, navigation }) => {
     if (!sameId(form.country?.id, member.countryId ?? undefined) ||
         !sameId(form.state?.id, member.stateId ?? undefined) ||
         !sameId(form.district?.id, member.districtId ?? undefined) ||
-        !sameId(form.club?.id, member.clubId ?? undefined)) {
+        !sameId(clubId, member.clubId ?? undefined) || (district && !selectedRegion)) {
       if (!form.country) nextErrors.country = 'Select a country.';
       if (!form.state) nextErrors.state = 'Select a state.';
       if (!form.district) nextErrors.district = 'Select a district.';
-      if (!form.club) nextErrors.club = 'Select a region.';
+      if (!clubId) nextErrors.club = regionError || 'Region is required.';
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -173,7 +198,7 @@ const MemberEditScreen = ({ route, navigation }) => {
         countryId: form.country?.id ?? null,
         stateId: form.state?.id ?? null,
         districtId: form.district?.id ?? null,
-        clubId: form.club ? String(form.club.id) : null,
+        clubId: clubId ? String(clubId) : null,
         occupation: form.occupation,
         occupationDetails: form.occupationDetails.trim(),
         qualification: form.qualification.trim(),
@@ -324,9 +349,12 @@ const MemberEditScreen = ({ route, navigation }) => {
             {!!member.membershipNumber && (
               <Text style={styles.field.label}>Membership Number: {member.membershipNumber}</Text>
             )}
-            {select('club', 'Region', locationLabel(form.club),
-              () => openLocation('club', 'Region', () => clubService.getByDistrict(form.district.id)), { disabled: !form.district })}
-            {fieldError('club')}
+            {outlinedInput(regionLoading ? 'Loading region...' : 'Region', {
+              value: district ? selectedRegion?.clubName || '' : locationLabel(form.club),
+              editable: false,
+              error: !!regionError,
+            })}
+            {!!regionError && <Text style={styles.error}>{regionError}</Text>}
           </View>
 
           <View style={styles.card}>
