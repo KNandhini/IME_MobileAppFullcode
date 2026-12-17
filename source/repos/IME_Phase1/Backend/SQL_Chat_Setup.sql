@@ -110,6 +110,7 @@ GO
 -- ── sp_GetConversationMessages ──────────────────────────────
 CREATE OR ALTER PROCEDURE dbo.sp_GetConversationMessages
     @ConversationId INT,
+    @MemberId       INT,
     @PageNumber     INT = 1,
     @PageSize       INT = 50,
     @BeforeMessageId INT = NULL,
@@ -117,10 +118,20 @@ CREATE OR ALTER PROCEDURE dbo.sp_GetConversationMessages
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF @ConversationId <= 0 OR @PageNumber <= 0 OR @PageSize <= 0
+    IF @ConversationId <= 0 OR @MemberId <= 0 OR @PageNumber <= 0 OR @PageSize <= 0
         OR @BeforeMessageId <= 0 OR @AfterMessageId <= 0
         OR (@BeforeMessageId IS NOT NULL AND @AfterMessageId IS NOT NULL)
         THROW 50001, 'Invalid conversation, pagination, or cursor.', 1;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM dbo.tbl_chat_conversations
+        WHERE ConversationId = @ConversationId
+          AND @MemberId IN (Member1Id, Member2Id)
+    )
+        RETURN;
+
+    SELECT @ConversationId AS ConversationId;
 
     DECLARE @Offset BIGINT = CASE
         WHEN @BeforeMessageId IS NOT NULL OR @AfterMessageId IS NOT NULL THEN 0
@@ -162,23 +173,42 @@ AS
 BEGIN
     SET NOCOUNT ON;
     DECLARE @Now DATETIME = COALESCE(@SentDate, GETDATE());
+    DECLARE @RecipientId INT;
 
-    INSERT INTO tbl_chat_messages (ConversationId, SenderId, MessageText, SentDate, IsRead)
-    VALUES (@ConversationId, @SenderId, @MessageText, @Now, 0);
+    SELECT @RecipientId = CASE
+        WHEN Member1Id = @SenderId THEN Member2Id
+        WHEN Member2Id = @SenderId THEN Member1Id
+    END
+    FROM dbo.tbl_chat_conversations
+    WHERE ConversationId = @ConversationId
+      AND @SenderId IN (Member1Id, Member2Id);
 
-    DECLARE @MessageId INT = SCOPE_IDENTITY();
+    IF @RecipientId IS NULL
+        RETURN;
 
-    UPDATE tbl_chat_conversations
-    SET LastMessageDate = @Now
-    WHERE ConversationId = @ConversationId;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRANSACTION;
 
-    SELECT @MessageId AS MessageId, @Now AS SentDate,
-        CASE
-            WHEN Member1Id = @SenderId THEN Member2Id
-            WHEN Member2Id = @SenderId THEN Member1Id
-        END AS RecipientId
-    FROM tbl_chat_conversations
-    WHERE ConversationId = @ConversationId;
+        INSERT INTO dbo.tbl_chat_messages (ConversationId, SenderId, MessageText, SentDate, IsRead)
+        VALUES (@ConversationId, @SenderId, @MessageText, @Now, 0);
+
+        DECLARE @MessageId INT = CONVERT(INT, SCOPE_IDENTITY());
+
+        UPDATE dbo.tbl_chat_conversations
+        SET LastMessageDate = @Now
+        WHERE ConversationId = @ConversationId;
+
+        COMMIT TRANSACTION;
+
+        SELECT @MessageId AS MessageId, @Now AS SentDate, @RecipientId AS RecipientId;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH
 END;
 GO
 
@@ -218,5 +248,44 @@ BEGIN
     ) unread
     WHERE c.Member1Id = @MemberId OR c.Member2Id = @MemberId
     ORDER BY last.SentDate DESC, last.MessageId DESC;
+END;
+GO
+
+-- ── sp_GetUnreadChatCount ──────────────────────────────────
+CREATE OR ALTER PROCEDURE dbo.sp_GetUnreadChatCount
+    @MemberId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT COUNT(*)
+    FROM dbo.tbl_chat_messages AS msg
+    INNER JOIN dbo.tbl_chat_conversations AS chat ON chat.ConversationId = msg.ConversationId
+    WHERE (msg.IsRead = 0 OR msg.IsRead IS NULL)
+      AND msg.SenderId <> @MemberId
+      AND @MemberId IN (chat.Member1Id, chat.Member2Id);
+END;
+GO
+
+-- ── sp_MarkChatMessagesRead ─────────────────────────────────
+CREATE OR ALTER PROCEDURE dbo.sp_MarkChatMessagesRead
+    @ConversationId   INT,
+    @MemberId         INT,
+    @ThroughMessageId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    UPDATE msg
+    SET IsRead = 1
+    FROM dbo.tbl_chat_messages AS msg
+    INNER JOIN dbo.tbl_chat_conversations AS chat ON chat.ConversationId = msg.ConversationId
+    WHERE msg.ConversationId = @ConversationId
+      AND msg.MessageId <= @ThroughMessageId
+      AND (msg.IsRead = 0 OR msg.IsRead IS NULL)
+      AND msg.SenderId <> @MemberId
+      AND @MemberId IN (chat.Member1Id, chat.Member2Id);
+
+    SELECT @@ROWCOUNT AS RowsAffected;
 END;
 GO

@@ -108,13 +108,10 @@ public class NewsRepository(DatabaseContext dbContext) : INewsRepository
     public async Task<bool> DeleteNewsAsync(int newsId)
     {
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateCommand(
-            "DELETE FROM News WHERE NewsId = @NewsId",
-            connection);
+        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteNews", connection);
 
         command.Parameters.AddWithValue("@NewsId", newsId);
-        var rowsAffected = await command.ExecuteNonQueryAsync();
-        return rowsAffected > 0;
+        return Convert.ToInt32(await command.ExecuteScalarAsync()) > 0;
     }
 
     // ── GET ATTACHMENTS ───────────────────────────────────────

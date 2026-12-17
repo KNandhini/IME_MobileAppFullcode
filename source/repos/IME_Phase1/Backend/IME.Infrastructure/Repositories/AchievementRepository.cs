@@ -104,9 +104,7 @@ public class AchievementRepository(DatabaseContext dbContext) : IAchievementRepo
     {
         var list = new List<AttachmentDTO>();
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = new SqlCommand(
-            "SELECT AttachmentId, FileName, FilePath, UploadedDate FROM dbo.tbl_AchievementAttachments WHERE AchievementId = @AchievementId ORDER BY UploadedDate DESC",
-            connection);
+        using var command = _dbContext.CreateStoredProcCommand("sp_GetAchievementAttachments", connection);
         command.Parameters.AddWithValue("@AchievementId", achievementId);
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
@@ -127,9 +125,7 @@ public class AchievementRepository(DatabaseContext dbContext) : IAchievementRepo
         int achievementId, string fileName, string filePath)
     {
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = new SqlCommand(
-            "INSERT INTO dbo.tbl_AchievementAttachments (AchievementId, FileName, FilePath) VALUES (@AchievementId, @FileName, @FilePath); SELECT CAST(SCOPE_IDENTITY() AS INT);",
-            connection);
+        using var command = _dbContext.CreateStoredProcCommand("sp_AddAchievementAttachment", connection);
         command.Parameters.AddWithValue("@AchievementId", achievementId);
         command.Parameters.AddWithValue("@FileName", fileName);
         command.Parameters.AddWithValue("@FilePath", filePath);
@@ -147,11 +143,10 @@ public class AchievementRepository(DatabaseContext dbContext) : IAchievementRepo
     public async Task<bool> DeleteAchievementAttachmentAsync(int attachmentId)
     {
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = new SqlCommand(
-            "DELETE FROM dbo.tbl_AchievementAttachments WHERE AttachmentId = @AttachmentId",
-            connection);
+        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteAchievementAttachment", connection);
         command.Parameters.AddWithValue("@AttachmentId", attachmentId);
-        return await command.ExecuteNonQueryAsync() > 0;
+        var result = await command.ExecuteScalarAsync();
+        return Convert.ToInt32(result) > 0;
     }
 
     // ── MAPPER ────────────────────────────────────────────────
