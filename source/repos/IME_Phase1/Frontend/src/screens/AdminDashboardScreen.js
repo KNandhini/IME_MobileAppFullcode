@@ -1,3 +1,4 @@
+import { canAccessChatAndLawBot } from '../utils/membershipCategories';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, ScrollView, TouchableOpacity, Alert, StatusBar } from 'react-native';
 import { AppText as Text } from '../components/IMEText';
@@ -19,8 +20,9 @@ const ADMIN_MENU = [
   { title: 'Set Membership Fee',    route: 'SetAnnualFee',      icon: '💰', params: {} },
   { title: 'Fund Requests',        route: 'FundraiseList',     icon: '💸', params: {} },
   { title: 'Region List',       route: 'ClubList',          icon: '🏛️', params: {} },
-  { title: 'Job Postings',      route: 'JobPostingList',    icon: '💼', params: {} },
   { title: 'Magazine',          route: 'Magazines',         icon: '📰', params: {} },
+  { title: 'Podcasts',          route: 'HealthNutrition',   icon: '🎙️', params: {} },
+  { title: 'Job Postings',      route: 'JobPostingList',    icon: '💼', params: {} },
 { title: 'Contribute to Fund',  route: 'FundScreen',        icon: '💵', params: {} }];
 const AdminDashboardScreen = ({ navigation }) => {
   const { user, logout } = useAuth();
@@ -150,16 +152,18 @@ const AdminDashboardScreen = ({ navigation }) => {
         </View>
  
         {/* Law Bot card */}
-        <TouchableOpacity
-          style={styles.lawBotCard}
-          onPress={() => navigation.navigate('LawBot')}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.lawBotTitle}>⚖️ Law Assistant</Text>
-          <Text style={styles.lawBotSubtitle}>
-            Ask questions 
-          </Text>
-        </TouchableOpacity>
+        {canAccessChatAndLawBot(user) && (
+          <TouchableOpacity
+            style={styles.lawBotCard}
+            onPress={() => navigation.navigate('LawBot')}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.lawBotTitle}>⚖️ Law Assistant</Text>
+            <Text style={styles.lawBotSubtitle}>
+              Ask questions
+            </Text>
+          </TouchableOpacity>
+        )}
  
         <View style={styles.grid}>
           {ADMIN_MENU.map((item, index) => (

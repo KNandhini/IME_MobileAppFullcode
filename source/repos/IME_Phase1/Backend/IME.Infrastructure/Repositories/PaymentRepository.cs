@@ -15,10 +15,21 @@ public class PaymentRepository : IPaymentRepository
         _dbContext = dbContext;
     }
 
-    // CHANGED: now takes roleId and calls the per-category stored procedure.
+    // NEW: sets IsActive from today's India date, so a scheduled fee
+    // becomes the active fee on its effective date (see sp_RefreshMembershipFeeStatus).
+    private async Task RefreshFeeStatusAsync()
+    {
+        using var connection = await _dbContext.CreateOpenConnectionAsync();
+        using var command = _dbContext.CreateStoredProcCommand("sp_RefreshMembershipFeeStatus", connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    // CHANGED: refreshes fee status first, then reads the active fee for the role.
     public async Task<MembershipFeeDTO?> GetCurrentFeeAsync(int roleId)
     {
         var spName = SPNames.SP_GETCURRENTMEMBERSHIPFEE;
+        await RefreshFeeStatusAsync();
+
         using var connection = await _dbContext.CreateOpenConnectionAsync();
         using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@RoleId", roleId);
@@ -39,9 +50,11 @@ public class PaymentRepository : IPaymentRepository
         return null;
     }
 
-    // Returns the active fee for each membership category.
+    // CHANGED: refreshes fee status first, then returns the active fee for each category.
     public async Task<List<MembershipFeeDTO>> GetAllCurrentFeesAsync()
     {
+        await RefreshFeeStatusAsync();
+
         var fees = new List<MembershipFeeDTO>();
         var spName = SPNames.SP_GETALLCURRENTMEMBERSHIPFEES;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
@@ -85,7 +98,7 @@ public class PaymentRepository : IPaymentRepository
         return null;
     }
 
-    // CHANGED: now takes roleId and passes it to sp_CreateMembershipFee.
+    // CHANGED: EffectiveFrom is sent as a SQL date (no time part).
     public async Task<(int feeId, string message)> SetFeeAsync(int roleId, decimal amount, DateTime effectiveFrom, int createdBy)
     {
         var spName = SPNames.SP_CREATEMEMBERSHIPFEE;
@@ -93,8 +106,13 @@ public class PaymentRepository : IPaymentRepository
         using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@RoleId", roleId);
-        command.Parameters.AddWithValue("@Amount", amount);
-        command.Parameters.AddWithValue("@EffectiveFrom", effectiveFrom);
+
+        var amountParameter = command.Parameters.Add("@Amount", SqlDbType.Decimal);
+        amountParameter.Precision = 10;
+        amountParameter.Scale = 2;
+        amountParameter.Value = amount;
+
+        command.Parameters.Add("@EffectiveFrom", SqlDbType.Date).Value = effectiveFrom.Date;
         command.Parameters.AddWithValue("@CreatedBy", createdBy);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -351,7 +369,6 @@ public class PaymentRepository : IPaymentRepository
     RazorpayCapturedPaymentDTO? payment = null)
     {
         // Validate server-fetched Razorpay payment
-        // Validate server-fetched Razorpay payment
         if (payment == null ||
             !string.Equals(
                 payment.PaymentId,
@@ -550,6 +567,4 @@ public class PaymentRepository : IPaymentRepository
                 Convert.ToBoolean(reader["AlreadyProcessed"])
         };
     }
-
-
 }

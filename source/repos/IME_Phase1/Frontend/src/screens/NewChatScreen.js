@@ -40,6 +40,7 @@ export default function NewChatScreen({ navigation, route }) {
     let photoQueue = Promise.resolve();
     const load = async () => {
       try {
+        const eligible = await chatService.getEligibleMemberIds();
         for (let page = 1; active; page += 1) {
           const result = await memberService.getAllMembers(page, PAGE_SIZE);
           if (!active) return;
@@ -47,7 +48,7 @@ export default function NewChatScreen({ navigation, route }) {
           const newIds = [];
           for (const member of result.data) {
             const id = getId(member);
-            if (id == null || String(id) === String(user?.memberId)) continue;
+            if (!eligible.has(String(id)) || id == null || String(id) === String(user?.memberId)) continue;
             if (!byId.has(String(id))) newIds.push(id);
             byId.set(String(id), member);
           }

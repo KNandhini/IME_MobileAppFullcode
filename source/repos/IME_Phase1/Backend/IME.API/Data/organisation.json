@@ -1,0 +1,291 @@
+{
+  "id": "institution-1",
+  "name": "Institution of Urban Engineers, India (IUEI).",
+  "type": "institution",
+  "children": [
+    {
+      "id": "committee-green",
+      "name": "Executive Committee",
+      "color": "green",
+      "type": "committee",
+      "children": [
+        {
+          "id": "member-1",
+          "name": "Er. T. Gnanvel",
+          "role": "President",
+          "profileDesignation": "Chief Engineer GCC",
+          "designation": "Chief Engineer",
+          "department": "Greater Chennai Corporation",
+          "departmentShortName": "GCC",
+          "photo": "/organisation/members/member-1.png"
+        },
+        {
+          "id": "member-2",
+          "name": "Dr. M. Vaitheeswaran",
+          "role": "Vice President",
+          "designation": "Officer on Special Duty",
+          "department": "MA&WS - Government of Tamil Nadu",
+          "departmentShortName": "MA&WS",
+          "photo": "/organisation/members/member-2.png"
+        },
+        {
+          "id": "member-3",
+          "name": "Dr. V. Murugesan",
+          "role": "Secretary",
+          "designation": "Chief Engineer (Rtd)",
+          "departmentShortName": "DTP",
+          "organization": "Directorate of Town Panchayat Chennai",
+          "photo": "/organisation/members/member-3.png"
+        },
+        {
+          "id": "member-4",
+          "name": "Er. C. Kannan",
+          "role": "Treasurer",
+          "designation": "Superintending Engineer",
+          "department": "Vellore Corporation",
+          "departmentShortName": "Vellore Corporation",
+          "photo": "/organisation/members/member-4.png"
+        },
+        {
+          "id": "member-5",
+          "name": "Er. M. Saravanan",
+          "role": "EC Member",
+          "designation": "Superintending Engineer",
+          "department": "Greater Chennai Corporation",
+          "departmentShortName": "Mech GCC",
+          "photo": "/organisation/members/member-5.png"
+        },
+        {
+          "id": "member-6",
+          "name": "Er. K. Devendiran",
+          "role": "EC Member",
+          "designation": "Electrical Engineer",
+          "department": "Greater Chennai Corporation",
+          "departmentShortName": "GCC",
+          "photo": "/organisation/members/member-6.png"
+        },
+        {
+          "id": "member-7",
+          "name": "Er. L. Gopalakrishnan",
+          "role": "EC Member",
+          "designation": "Deputy Director / Planning (Rtd)",
+          "organization": "Office of DMA Chennai",
+          "photo": "/organisation/members/member-7.png"
+        }
+      ]
+    },
+    {
+      "id": "committee-pink",
+      "name": "Governing Council Committee",
+      "shortname": "Governing Council Committee Members(EC & GC Members)",
+      "color": "pink",
+      "type": "committee",
+      "children": [
+        {
+          "id": "member-1",
+          "name": "Er. T. Gnanvel",
+          "role": "President",
+          "profileDesignation": "Chief Engineer GCC",
+          "designation": "Chief Engineer",
+          "department": "Greater Chennai Corporation",
+          "departmentShortName": "GCC",
+          "photo": "/organisation/members/member-1.png"
+        },
+        {
+          "id": "member-2",
+          "name": "Dr. M. Vaitheeswaran",
+          "role": "Vice President",
+          "designation": "Officer on Special Duty",
+          "department": "MA&WS - Government of Tamil Nadu",
+          "departmentShortName": "MA&WS",
+          "photo": "/organisation/members/member-2.png"
+        },
+        {
+          "id": "member-3",
+          "name": "Dr. V. Murugesan",
+          "role": "Secretary",
+          "designation": "Chief Engineer (Rtd)",
+          "departmentShortName": "DTP",
+          "organization": "Directorate of Town Panchayat Chennai",
+          "photo": "/organisation/members/member-3.png"
+        },
+        {
+          "id": "member-4",
+          "name": "Er. C. Kannan",
+          "role": "Treasurer",
+          "designation": "Superintending Engineer",
+          "department": "Vellore Corporation",
+          "departmentShortName": "Vellore Corporation",
+          "photo": "/organisation/members/member-4.png"
+        },
+        {
+          "id": "member-5",
+          "name": "Er. M. Saravanan",
+          "role": "EC Member",
+          "designation": "Superintending Engineer",
+          "department": "Greater Chennai Corporation",
+          "departmentShortName": "Mech GCC",
+          "photo": "/organisation/members/member-5.png"
+        },
+        {
+          "id": "member-6",
+          "name": "Er. K. Devendiran",
+          "role": "EC Member",
+          "designation": "Electrical Engineer",
+          "department": "Greater Chennai Corporation",
+          "departmentShortName": "GCC",
+          "photo": "/organisation/members/member-6.png"
+        },
+        {
+          "id": "member-7",
+          "name": "Er. L. Gopalakrishnan",
+          "role": "EC Member",
+          "designation": "Deputy Director / Planning (Rtd)",
+          "organization": "Office of DMA Chennai",
+          "photo": "/organisation/members/member-7.png"
+        },
+        {
+          "id": "member-8",
+          "name": "Er. J. Subramanian",
+          "role": "GC Member",
+          "designation": "Executive Engineer",
+          "department": "Town Panchayat",
+          "departmentShortName": "Trichy Zone",
+          "photo": "/organisation/members/member-8.png"
+        },
+        {
+          "id": "member-9",
+          "name": "Er. K. Boopathy",
+          "role": "GC Member",
+          "designation": "Superintending Engineer (Rtd)",
+          "photo": "/organisation/members/member-9.png"
+        },
+        {
+          "id": "member-10",
+          "name": "Er. V. Hemalatha",
+          "role": "GC Member",
+          "designation": "Executive Engineer",
+          "department": "Storm Water Department",
+          "departmentShortName": "GCC",
+          "photo": "/organisation/members/member-10.png"
+        },
+        {
+          "id": "member-11",
+          "name": "Er. V. Srinivasan",
+          "role": "GC Member",
+          "designation": "Regional Executive Engineer",
+          "department": "O/O RDMA",
+          "departmentShortName": "Madurai",
+          "photo": "/organisation/members/member-11.png"
+        },
+        {
+          "id": "member-12",
+          "name": "Er. P. Pradhan Babu",
+          "role": "GC Member",
+          "designation": "Assistant Engineer",
+          "department": "Thanjavur Corporation",
+          "photo": "/organisation/members/member-12.png"
+        },
+        {
+          "id": "member-13",
+          "name": "Er. P. Nalini",
+          "role": "GC Member",
+          "designation": "Assistant Executive Engineer",
+          "department": "O/O DMA",
+          "departmentShortName": "Chennai",
+          "photo": "/organisation/members/member-13.png"
+        },
+        {
+          "id": "member-14",
+          "name": "Dr. R. Ragunathan",
+          "role": "Convener",
+          "designation": "Chief Engineer (Rtd)",
+          "department": "O/O CMA",
+          "photo": "/organisation/members/member-14.png"
+        },
+        {
+          "id": "member-15",
+          "name": "Er. A. Shanmugam",
+          "role": "GC Member",
+          "designation": "Superintending Engineer (Rtd)",
+          "photo": "/organisation/members/member-15.png"
+        },
+        {
+          "id": "member-16",
+          "name": "Er. D. Rajendran",
+          "role": "GC Member",
+          "profileDesignation": "Sr VP TNUIFSL",
+          "designation": "Sr VP",
+          "department": "TNUIFSL",
+          "departmentShortName": "TNUIFSL",
+          "photo": ""
+        },
+        {
+          "id": "member-17",
+          "name": "Dr. Murugan",
+          "role": "GC Member",
+          "profileDesignation": "GM TUFIDCO",
+          "designation": "GM",
+          "department": "TUFIDCO",
+          "departmentShortName": "TUFIDCO",
+          "photo": ""
+        }
+      ]
+    }
+  ],
+  "zones": [
+    {
+      "name": "North Zone",
+      "districts": "8 Districts",
+      "color": "#E74C3C"
+    },
+    {
+      "name": "East Zone",
+      "districts": "7 Districts",
+      "color": "#3498DB"
+    },
+    {
+      "name": "Central Zone",
+      "districts": "7 Districts",
+      "color": "#F1C40F"
+    },
+    {
+      "name": "West Zone",
+      "districts": "8 Districts",
+      "color": "#70BF57"
+    },
+    {
+      "name": "South Zone",
+      "districts": "8 Districts",
+      "color": "#8850A5"
+    }
+  ],
+  "conveners": [
+    {
+      "zone": "North Zone",
+      "name": "Er V Hemalatha",
+      "designation": "EE GCC"
+    },
+    {
+      "zone": "South Zone",
+      "name": "Er Srinivasan",
+      "designation": "REE Madurai"
+    },
+    {
+      "zone": "East Zone",
+      "name": "Er Pradhan Babu",
+      "designation": "AE Thanjavur Corporation"
+    },
+    {
+      "zone": "West Zone",
+      "name": "Er K Boopathi",
+      "designation": "Retd SE Coimbatore Corporation"
+    },
+    {
+      "zone": "Central Zone",
+      "name": "Er J Subramanian",
+      "designation": "EE Trichy Corporation"
+    }
+  ],
+  "regionalMap": "/organisation/tn-regional-division.jpeg"
+}

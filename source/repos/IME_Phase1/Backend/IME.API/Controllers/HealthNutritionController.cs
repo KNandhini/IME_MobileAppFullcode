@@ -156,6 +156,7 @@ public class HealthNutritionController : ControllerBase
 
     // ── POST /api/healthnutrition ────────────────────────────
     [HttpPost]
+    [Authorize(Policy = "ManagePodcasts")]
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<ApiResponse<object>>> Create([FromForm] HealthNutritionCreateRequest request)
     {
@@ -230,6 +231,7 @@ public class HealthNutritionController : ControllerBase
 
     // ── PUT /api/healthnutrition/{id} ────────────────────────
     [HttpPut("{id}")]
+    [Authorize(Policy = "ManagePodcasts")]
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<ApiResponse<object>>> Update(long id, [FromForm] HealthNutritionUpdateRequest request)
     {
@@ -293,6 +295,7 @@ public class HealthNutritionController : ControllerBase
 
     // ── DELETE /api/healthnutrition/{id} ─────────────────────
     [HttpDelete("{id}")]
+    [Authorize(Policy = "ManagePodcasts")]
     public async Task<ActionResult<ApiResponse<object>>> Delete(long id)
     {
         try

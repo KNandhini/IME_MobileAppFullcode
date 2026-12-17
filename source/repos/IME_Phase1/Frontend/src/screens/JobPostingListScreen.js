@@ -7,7 +7,6 @@ import { View, FlatList, TouchableOpacity, Alert, StatusBar, ActivityIndicator, 
 import { AppText as Text } from '../components/IMEText';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { useAuth } from '../context/AuthContext';
 import { jobPostingService } from '../services/jobpostingService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../utils/api';
@@ -28,42 +27,30 @@ const NAVY = COLORS.dark;
 const GOLD = COLORS.accent;
 
 const JobPostingListScreen = ({ navigation }) => {
-  const { user } = useAuth();
-const insets = useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
   const [jobs,       setJobs]       = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [clubId,     setClubId]     = useState(null);
-  const [clubName,   setClubName]   = useState('');
-const [currentUserName, setCurrentUserName] = useState('');
-const [isUnemployed, setIsUnemployed] = useState(false);
-const [isStudent, setIsStudent] = useState(false);
-const [search, setSearch] = useState('');
+  const [viewer, setViewer] = useState(null);
+  const currentUserName = viewer?.fullName || viewer?.name || '';
+  const role = (viewer?.roleName || viewer?.role || '').trim().toLowerCase();
+  const isStudent = role === 'student' || Number(viewer?.roleId) === 6;
+  const isUnemployed = viewer?.occupation?.toLowerCase() === 'unemployed';
+  const canAdd = !!viewer && !isStudent && !isUnemployed;
+  const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
   const filteredJobs = query
     ? jobs.filter((item) => [item.jobTitle, item.companyName, item.location, item.employmentType, item.workMode, item.salaryPackage]
         .some((value) => String(value ?? '').toLowerCase().includes(query)))
     : jobs;
 
-  // ── Bootstrap club info from AsyncStorage (same pattern as AchievementFormScreen) ──
-  const getClubId = async () => {
-  const raw = await AsyncStorage.getItem('userData');
-  if (!raw) return null;
-  const parsed = JSON.parse(raw);
-  setClubName(parsed.clubName || '');
-  setCurrentUserName(parsed.fullName || parsed.name || '');
-  setIsUnemployed(parsed?.occupation?.toLowerCase() === 'unemployed');
-  const role = (parsed.roleName || parsed.role || '').trim().toLowerCase();
-  setIsStudent(role === 'student');
-  return parsed.clubId || null;
-};
-
   const loadJobs = useCallback(async () => {
     try {
-      const id = clubId || await getClubId();
-      if (!id) return;
-      setClubId(id);
-      const res = await jobPostingService.getAll(id);
+      const raw = await AsyncStorage.getItem('userData');
+      const profile = raw ? JSON.parse(raw) : null;
+      setViewer(profile);
+      // The existing API expects an integer even for viewers without a club.
+      const res = await jobPostingService.getAll(profile?.clubId || 0);
       if (res?.data) setJobs(res.data);
     } catch (err) {
       Alert.alert('Error', 'Failed to load job postings.');
@@ -71,7 +58,7 @@ const [search, setSearch] = useState('');
       setLoading(false);
       setRefreshing(false);
     }
-  }, [clubId]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -142,7 +129,7 @@ await jobPostingService.delete(job.jobPostingId, currentUserName);
       <View style={styles.cardBody}>
         <View style={styles.cardHeaderRow}>
   <Text style={styles.cardTitle} numberOfLines={1}>{item.jobTitle}</Text>
-  {!isUnemployed && !isStudent && (
+  {canAdd && !!viewer.clubId && Number(item.clubId) === Number(viewer.clubId) && (
     <View style={styles.actionRow}>
       <TouchableOpacity
         style={styles.iconBtn}
@@ -208,7 +195,7 @@ await jobPostingService.delete(job.jobPostingId, currentUserName);
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Job Postings</Text>
-          {clubName ? <Text style={styles.headerSub}>{clubName}</Text> : null}
+          <Text style={styles.headerSub}>All clubs</Text>
         </View>
       </GradientHeader>
 
@@ -237,7 +224,7 @@ await jobPostingService.delete(job.jobPostingId, currentUserName);
             <View style={styles.centered}>
               <Text style={{ fontSize: 40, marginBottom: 12 }}>💼</Text>
               <Text style={styles.emptyText}>No job postings yet.</Text>
-              {!isStudent && (
+              {canAdd && (
                 <Text style={styles.emptySubText}>Tap + to add your first one.</Text>
               )}
             </View>
@@ -246,7 +233,7 @@ await jobPostingService.delete(job.jobPostingId, currentUserName);
       )}
 
       {/* Floating add button */}
-      {!isUnemployed && !isStudent && (
+      {canAdd && (
   <TouchableOpacity style={[styles.fab,{ bottom: 0 + insets.bottom }]} onPress={handleAdd} activeOpacity={0.85}>
     <MaterialCommunityIcons name="plus" size={30} color="#fff" />
   </TouchableOpacity>

@@ -8,6 +8,33 @@ namespace IME.Infrastructure.Repositories;
 
 public class ChatRepository : IChatRepository
 {
+    private const string EligibleMembers = """
+        (SELECT m.MemberId FROM dbo.tbl_Members m
+         INNER JOIN dbo.tbl_Users u ON u.UserId = m.UserId
+         WHERE u.RoleId IN (1, 2))
+        """;
+
+    private const string EligibleConversations = $"""
+        (SELECT chat.* FROM dbo.tbl_chat_conversations chat
+         INNER JOIN {EligibleMembers} firstMember ON firstMember.MemberId = chat.Member1Id
+         INNER JOIN {EligibleMembers} secondMember ON secondMember.MemberId = chat.Member2Id)
+        """;
+
+    public async Task<List<int>> GetEligibleMemberIdsAsync(int? memberId)
+    {
+        using var connection = await _dbContext.CreateOpenConnectionAsync();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            SELECT MemberId FROM {EligibleMembers} AS m
+            WHERE @MemberId IS NULL OR MemberId = @MemberId;
+            """;
+        command.Parameters.Add("@MemberId", System.Data.SqlDbType.Int).Value = (object?)memberId ?? DBNull.Value;
+        using var reader = await command.ExecuteReaderAsync();
+        var ids = new List<int>();
+        while (await reader.ReadAsync()) ids.Add(reader.GetInt32(0));
+        return ids;
+    }
+
     private readonly DatabaseContext _dbContext;
 
     public ChatRepository(DatabaseContext dbContext)
@@ -19,10 +46,10 @@ public class ChatRepository : IChatRepository
     {
         using var connection = await _dbContext.CreateOpenConnectionAsync();
         using var command = connection.CreateCommand();
-        command.CommandText = """
+        command.CommandText = $"""
             SELECT COUNT(*)
             FROM dbo.tbl_chat_messages AS msg
-            INNER JOIN dbo.tbl_chat_conversations AS chat ON chat.ConversationId = msg.ConversationId
+            INNER JOIN {EligibleConversations} AS chat ON chat.ConversationId = msg.ConversationId
             WHERE (msg.IsRead = 0 OR msg.IsRead IS NULL) AND msg.SenderId <> @MemberId
               AND @MemberId IN (chat.Member1Id, chat.Member2Id);
             """;
@@ -34,11 +61,11 @@ public class ChatRepository : IChatRepository
     {
         using var connection = await _dbContext.CreateOpenConnectionAsync();
         using var command = connection.CreateCommand();
-        command.CommandText = """
+        command.CommandText = $"""
             UPDATE msg
             SET IsRead = 1
             FROM dbo.tbl_chat_messages AS msg
-            INNER JOIN dbo.tbl_chat_conversations AS chat ON chat.ConversationId = msg.ConversationId
+            INNER JOIN {EligibleConversations} AS chat ON chat.ConversationId = msg.ConversationId
             WHERE msg.ConversationId = @ConversationId AND msg.MessageId <= @ThroughMessageId
               AND (msg.IsRead = 0 OR msg.IsRead IS NULL) AND msg.SenderId <> @MemberId
               AND @MemberId IN (chat.Member1Id, chat.Member2Id);
@@ -54,6 +81,12 @@ public class ChatRepository : IChatRepository
         var spName = SPNames.SP_GETORCREATECONVERSATION;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
         using var command    = _dbContext.CreateStoredProcCommand(spName, connection);
+        using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            IF (SELECT COUNT(*) FROM {EligibleMembers} AS m
+                WHERE m.MemberId IN (@MyMemberId, @OtherMemberId)) = 2
+                EXEC dbo.sp_GetOrCreateConversation @MyMemberId = @MyMemberId, @OtherMemberId = @OtherMemberId;
+            """;
 
         command.Parameters.AddWithValue("@MyMemberId",    myMemberId);
         command.Parameters.AddWithValue("@OtherMemberId", otherMemberId);
@@ -88,7 +121,7 @@ public class ChatRepository : IChatRepository
         var direction = afterMessageId.HasValue ? "ASC" : "DESC";
         command.CommandText = $"""
             SELECT c.ConversationId
-            FROM dbo.tbl_chat_conversations AS c
+            FROM {EligibleConversations} AS c
             WHERE c.ConversationId = @ConversationId AND @MemberId IN (c.Member1Id, c.Member2Id);
 
             SELECT page.*
@@ -97,7 +130,7 @@ public class ChatRepository : IChatRepository
                     COALESCE(msg.MessageText, N'') AS MessageText, msg.SentDate,
                     CAST(COALESCE(msg.IsRead, 0) AS bit) AS IsRead
                 FROM dbo.tbl_chat_messages AS msg
-                INNER JOIN dbo.tbl_chat_conversations AS c ON c.ConversationId = msg.ConversationId
+                INNER JOIN {EligibleConversations} AS c ON c.ConversationId = msg.ConversationId
                 LEFT JOIN dbo.tbl_Members AS member ON member.MemberId = msg.SenderId
                 WHERE msg.ConversationId = @ConversationId AND @MemberId IN (c.Member1Id, c.Member2Id)
                 {cursorFilter}
@@ -140,11 +173,12 @@ public class ChatRepository : IChatRepository
     {
         using var connection = await _dbContext.CreateOpenConnectionAsync();
         using var command = connection.CreateCommand();
-        command.CommandText = """
+        command.CommandText = $"""
             SELECT CASE WHEN Member1Id = @SenderId THEN Member2Id ELSE Member1Id END
-            FROM dbo.tbl_chat_conversations
+            FROM {EligibleConversations} AS c
             WHERE ConversationId = @ConversationId AND @SenderId IN (Member1Id, Member2Id);
 
+            IF @@ROWCOUNT = 0 RETURN;
             EXEC dbo.sp_SendChatMessage @ConversationId, @SenderId, @MessageText, @SentDate;
             """;
 
@@ -173,13 +207,13 @@ public class ChatRepository : IChatRepository
 
         using var connection = await _dbContext.CreateOpenConnectionAsync();
         using var command = connection.CreateCommand();
-        command.CommandText = """
+        command.CommandText = $"""
             SELECT c.ConversationId, other.MemberId AS OtherMemberId,
                 other.FullName AS OtherMemberName, u.Email AS OtherMemberEmail,
                 latest.SentDate AS LastMessageDate, latest.MessageText AS LastMessage,
                 COALESCE(unread.UnreadCount, 0) AS UnreadCount,
                 unread.MessageText AS LastUnreadMessage, unread.SentDate AS LastUnreadMessageDate
-            FROM dbo.tbl_chat_conversations AS c
+            FROM {EligibleConversations} AS c
             INNER JOIN dbo.tbl_Members AS other
                 ON other.MemberId = CASE WHEN c.Member1Id = @MemberId THEN c.Member2Id ELSE c.Member1Id END
             LEFT JOIN dbo.tbl_Users AS u ON u.UserId = other.UserId

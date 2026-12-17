@@ -1037,7 +1037,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
 
         </Field>
 {/* ── Club Logo — moved here, styled like AddAdminScreen's photo picker ── */}
-  <Text style={styles.logoLabel}>Club Logo (Optional)</Text>
+  <Text style={styles.logoLabel}>Region Logo (Optional)</Text>
   <TouchableOpacity style={styles.logoPickerRow} onPress={pickLogo}>
     {logoSource ? (
       <Image source={logoSource} style={styles.logoPreview} />
@@ -1048,7 +1048,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
     )}
     <View style={styles.logoPickerText}>
       <Text style={styles.logoPickerTitle}>
-        {logoSource ? 'Logo selected' : 'Upload club logo'}
+        {logoSource ? 'Logo selected' : 'Upload Region logo'}
       </Text>
       <Text style={styles.logoPickerHint}>
         {logoSource ? 'Tap to change' : 'Tap to choose from gallery'}
@@ -1133,7 +1133,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
       {/* ── Club Type Modal ── */}
       <PickerModal
         visible={typeModal}
-        title="Select Club Type"
+        title="Select Region Type"
         items={CLUB_TYPES.map(t => ({ id: t, label: t }))}
         keyProp="id"
         labelProp="label"
