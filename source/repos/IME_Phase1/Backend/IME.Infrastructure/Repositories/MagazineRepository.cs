@@ -6,6 +6,7 @@ using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -16,9 +17,10 @@ public class MagazineRepository(DatabaseContext dbContext) : IMagazineRepository
     // ── GET ALL ───────────────────────────────────────────────
     public async Task<List<MagazineDTO>> GetAllMagazinesAsync()
     {
+        var spName = SPNames.SP_GETALLMAGAZINES;
         var list = new List<MagazineDTO>();
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllMagazines", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
             list.Add(MapMagazine(reader));
@@ -28,8 +30,9 @@ public class MagazineRepository(DatabaseContext dbContext) : IMagazineRepository
     // ── GET BY ID ─────────────────────────────────────────────
     public async Task<MagazineDetailDTO?> GetMagazineByIdAsync(int magazineId)
     {
+        var spName = SPNames.SP_GETMAGAZINEBYID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetMagazineById", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MagazineId", magazineId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -59,8 +62,9 @@ public class MagazineRepository(DatabaseContext dbContext) : IMagazineRepository
     // ── CREATE ────────────────────────────────────────────────
     public async Task<int> CreateMagazineAsync(Magazine magazine)
     {
+        var spName = SPNames.SP_CREATEMAGAZINE;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreateMagazine", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@Title", magazine.Title);
         command.Parameters.AddWithValue("@Description", (object?)magazine.Description ?? DBNull.Value);
         command.Parameters.AddWithValue("@IssueNumber", (object?)magazine.IssueNumber ?? DBNull.Value);
@@ -74,8 +78,9 @@ public class MagazineRepository(DatabaseContext dbContext) : IMagazineRepository
     // ── UPDATE ────────────────────────────────────────────────
     public async Task<bool> UpdateMagazineAsync(Magazine magazine)
     {
+        var spName = SPNames.SP_UPDATEMAGAZINE;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_UpdateMagazine", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MagazineId", magazine.MagazineId);
         command.Parameters.AddWithValue("@Title", magazine.Title);
         command.Parameters.AddWithValue("@Description", (object?)magazine.Description ?? DBNull.Value);
@@ -92,8 +97,9 @@ public class MagazineRepository(DatabaseContext dbContext) : IMagazineRepository
     // ── DELETE ────────────────────────────────────────────────
     public async Task<bool> DeleteMagazineAsync(int magazineId)
     {
+        var spName = SPNames.SP_DELETEMAGAZINE;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteMagazine", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MagazineId", magazineId);
         using var reader = await command.ExecuteReaderAsync();
         if (await reader.ReadAsync())
@@ -104,9 +110,10 @@ public class MagazineRepository(DatabaseContext dbContext) : IMagazineRepository
     // ── GET ATTACHMENTS ───────────────────────────────────────
     public async Task<List<MagazineAttachmentDTO>> GetMagazineAttachmentsAsync(int magazineId)
     {
+        var spName = SPNames.SP_GETMAGAZINEATTACHMENTS;
         var list = new List<MagazineAttachmentDTO>();
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetMagazineAttachments", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MagazineId", magazineId);
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
@@ -126,8 +133,9 @@ public class MagazineRepository(DatabaseContext dbContext) : IMagazineRepository
     public async Task<MagazineAttachmentDTO> AddMagazineAttachmentAsync(
         int magazineId, string fileName, string filePath, int uploadedBy)
     {
+        var spName = SPNames.SP_ADDMAGAZINEATTACHMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_AddMagazineAttachment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MagazineId", magazineId);
         command.Parameters.AddWithValue("@FileName", fileName);
         command.Parameters.AddWithValue("@FilePath", filePath);
@@ -147,8 +155,9 @@ public class MagazineRepository(DatabaseContext dbContext) : IMagazineRepository
     // ── DELETE ATTACHMENT ─────────────────────────────────────
     public async Task<bool> DeleteMagazineAttachmentAsync(int attachmentId)
     {
+        var spName = SPNames.SP_DELETEMAGAZINEATTACHMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteMagazineAttachment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@AttachmentId", attachmentId);
         using var reader = await command.ExecuteReaderAsync();
         if (await reader.ReadAsync())
@@ -175,9 +184,10 @@ public class MagazineRepository(DatabaseContext dbContext) : IMagazineRepository
     // ── GET FORUM DISCUSSION ───────────────────────────────────
     public async Task<List<ForumDiscussionDto>> GetForumDiscussionAsync(int magazineId)
     {
+        var spName = SPNames.SP_FORUMDISCUSSION_GETBYMAGAZINE;
         var list = new List<ForumDiscussionDto>();
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_ForumDiscussion_GetByMagazine", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MagazineId", magazineId);
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
@@ -189,8 +199,9 @@ public class MagazineRepository(DatabaseContext dbContext) : IMagazineRepository
     public async Task<ForumDiscussionDto> AddForumDiscussionAsync(
         int magazineId, int memberId, string memberName, string comment)
     {
+        var spName = SPNames.SP_FORUMDISCUSSION_INSERT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_ForumDiscussion_Insert", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MagazineId", magazineId);
         command.Parameters.AddWithValue("@MemberId", memberId);
         command.Parameters.AddWithValue("@MemberName", memberName);

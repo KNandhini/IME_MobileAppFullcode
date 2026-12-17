@@ -1,6 +1,7 @@
 ﻿using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -17,9 +18,10 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
 
     private async Task<List<CircularDTO>> FetchCircularsAsync(int? clubId)
     {
+        var spName = SPNames.SP_GETALLCIRCULARS;
         var list = new List<CircularDTO>();
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllCirculars", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName,connection);
         if (clubId.HasValue)
             command.Parameters.AddWithValue("@ClubId", clubId.Value);
         using var reader = await command.ExecuteReaderAsync();
@@ -48,8 +50,9 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
     // ── GET BY ID ─────────────────────────────────────────────
     public async Task<CircularDetailDTO?> GetCircularByIdAsync(int circularId)
     {
+        var spName = SPNames.SP_GETCIRCULARBYID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetCircularById", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName,connection);
         command.Parameters.AddWithValue("@CircularId", circularId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -83,8 +86,9 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
         string title, string? description, string? circularNumber,
         DateTime publishDate, int createdBy, int? clubId = null, string visibility = "Public(All Clubs)")
     {
+        var spName = SPNames.SP_CREATECIRCULAR;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreateCircular", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@Title",          title);
         command.Parameters.AddWithValue("@Description",    (object?)description    ?? DBNull.Value);
         command.Parameters.AddWithValue("@CircularNumber", (object?)circularNumber ?? DBNull.Value);
@@ -101,8 +105,9 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
         int circularId, string title, string? description,
         string? circularNumber, DateTime publishDate, int? clubId = null, string? visibility = null )
     {
+        var spName = SPNames.SP_UPDATECIRCULAR;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_UpdateCircular", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@CircularId",     circularId);
         command.Parameters.AddWithValue("@Title",          title);
         command.Parameters.AddWithValue("@Description",    (object?)description    ?? DBNull.Value);
@@ -116,8 +121,9 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
     // ── DELETE ────────────────────────────────────────────────
     public async Task DeleteCircularAsync(int circularId)
     {
+        var spName = SPNames.SP_DELETECIRCULAR;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteCircular", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@CircularId", circularId);
         await command.ExecuteNonQueryAsync();
     }
@@ -126,8 +132,9 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
     public async Task<List<AttachmentDTO>> GetCircularAttachmentsAsync(int circularId)
     {
         var list = new List<AttachmentDTO>();
+        var spName = SPNames.SP_GETCIRCULARATTACHMENTS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetCircularAttachments", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@CircularId", circularId);
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
@@ -147,8 +154,9 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
     public async Task<AttachmentDTO> AddCircularAttachmentAsync(
         int circularId, string fileName, string filePath)
     {
+        var spName = SPNames.SP_ADDCIRCULARATTACHMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_AddCircularAttachment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@CircularId", circularId);
         command.Parameters.AddWithValue("@FileName", fileName);
         command.Parameters.AddWithValue("@FilePath", filePath);
@@ -164,8 +172,9 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
     // ── DELETE ATTACHMENT ─────────────────────────────────────
     public async Task DeleteCircularAttachmentAsync(int attachmentId)
     {
+        var spName = SPNames.SP_DELETECIRCULARATTACHMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteCircularAttachment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@AttachmentId", attachmentId);
         await command.ExecuteNonQueryAsync();
     }

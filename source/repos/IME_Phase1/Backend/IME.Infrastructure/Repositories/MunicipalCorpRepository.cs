@@ -2,6 +2,7 @@ using System.Data;
 using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -17,8 +18,9 @@ public class MunicipalCorpRepository : IMunicipalCorpRepository
     public async Task<List<DistrictDTO>> GetDistrictsAsync(int stateId)
     {
         var list = new List<DistrictDTO>();
+        var spName = SPNames.SP_GETDISTRICTS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetDistricts", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@StateId", stateId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -37,8 +39,9 @@ public class MunicipalCorpRepository : IMunicipalCorpRepository
     public async Task<List<MunicipalCorpDTO>> GetMunicipalCorpsAsync(int districtId)
     {
         var list = new List<MunicipalCorpDTO>();
+        var spName = SPNames.SP_GETMUNICIPALCORPS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetMunicipalCorps", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@DistrictId", districtId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -50,8 +53,9 @@ public class MunicipalCorpRepository : IMunicipalCorpRepository
 
     public async Task<MunicipalCorpDTO?> GetMunicipalCorpByIdAsync(int corpId)
     {
+        var spName = SPNames.SP_GETMUNICIPALCORPBYID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetMunicipalCorpById", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@CorpId", corpId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -64,8 +68,9 @@ public class MunicipalCorpRepository : IMunicipalCorpRepository
     public async Task<List<MunicipalCorpDTO>> GetMunicipalCorpsByStateAsync(int stateId)
     {
         var list = new List<MunicipalCorpDTO>();
+        var spName = SPNames.SP_GETMUNICIPALCORPSBYSTATE;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetMunicipalCorpsByState", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@StateId", stateId);
 
         using var reader = await command.ExecuteReaderAsync();

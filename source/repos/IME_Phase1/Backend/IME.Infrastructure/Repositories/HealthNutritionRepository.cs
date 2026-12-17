@@ -7,6 +7,7 @@ using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -17,9 +18,10 @@ public class HealthNutritionRepository(DatabaseContext dbContext) : IHealthNutri
     // ── GET ALL ───────────────────────────────────────────────
     public async Task<List<HealthNutritionDTO>> GetAllAsync()
     {
+        var spName = SPNames.SP_GETALLHEALTHNUTRITION;
         var list = new List<HealthNutritionDTO>();
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllHealthNutrition", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
@@ -31,8 +33,9 @@ public class HealthNutritionRepository(DatabaseContext dbContext) : IHealthNutri
     // ── GET BY ID ─────────────────────────────────────────────
     public async Task<HealthNutritionDetailDTO?> GetByIdAsync(long id)
     {
+        var spName = SPNames.SP_GETHEALTHNUTRITIONBYID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetHealthNutritionById", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@id", id);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -60,8 +63,9 @@ public class HealthNutritionRepository(DatabaseContext dbContext) : IHealthNutri
     // ── CREATE ────────────────────────────────────────────────
     public async Task<HealthNutrition> CreateAsync(HealthNutrition item)
     {
+        var spName = SPNames.SP_CREATEHEALTHNUTRITION;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreateHealthNutrition", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@title", item.Title);
         command.Parameters.AddWithValue("@description", item.Description);
@@ -87,8 +91,9 @@ public class HealthNutritionRepository(DatabaseContext dbContext) : IHealthNutri
     // ── UPDATE ────────────────────────────────────────────────
     public async Task<(bool Success, string? OldAttachment)> UpdateAsync(HealthNutrition item)
     {
+        var spName = SPNames.SP_UPDATEHEALTHNUTRITION;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_UpdateHealthNutrition", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@id", item.Id);
         command.Parameters.AddWithValue("@title", item.Title);
@@ -122,8 +127,9 @@ public class HealthNutritionRepository(DatabaseContext dbContext) : IHealthNutri
     // ── DELETE ────────────────────────────────────────────────
     public async Task<(bool Success, string? Attachment)> DeleteAsync(long id)
     {
+        var spName = SPNames.SP_DELETEHEALTHNUTRITION;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteHealthNutrition", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@id", id);
 
         var attachmentParam = new SqlParameter("@attachment", SqlDbType.NVarChar, 500)

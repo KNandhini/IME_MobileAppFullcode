@@ -3,14 +3,16 @@
 
 using System.Data;
 using System.Data.SqlClient;
+using DocumentFormat.OpenXml.InkML;
 using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
-public class AchievementRepository(DatabaseContext dbContext) : IAchievementRepository
+ public class AchievementRepository(DatabaseContext dbContext) : IAchievementRepository
 {
     private readonly DatabaseContext _dbContext = dbContext;
 
@@ -18,19 +20,35 @@ public class AchievementRepository(DatabaseContext dbContext) : IAchievementRepo
     public async Task<List<AchievementDTO>> GetAllAchievementsAsync()
     {
         var list = new List<AchievementDTO>();
+        var spName = SPNames.SP_GETALLACHIEVEEMENTS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllAchievements", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
             list.Add(MapAchievement(reader));
         return list;
     }
+/*public class AchievementRepository: IAchievementRepository
+    {
+    private readonly DatabaseContext _dbContext;
+
+    public AchievementRepository(DatabaseContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+    public async Task<IEnumerable<Achievement>> GetAllAchievementsAsync(int? id)
+    {
+        var spName = SPNames.SP_GETALLACHIEVEEMENTS;
+        return await Task.Factory.StartNew(() => _dbContext.Connection.Query<Achievement>(spName,
+                new { Id = id }, commandType: CommandType.StoredProcedure).ToList());
+*/
 
     // ── GET BY ID ─────────────────────────────────────────────
     public async Task<AchievementDetailDTO?> GetAchievementByIdAsync(int achievementId)
     {
+        var spName = SPNames.SP_GETACHIEVEMENTBYID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAchievementById", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@AchievementId", achievementId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -58,8 +76,9 @@ public class AchievementRepository(DatabaseContext dbContext) : IAchievementRepo
     // ── CREATE ────────────────────────────────────────────────
     public async Task<int> CreateAchievementAsync(Achievement achievement)
     {
+        var spName = SPNames.SP_CREATEACHIEVEMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreateAchievement", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MemberId", achievement.MemberId);
         command.Parameters.AddWithValue("@PhotoPath", (object?)achievement.PhotoPath ?? DBNull.Value);
         command.Parameters.AddWithValue("@Title", achievement.Title);
@@ -73,8 +92,9 @@ public class AchievementRepository(DatabaseContext dbContext) : IAchievementRepo
     // ── UPDATE ────────────────────────────────────────────────
     public async Task<bool> UpdateAchievementAsync(Achievement achievement)
     {
+        var spName = SPNames.SP_UPDATEACHIEVEMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_UpdateAchievement", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@AchievementId", achievement.AchievementId);
         command.Parameters.AddWithValue("@MemberId", achievement.MemberId);
         command.Parameters.AddWithValue("@Title", achievement.Title);
@@ -90,8 +110,9 @@ public class AchievementRepository(DatabaseContext dbContext) : IAchievementRepo
     // ── DELETE ────────────────────────────────────────────────
     public async Task<bool> DeleteAchievementAsync(int achievementId)
     {
+        var SpName = SPNames.SP_DELETEACHIEVEMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteAchievement", connection);
+        using var command = _dbContext.CreateStoredProcCommand(SpName, connection);
         command.Parameters.AddWithValue("@AchievementId", achievementId);
         using var reader = await command.ExecuteReaderAsync();
         if (await reader.ReadAsync())

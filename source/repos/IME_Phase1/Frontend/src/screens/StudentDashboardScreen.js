@@ -16,6 +16,7 @@ const STUDENT_MENU = [
   { title: 'Activity',      route: 'Activities',     icon: '📅', params: {} },
   { title: 'Job Postings',  route: 'JobPostingList',  icon: '💼', params: {} },
   { title: 'Magazine',      route: 'Magazines',       icon: '📰', params: {} },
+  { title: 'Podcasts',          route: 'HealthNutrition',   icon: '🎙️', params: {} },
    { title: 'Support Services',  route: 'Support',           icon: '🤝', params: {} },
 ];
 

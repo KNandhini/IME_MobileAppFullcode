@@ -4,6 +4,11 @@ import { toSafeServiceError } from '../utils/errorHandler';
 export const CHAT_POLL_INTERVAL_MS = 3000;
 
 export const chatService = {
+  getEligibleMemberIds: async memberId => {
+    const response = await api.get('/chat/eligible-members', { params: { memberId } });
+    return new Set(response.data.map(String));
+  },
+
   waitForUpdate: async (signal) => {
     const response = await api.get('/chat/updates', { signal });
     return response.status === 200;

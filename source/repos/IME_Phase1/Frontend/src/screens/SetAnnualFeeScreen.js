@@ -9,6 +9,7 @@ import { SetAnnualFeeScreenStyles as styles } from './screenStyles';
 import { getSafeErrorMessage } from '../utils/errorHandler';
 import DOBField from '../components/DOBField';
 
+// Local date as YYYY-MM-DD (no timezone shift, unlike toISOString()).
 const formatDate = (date) => {
   if (!date) return '';
   const y = date.getFullYear();
@@ -157,8 +158,11 @@ const SetAnnualFeeScreen = () => {
     if (!selectedRoleId) {
       e.category = 'Please select a membership category.';
     }
-    if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+    const parsedAmount = parseFloat(amount);
+    if (!amount || isNaN(parsedAmount) || parsedAmount <= 0) {
       e.amount = 'Please enter a valid fee amount.';
+    } else if (!/^\d+(\.\d{1,2})?$/.test(String(amount).trim())) {
+      e.amount = 'Amount can have at most 2 decimal places.';
     }
     if (!effectiveFrom) {
       e.effectiveFrom = 'Please select Effective From date.';
@@ -167,10 +171,13 @@ const SetAnnualFeeScreen = () => {
     if (Object.keys(e).length > 0) return;
 
     const categoryLabel = categories.find(c => c.roleId === selectedRoleId)?.label;
+    const isFuture = formatDate(effectiveFrom) > formatDate(new Date());
 
     Alert.alert(
       'Confirm',
-      `Set ${categoryLabel} membership fee to ₹${amount} effective from ${formatDate(effectiveFrom)}?`,
+      isFuture
+        ? `Schedule ${categoryLabel} membership fee ₹${amount} from ${formatDate(effectiveFrom)}? The current fee stays active until then.`
+        : `Set ${categoryLabel} membership fee to ₹${amount} effective from ${formatDate(effectiveFrom)}?`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Confirm', onPress: submitFee },
@@ -187,7 +194,13 @@ const SetAnnualFeeScreen = () => {
         effectiveFrom: formatDate(effectiveFrom),
       });
       if (res.data.success) {
-        Alert.alert('Success', 'Membership fee updated successfully.');
+        const isFuture = formatDate(effectiveFrom) > formatDate(new Date());
+        Alert.alert(
+          'Success',
+          isFuture
+            ? `New fee scheduled from ${formatDate(effectiveFrom)}. The current fee stays active until then.`
+            : 'Membership fee updated successfully.'
+        );
         setAmount('');
         setEffectiveFrom(null);
         fetchCurrentFee(selectedRoleId);
@@ -268,7 +281,7 @@ const SetAnnualFeeScreen = () => {
           {!!errors.category && <Text style={styles.field.error}>{errors.category}</Text>}
         </View>
 
-        {/* ── Current Fee Card (for the selected category) ── */}
+        {/* ── Current Fee Card (the fee active today for the selected category) ── */}
         {selectedRoleId && (
           <View style={styles.currentCard}>
             <Text style={styles.currentTitle}>
@@ -294,7 +307,12 @@ const SetAnnualFeeScreen = () => {
           <View style={styles.form}>
             <Text style={styles.sectionTitle}>Set New Fee</Text>
 
-            <Field label="Fee Amount (₹)" required error={errors.amount}>
+            <Field
+              label="Fee Amount (₹)"
+              required
+              error={errors.amount}
+              hint="Today's date applies the fee immediately. A future date schedules it."
+            >
               <StyledInput
                 placeholder="e.g. 1000"
                 keyboardType="decimal-pad"

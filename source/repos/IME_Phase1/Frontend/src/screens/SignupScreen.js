@@ -130,22 +130,18 @@ const SignupScreen = ({ navigation, route }) => {
   const [countries, setCountries] = useState([]);
   const [states, setStates] = useState([]);
   const [districts, setDistricts] = useState([]);
-  const [clubs, setClubs] = useState([]);
 
   const [countryModal, setCountryModal] = useState(false);
   const [stateModal, setStateModal] = useState(false);
   const [districtModal, setDistrictModal] = useState(false);
-  const [clubModal, setClubModal] = useState(false);
 
   const [selectedCountry, setSelectedCountry] = useState(null);
   const [selectedState, setSelectedState] = useState(null);
   const [selectedDistrict, setSelectedDistrict] = useState(null);
-  const [selectedClub, setSelectedClub] = useState(null);
 
   const [statesLoading, setStatesLoading] = useState(false);
   const [districtsLoading, setDistrictsLoading] = useState(false);
   const [districtsError, setDistrictsError] = useState(false);
-  const [clubsLoading, setClubsLoading] = useState(false);
 
 
   // Refs used to auto-select India as the default country and Tamil Nadu as
@@ -240,8 +236,6 @@ const SignupScreen = ({ navigation, route }) => {
     setSelectedState(null);
     setDistricts([]);
     setSelectedDistrict(null);
-    setSelectedClub(null);
-    setClubs([]);
     try {
       const res = await clubService.getStatesByCountry(countryId);
       if (res.success) setStates(res.data || []);
@@ -267,8 +261,6 @@ const SignupScreen = ({ navigation, route }) => {
     setDistrictsError(false);
     setDistricts([]);
     setSelectedDistrict(null);
-    setSelectedClub(null);
-    setClubs([]);
     try {
       const res = await districtService.getByState(stateId);
       if (res.success && Array.isArray(res.data)) {
@@ -287,21 +279,30 @@ const SignupScreen = ({ navigation, route }) => {
     setDistrictModal(true);
   };
 
-  const loadClubsByDistrict = async (districtId) => {
-    setClubsLoading(true);
-    setClubs([]);
-    setSelectedClub(null);
-    try {
-      const res = await clubService.getByDistrict(districtId);
-      if (res.success && res.data) {
-        setClubs(res.data);
+  const [regionResult, setRegionResult] = useState(null);
+  const district = selectedDistrict;
+  const currentRegion = district && regionResult?.district === district ? regionResult : null;
+  const regionLoading = !!district && !currentRegion;
+  const regionError = currentRegion?.error;
+  const selectedRegion = currentRegion?.region;
+
+  useEffect(() => {
+    if (!district?.id) return;
+    let active = true;
+    clubService.getByDistrict(district.id).then(res => {
+      if (!active) return;
+      const options = res.success && Array.isArray(res.data) ? res.data : null;
+      if (options?.length === 1) {
+        setRegionResult({ district, region: options[0] });
+      } else {
+        const error = !options ? 'Unable to load region. Reselect the district to retry.'
+          : options.length ? 'Multiple regions are assigned to this district. Contact an administrator.'
+          : 'No region is assigned to this district.';
+        setRegionResult({ district, error });
       }
-    } catch (e) {
-      console.warn('Clubs fetch failed:', e.message);
-    } finally {
-      setClubsLoading(false);
-    }
-  };
+    });
+    return () => { active = false; };
+  }, [district]);
 
   const handleOccupationSelect = (value) => {
     setOccupation(value);
@@ -390,7 +391,7 @@ const SignupScreen = ({ navigation, route }) => {
     if (!selectedCountry) e.country = 'Country is required';
     if (!selectedState) e.state = 'State is required';
     if (!selectedDistrict) e.district = 'Select a district';
-    if (!selectedClub) e.club = 'Please select a region';
+    if (selectedDistrict && !selectedRegion) e.club = regionError || 'Loading region...';
     if (!occupation) e.occupation = 'Occupation is required';
 
     if (showOccupationDetails) {
@@ -452,7 +453,7 @@ const SignupScreen = ({ navigation, route }) => {
     countryId: selectedCountry?.countryId ?? null,
     stateId: selectedState?.stateId ?? null,
     districtId: selectedDistrict?.id ?? null,
-    clubId: selectedClub?.clubId?.toString() ?? null,
+    clubId: selectedRegion?.clubId?.toString() ?? null,
 
     roleId: membershipCategory?.roleId,
     PANNumber: requiresPANNumber ? panNumber.trim().toUpperCase() : null,
@@ -783,16 +784,14 @@ const SignupScreen = ({ navigation, route }) => {
             />
 
             {/* ?? Club ?? */}
-            <SelectField
-              label="Region"
-              required
-              value={selectedClub?.clubName || ''}
-              placeholder="Select region…"
-              onPress={() => selectedDistrict ? setClubModal(true) : Alert.alert('Select district first')}
-              error={errors.club}
-              disabled={!selectedDistrict}
-              loading={clubsLoading}
-            />
+            <Field label="Region" required error={regionError}>
+              <StyledInput
+                value={selectedRegion?.clubName || ''}
+                placeholder={regionLoading ? 'Loading region...' : 'Region'}
+                editable={false}
+                hasError={!!regionError}
+              />
+            </Field>
 
             {/* ── Gender ── */}
             <View style={styles.field.wrapper}>
@@ -1034,8 +1033,7 @@ const SignupScreen = ({ navigation, route }) => {
                       <TouchableOpacity
                         style={[styles.pickerItem, selectedDistrict?.id === item.id && styles.pickerItemActive]}
                         onPress={() => {
-                          setSelectedDistrict(item);
-                          loadClubsByDistrict(item.id);
+                          setSelectedDistrict({ ...item });
                           setErrors(previous => ({ ...previous, district: undefined }));
                           setDistrictModal(false);
                         }}
@@ -1049,8 +1047,6 @@ const SignupScreen = ({ navigation, route }) => {
                 {!!selectedDistrict && (
                   <TouchableOpacity style={styles.pickerItem} onPress={() => {
                     setSelectedDistrict(null);
-                    setSelectedClub(null);
-                    setClubs([]);
                     setDistrictModal(false);
                   }}>
                     <Text style={styles.pickerItemText}>Clear district</Text>
@@ -1063,40 +1059,6 @@ const SignupScreen = ({ navigation, route }) => {
             </View>
           </Modal>
 
-          {/* ?? Club Modal ?? */}
-          <Modal visible={clubModal} transparent animationType="slide" onRequestClose={() => setClubModal(false)}>
-            <View style={styles.pickerOverlay}>
-              <View style={styles.pickerSheet}>
-                <Text style={styles.pickerTitle}>Select Region</Text>
-                <FlatList
-                  data={clubs}
-                  keyExtractor={item => String(item.clubId)}
-                  style={{ maxHeight: 380 }}
-                  renderItem={({ item }) => (
-                    <TouchableOpacity
-                      style={[styles.pickerItem, selectedClub?.clubId === item.clubId && styles.pickerItemActive]}
-                      onPress={() => {
-                        setSelectedClub(item);
-                        setClubModal(false);
-                        setErrors(prev => ({
-                          ...prev,
-                          club: undefined,
-                        }));
-                      }}
-                    >
-                      <Text style={[styles.pickerItemText, selectedClub?.clubId === item.clubId && styles.pickerItemTextActive]}>
-                        {item.clubName}
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-                  ListEmptyComponent={<Text style={styles.pickerEmpty}>No clubs available</Text>}
-                />
-                <TouchableOpacity style={[styles.pickerCancel, { marginBottom: 20 }]} onPress={() => setClubModal(false)}>
-                  <Text style={styles.pickerCancelText}>Cancel</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </Modal>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

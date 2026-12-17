@@ -122,8 +122,8 @@ const warnIfRejected = (rejected) => {
 const STATUSES = ['Upcoming', 'Ongoing', 'Completed', 'Cancelled'];
 
 const VISIBILITY_OPTIONS = [
-  { value: 'Public(All Clubs)', label: 'Public', sub: 'All Clubs' },
-  { value: 'Private(This Club Only)', label: 'Private', sub: 'This Club Only' },
+  { value: 'Public(All Regions)', label: 'Public', sub: 'All Regions' },
+  { value: 'Private(This Region Only)', label: 'Private', sub: 'This Region Only' },
 ];
 
 // Local date-only string — avoids the UTC-shift-by-one-day bug that
@@ -198,7 +198,7 @@ const ActivityFormScreen = ({ route, navigation }) => {
     chiefGuest: '',
     time: '',
     status: 'Upcoming',
-    visibility: 'Public(All Clubs)',
+    visibility: 'Public(All Regions)',
   });
   const [activityDate, setActivityDate] = useState(null);
   const [errors, setErrors] = useState({});
@@ -259,7 +259,7 @@ const ActivityFormScreen = ({ route, navigation }) => {
           chiefGuest: d.chiefGuest || '',
           time: d.time || '',
           status: d.status || 'Upcoming',
-          visibility: d.visibility || 'Public(All Clubs)',
+          visibility: d.visibility || 'Public(All Regions)',
         });
         if (d.activityDate) setActivityDate(new Date(d.activityDate));
         if (d.registrationDeadline) setRegistrationDeadline(new Date(d.registrationDeadline));
@@ -691,7 +691,7 @@ const ActivityFormScreen = ({ route, navigation }) => {
                     </Text>
                   </View>
                   <Text style={styles.radioIcon}>
-                    {opt.value === 'Public(All Clubs)' ? '🌐' : '🔒'}
+                    {opt.value === 'Public(All Regions)' ? '🌐' : '🔒'}
                   </Text>
                 </TouchableOpacity>
               );

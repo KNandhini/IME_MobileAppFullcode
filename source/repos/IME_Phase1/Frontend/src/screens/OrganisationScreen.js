@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   BackHandler,
   Image,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -11,8 +13,7 @@ import {
 } from 'react-native';
 import { AppText as Text } from '../components/IMEText';
 
-import institutionTree from '../data/institutionTree.json';
-import MEMBER_PHOTOS from '../assets/memberPhotos';
+import api, { BASE_URL } from '../utils/api';
 
 const C = {
   navy: '#1E3A5F',
@@ -24,25 +25,10 @@ const C = {
   border: '#E5EAF1',
 };
 
-/* =========================================================
-   REGIONAL DATA
-========================================================= */
-
-const ZONES = [
-  { name: 'North Zone', districts: '8 Districts', color: '#E74C3C' },
-  { name: 'East Zone', districts: '7 Districts', color: '#3498DB' },
-  { name: 'Central Zone', districts: '7 Districts', color: '#F1C40F' },
-  { name: 'West Zone', districts: '8 Districts', color: '#70BF57' },
-  { name: 'South Zone', districts: '8 Districts', color: '#8850A5' },
-];
-
-const CONVENERS = [
-  { zone: 'North Zone', name: 'Er V Hemalatha', designation: 'EE GCC' },
-  { zone: 'South Zone', name: 'Er Srinivasan', designation: 'REE Madurai' },
-  { zone: 'East Zone', name: 'Er Pradhan Babu', designation: 'AE Thanjavur Corporation' },
-  { zone: 'West Zone', name: 'Er K Boopathi', designation: 'Retd SE Coimbatore Corporation' },
-  { zone: 'Central Zone', name: 'Er J Subramanian', designation: 'EE Trichy Corporation' },
-];
+function imageSource(path) {
+  if (!path) return undefined;
+  return { uri: /^https?:\/\//i.test(path) ? path : BASE_URL + '/' + path.replace(/^\/+/, '') };
+}
 
 /* =========================================================
    GET MEMBERS
@@ -87,11 +73,11 @@ function getInitials(name) {
 function MemberPhoto({ member, size = 54 }) {
   const [failed, setFailed] = useState(false);
 
-  const source = MEMBER_PHOTOS?.[member?.id];
+  const source = imageSource(member?.photo);
 
   useEffect(() => {
     setFailed(false);
-  }, [member?.id]);
+  }, [member?.id, member?.photo]);
 
   return (
     <View
@@ -170,10 +156,10 @@ function DetailRow({ label, value }) {
    REGIONAL MAP (fits screen + tap to enlarge and drag)
 ========================================================= */
 
-const MAP_SOURCE = require('../assets/tn-regional-division.jpeg');
 const MAP_RATIO = 1098 / 978;
 
-function RegionalMap() {
+function RegionalMap({ path }) {
+  const source = imageSource(path);
   const { width, height } = useWindowDimensions();
   const [open, setOpen] = useState(false);
 
@@ -194,7 +180,7 @@ function RegionalMap() {
         accessibilityLabel="Enlarge Tamil Nadu regional map"
       >
         <Image
-          source={MAP_SOURCE}
+          source={source}
           resizeMode="contain"
           style={{ width: fitWidth, height: fitHeight }}
         />
@@ -231,7 +217,7 @@ function RegionalMap() {
               showsHorizontalScrollIndicator
             >
               <Image
-                source={MAP_SOURCE}
+                source={source}
                 resizeMode="contain"
                 style={{ width: bigWidth, height: bigHeight }}
               />
@@ -248,6 +234,31 @@ function RegionalMap() {
 ========================================================= */
 
 export default function OrganisationScreen() {
+  const [institutionTree, setInstitutionTree] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const loadOrganisation = useCallback(async () => {
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      const { data } = await api.get('/organisation');
+      if (!data?.name || !Array.isArray(data.children) ||
+          !Array.isArray(data.zones) || !Array.isArray(data.conveners)) {
+        throw new Error('Invalid organisation data');
+      }
+      setInstitutionTree(data);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadOrganisation();
+  }, [loadOrganisation]);
+
   const [page, setPage] = useState('organisation');
 
   const [selectedCommittee, setSelectedCommittee] =
@@ -320,6 +331,18 @@ export default function OrganisationScreen() {
      TN REGIONAL DIVISION PAGE
   ======================================================= */
 
+  if (!institutionTree) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        {loading ? <ActivityIndicator color={C.navy} /> : (
+          <Pressable accessibilityRole="button" onPress={loadOrganisation}>
+            <Text>Unable to load organisation details. Tap to retry.</Text>
+          </Pressable>
+        )}
+      </View>
+    );
+  }
+
   if (page === 'regional') {
     return (
       <ScrollView
@@ -354,7 +377,7 @@ export default function OrganisationScreen() {
         </View>
 
         {/* TAMIL NADU MAP */}
-        <RegionalMap />
+        {institutionTree.regionalMap ? <RegionalMap path={institutionTree.regionalMap} /> : null}
 
         {/* REGIONAL ZONES */}
         <View style={styles.regionalSection}>
@@ -363,7 +386,7 @@ export default function OrganisationScreen() {
           </Text>
 
           <View style={styles.zoneGrid}>
-            {ZONES.map(zone => (
+            {institutionTree.zones.map(zone => (
               <View
                 key={zone.name}
                 style={styles.zoneCard}
@@ -393,9 +416,9 @@ export default function OrganisationScreen() {
             Regional Conveners
           </Text>
 
-          {CONVENERS.map(person => (
+          {institutionTree.conveners.map(person => (
             <View
-              key={person.zone}
+              key={person.id || person.zone + '-' + person.name}
               style={styles.convenerCard}
             >
               <Text style={styles.convenerZone}>
@@ -598,9 +621,11 @@ export default function OrganisationScreen() {
   return (
     <ScrollView
       style={styles.container}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={loadOrganisation} />}
       contentContainerStyle={styles.contentBottom}
       showsVerticalScrollIndicator={false}
     >
+      {loadFailed && <Text>Could not refresh. Pull down to retry.</Text>}
       <View style={styles.organisationHeader}>
         <Text style={styles.headerEyebrow}>
           ORGANISATION

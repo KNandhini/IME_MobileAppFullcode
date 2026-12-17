@@ -407,7 +407,13 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization(options =>
 {
-    // Normal application authorization remains unchanged.
+    options.AddPolicy("ManagePodcasts", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireClaim("RoleId", "1"));
+
+    options.AddPolicy("ChatAndLawBot", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireClaim("RoleId", "1", "2"));
 
     // Membership payment endpoints can accept either
     // a normal login JWT or a payment-only JWT.
@@ -429,7 +435,7 @@ builder.Services.AddAuthorization(options =>
                 "RoleId",
                 "2",
                 "5",
-                "6");
+                "6","7");
 
             policy.RequireClaim("MemberId");
         });

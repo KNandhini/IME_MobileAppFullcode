@@ -33,7 +33,6 @@ const ProfileEditScreen = ({ navigation }) => {
   const [pageLoading, setPageLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [memberId, setMemberId] = useState(null);
-  const [clubId, setClubId] = useState(null); // ✅ added
 
   // ── Form data ─────────────────────────────────────────────────────────────
   const [formData, setFormData] = useState({
@@ -60,18 +59,14 @@ const ProfileEditScreen = ({ navigation }) => {
   const [countries, setCountries] = useState([]);
   const [states, setStates] = useState([]);
   const [districts, setDistricts] = useState([]);
-  const [regions, setRegions] = useState([]);
   const [countryModal, setCountryModal] = useState(false);
   const [stateModal, setStateModal] = useState(false);
   const [districtModal, setDistrictModal] = useState(false);
-  const [regionModal, setRegionModal] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState(null);
   const [selectedState, setSelectedState] = useState(null);
   const [selectedDistrict, setSelectedDistrict] = useState(null);
-  const [selectedRegion, setSelectedRegion] = useState(null);
   const [statesLoading, setStatesLoading] = useState(false);
   const [districtsLoading, setDistrictsLoading] = useState(false);
-  const [regionsLoading, setRegionsLoading] = useState(false);
 
   // ── Occupation / Education state (NEW) ────────────────────────────────────
   const [occupation, setOccupation] = useState('');
@@ -103,9 +98,6 @@ const ProfileEditScreen = ({ navigation }) => {
       if (res.success && res.data) {
         const d = res.data;
 
-        // ✅ Store clubId from profile
-        const cid = d.clubId ?? d.ClubId ?? null;
-        setClubId(cid);
         if (d.districtId) {
           setSelectedDistrict({ id: d.districtId, district: d.districtName || '' });
         }
@@ -131,7 +123,7 @@ const ProfileEditScreen = ({ navigation }) => {
         if (d.countryId) {
           setSelectedCountry({ countryId: d.countryId, countryName: d.countryName || '' });
           loadStates(d.countryId, d.stateId, d.stateName);
-          if (d.stateId) loadDistrictsByState(d.stateId, d.districtId, cid);
+          if (d.stateId) loadDistrictsByState(d.stateId, d.districtId);
         }
         if (d.dateOfBirth) setSelectedDate(new Date(d.dateOfBirth));
       }
@@ -247,7 +239,7 @@ const uploadProfilePhoto = async (photoUri) => {
     }
   };
 
-  const loadDistrictsByState = async (stateId, districtId = null, regionId = null) => {
+  const loadDistrictsByState = async (stateId, districtId = null) => {
     setDistrictsLoading(true);
     setDistricts([]);
     try {
@@ -259,13 +251,7 @@ const uploadProfilePhoto = async (photoUri) => {
       setDistricts(res.data || []);
       if (districtId) {
         const district = res.data?.find(item => String(item.id) === String(districtId));
-        setSelectedDistrict(district || null);
-        if (district) {
-          await loadRegionsByDistrict(districtId, regionId);
-        } else {
-          setSelectedRegion(null);
-          setClubId(null);
-        }
+        setSelectedDistrict(previous => previous?.id === district?.id && previous?.district === district?.district ? previous : district || null);
       }
     } catch (error) {
       Alert.alert('Unable to load districts', getSafeErrorMessage(error));
@@ -274,29 +260,30 @@ const uploadProfilePhoto = async (photoUri) => {
     }
   };
 
-  const loadRegionsByDistrict = async (districtId, selectedRegionId = null) => {
-    setRegionsLoading(true);
-    setRegions([]);
-    setSelectedRegion(null);
-    setClubId(null);
-    try {
-      const res = await clubService.getByDistrict(districtId);
-      if (!res.success) {
-        Alert.alert('Unable to load regions', getSafeErrorMessage(res));
-        return;
+  const [regionResult, setRegionResult] = useState(null);
+  const district = selectedDistrict;
+  const currentRegion = district && regionResult?.district === district ? regionResult : null;
+  const regionLoading = !!district && !currentRegion;
+  const regionError = currentRegion?.error;
+  const selectedRegion = currentRegion?.region;
+
+  useEffect(() => {
+    if (!district?.id) return;
+    let active = true;
+    clubService.getByDistrict(district.id).then(res => {
+      if (!active) return;
+      const options = res.success && Array.isArray(res.data) ? res.data : null;
+      if (options?.length === 1) {
+        setRegionResult({ district, region: options[0] });
+      } else {
+        const error = !options ? 'Unable to load region. Reselect the district to retry.'
+          : options.length ? 'Multiple regions are assigned to this district. Contact an administrator.'
+          : 'No region is assigned to this district.';
+        setRegionResult({ district, error });
       }
-      setRegions(res.data || []);
-      if (selectedRegionId) {
-        const region = res.data?.find(item => String(item.clubId) === String(selectedRegionId));
-        setSelectedRegion(region || null);
-        setClubId(region ? region.clubId : null);
-      }
-    } catch (error) {
-      Alert.alert('Unable to load regions', getSafeErrorMessage(error));
-    } finally {
-      setRegionsLoading(false);
-    }
-  };
+    });
+    return () => { active = false; };
+  }, [district]);
 
   // ── Field updater ─────────────────────────────────────────────────────────
   const updateField = (field, value) => {
@@ -387,7 +374,7 @@ const uploadProfilePhoto = async (photoUri) => {
         countryId: selectedCountry?.countryId ?? null,
         stateId: selectedState?.stateId ?? null,
         districtId: selectedDistrict?.id ?? null,
-        clubId: selectedRegion?.clubId ?? clubId,
+        clubId: selectedRegion?.clubId,
 
         // ── Occupation / Education (NEW) ──
         occupation,
@@ -571,24 +558,15 @@ const uploadProfilePhoto = async (photoUri) => {
             </TouchableOpacity>
             {errors.district && <Text style={styles.error}>{errors.district}</Text>}
 
-            <TouchableOpacity
-              onPress={() => selectedDistrict ? setRegionModal(true) : Alert.alert('Select district first')}
-              disabled={!selectedDistrict || regionsLoading}
-              activeOpacity={0.8}
-            >
-              <View pointerEvents="none">
-                <TextInput
-                  label={regionsLoading ? 'Loading regions…' : 'Region *'}
-                  value={selectedRegion?.clubName || ''}
-                  mode="outlined"
-                  theme={inputTheme}
-                  style={[styles.input, !selectedDistrict && { opacity: 0.5 }]}
-                  editable={false}
-                  right={<TextInput.Icon icon="chevron-down" />}
-                />
-              </View>
-            </TouchableOpacity>
-            {errors.region && <Text style={styles.error}>{errors.region}</Text>}
+            <TextInput
+              label={regionLoading ? 'Loading region...' : 'Region *'}
+              value={selectedRegion?.clubName || ''}
+              mode="outlined"
+              theme={inputTheme}
+              style={styles.input}
+              editable={false}
+            />
+            {!!regionError && <Text style={styles.error}>{regionError}</Text>}
           </View>
 
           {/* ── Other Details ── */}
@@ -763,10 +741,7 @@ const uploadProfilePhoto = async (photoUri) => {
                     setSelectedCountry(item);
                     setSelectedState(null);
                     setSelectedDistrict(null);
-                    setSelectedRegion(null);
-                    setClubId(null);
                     setDistricts([]);
-                    setRegions([]);
                     setStates([]);
                     setCountryModal(false);
                     loadStates(item.countryId);
@@ -801,10 +776,7 @@ const uploadProfilePhoto = async (photoUri) => {
                   onPress={() => {
                     setSelectedState(item);
                     setSelectedDistrict(null);
-                    setSelectedRegion(null);
-                    setClubId(null);
                     setDistricts([]);
-                    setRegions([]);
                     setStateModal(false);
                     loadDistrictsByState(item.stateId);
                   }}
@@ -836,13 +808,9 @@ const uploadProfilePhoto = async (photoUri) => {
                   <TouchableOpacity
                     style={[styles.pickerItem, selectedDistrict?.id === item.id && styles.pickerItemActive]}
                     onPress={() => {
-                      setSelectedDistrict(item);
-                      setSelectedRegion(null);
-                      setClubId(null);
-                      setRegions([]);
+                      setSelectedDistrict({ ...item });
                       setDistrictModal(false);
                       setErrors(previous => ({ ...previous, district: undefined, region: undefined }));
-                      loadRegionsByDistrict(item.id);
                     }}
                   >
                     <Text style={styles.pickerItemText}>{item.district}</Text>
@@ -858,37 +826,6 @@ const uploadProfilePhoto = async (photoUri) => {
         </View>
       </Modal>
 
-      <Modal visible={regionModal} transparent animationType="slide" onRequestClose={() => setRegionModal(false)}>
-        <View style={styles.pickerOverlay}>
-          <View style={styles.pickerSheet}>
-            <Text style={styles.pickerTitle}>Select Region</Text>
-            {regionsLoading ? <ActivityIndicator color={COLORS.accent} /> : (
-              <FlatList
-                data={regions}
-                keyExtractor={item => String(item.clubId)}
-                style={{ maxHeight: 380 }}
-                renderItem={({ item }) => (
-                  <TouchableOpacity
-                    style={[styles.pickerItem, selectedRegion?.clubId === item.clubId && styles.pickerItemActive]}
-                    onPress={() => {
-                      setSelectedRegion(item);
-                      setClubId(item.clubId);
-                      setRegionModal(false);
-                      setErrors(previous => ({ ...previous, region: undefined }));
-                    }}
-                  >
-                    <Text style={styles.pickerItemText}>{item.clubName}</Text>
-                  </TouchableOpacity>
-                )}
-                ListEmptyComponent={<Text style={styles.pickerEmpty}>No regions available for this district</Text>}
-              />
-            )}
-            <TouchableOpacity style={styles.pickerCancel} onPress={() => setRegionModal(false)}>
-              <Text style={styles.pickerCancelText}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 };

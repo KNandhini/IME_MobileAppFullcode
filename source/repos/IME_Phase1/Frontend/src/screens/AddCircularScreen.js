@@ -107,14 +107,14 @@ const stageFile = async (asset, fileName, index) => {
 
 const VISIBILITY_OPTIONS = [
   {
-    value: 'Public(All Clubs)',
+    value: 'Public(All Regions)',
     label: 'Public',
-    sub: 'All Clubs',
+    sub: 'All Regions',
   },
   {
-    value: 'Private(This Club Only)',
+    value: 'Private(This Region Only)',
     label: 'Private',
-    sub: 'This Club Only',
+    sub: 'This Region Only',
   },
 ];
 
@@ -232,7 +232,7 @@ const AddCircularScreen = ({ route, navigation }) => {
     description: editData?.description || '',
     circularNumber: editData?.circularNumber || '',
     visibility:
-      editData?.visibility || 'Public(All Clubs)',
+      editData?.visibility || 'Public(All Regions)',
   });
 
   const [publishDate, setPublishDate] = useState(
@@ -1060,6 +1060,7 @@ const AddCircularScreen = ({ route, navigation }) => {
 
           <DOBField
             label="Publish Date"
+            required
             error={errors.publishDate}
             value={publishDate}
             minDate={publishMinDate}
@@ -1151,7 +1152,7 @@ const AddCircularScreen = ({ route, navigation }) => {
                       }
                     >
                       {opt.value ===
-                      'Public(All Clubs)'
+                      'Public(All Regions)'
                         ? '🌐'
                         : '🔒'}
                     </Text>

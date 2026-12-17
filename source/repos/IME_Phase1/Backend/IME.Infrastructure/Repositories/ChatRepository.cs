@@ -2,11 +2,39 @@ using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
 public class ChatRepository : IChatRepository
 {
+    private const string EligibleMembers = """
+        (SELECT m.MemberId FROM dbo.tbl_Members m
+         INNER JOIN dbo.tbl_Users u ON u.UserId = m.UserId
+         WHERE u.RoleId IN (1, 2))
+        """;
+
+    private const string EligibleConversations = $"""
+        (SELECT chat.* FROM dbo.tbl_chat_conversations chat
+         INNER JOIN {EligibleMembers} firstMember ON firstMember.MemberId = chat.Member1Id
+         INNER JOIN {EligibleMembers} secondMember ON secondMember.MemberId = chat.Member2Id)
+        """;
+
+    public async Task<List<int>> GetEligibleMemberIdsAsync(int? memberId)
+    {
+        using var connection = await _dbContext.CreateOpenConnectionAsync();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            SELECT MemberId FROM {EligibleMembers} AS m
+            WHERE @MemberId IS NULL OR MemberId = @MemberId;
+            """;
+        command.Parameters.Add("@MemberId", System.Data.SqlDbType.Int).Value = (object?)memberId ?? DBNull.Value;
+        using var reader = await command.ExecuteReaderAsync();
+        var ids = new List<int>();
+        while (await reader.ReadAsync()) ids.Add(reader.GetInt32(0));
+        return ids;
+    }
+
     private readonly DatabaseContext _dbContext;
 
     public ChatRepository(DatabaseContext dbContext)
@@ -34,8 +62,15 @@ public class ChatRepository : IChatRepository
 
     public async Task<ChatConversation?> GetOrCreateConversationAsync(int myMemberId, int otherMemberId)
     {
+        var spName = SPNames.SP_GETORCREATECONVERSATION;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command    = _dbContext.CreateStoredProcCommand("sp_GetOrCreateConversation", connection);
+        using var command    = _dbContext.CreateStoredProcCommand(spName, connection);
+        using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            IF (SELECT COUNT(*) FROM {EligibleMembers} AS m
+                WHERE m.MemberId IN (@MyMemberId, @OtherMemberId)) = 2
+                EXEC dbo.sp_GetOrCreateConversation @MyMemberId = @MyMemberId, @OtherMemberId = @OtherMemberId;
+            """;
 
         command.Parameters.AddWithValue("@MyMemberId",    myMemberId);
         command.Parameters.AddWithValue("@OtherMemberId", otherMemberId);

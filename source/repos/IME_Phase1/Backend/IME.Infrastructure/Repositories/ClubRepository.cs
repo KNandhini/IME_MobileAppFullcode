@@ -3,6 +3,7 @@ using System.Data.SqlClient;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -17,9 +18,10 @@ public class ClubRepository : IClubRepository
 
     public async Task<List<Club>> GetAllClubsAsync(int pageNumber, int pageSize, string? search, bool? isActive)
     {
+        var spName = SPNames.SP_GETALLCLUBS;
         var clubs = new List<Club>();
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllClubs", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@PageNumber", pageNumber);
         command.Parameters.AddWithValue("@PageSize", pageSize);
@@ -35,8 +37,9 @@ public class ClubRepository : IClubRepository
 
     public async Task<Club?> GetClubByIdAsync(int clubId)
     {
+        var spName = SPNames.SP_GETCLUBBYID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetClubById", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ClubId", clubId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -48,9 +51,10 @@ public class ClubRepository : IClubRepository
 
     public async Task<List<Club>> GetClubsByDistrictAsync(int districtId)
     {
+        var spName = SPNames.SP_GETCLUBSBYDISTRICT;
         var clubs = new List<Club>();
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetClubsByDistrict", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@DistrictId", districtId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -62,8 +66,9 @@ public class ClubRepository : IClubRepository
 
     public async Task<int> CreateClubAsync(Club club)
     {
+        var spName = SPNames.SP_CREATECLUB;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreateClub", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         AddClubParameters(command, club);
         command.Parameters.AddWithValue("@CreatedBy", (object?)club.CreatedBy ?? DBNull.Value);
@@ -78,8 +83,9 @@ public class ClubRepository : IClubRepository
 
     public async Task<bool> UpdateClubAsync(Club club)
     {
+        var spName = SPNames.SP_UPDATECLUB;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_UpdateClub", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@ClubId", club.ClubId);
         AddClubParameters(command, club);
@@ -94,8 +100,9 @@ public class ClubRepository : IClubRepository
 
     public async Task<bool> DeleteClubAsync(int clubId, string? modifiedBy)
     {
+        var spName = SPNames.SP_DELETECLUB;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteClub", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@ClubId", clubId);
         command.Parameters.AddWithValue("@ModifiedBy", (object?)modifiedBy ?? DBNull.Value);
@@ -109,8 +116,9 @@ public class ClubRepository : IClubRepository
 
     public async Task<bool> UpdateClubLogoAsync(int clubId, string logoPath, string? modifiedBy)
     {
+        var spName = SPNames.SP_UPDATECLUBLOGO;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_UpdateClubLogo", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@ClubId", clubId);
         command.Parameters.AddWithValue("@LogoPath", logoPath);
@@ -125,8 +133,9 @@ public class ClubRepository : IClubRepository
 
     public async Task<string> GetNextClubCodeAsync()
     {
+        var spName = SPNames.SP_GETNEXTCLUBCODE;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetNextClubCode", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         using var reader = await command.ExecuteReaderAsync();
         if (await reader.ReadAsync())
             return reader.GetString(reader.GetOrdinal("NextCode"));
@@ -135,9 +144,11 @@ public class ClubRepository : IClubRepository
 
     public async Task<List<Country>> GetCountriesAsync()
     {
+
+        var spName = SPNames.SP_GETCOUNTRIES;
         var list = new List<Country>();
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetCountries", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
@@ -153,9 +164,10 @@ public class ClubRepository : IClubRepository
 
     public async Task<List<State>> GetStatesByCountryAsync(int countryId)
     {
+        var spName = SPNames.SP_GETSTATESBYCOUNTRY;
         var list = new List<State>();
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetStatesByCountry", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@CountryId", countryId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -174,10 +186,11 @@ public class ClubRepository : IClubRepository
      int clubId,
      string memberIds)
     {
+        var spName = SPNames.SP_UPDATEADMINMEMBERCLUB;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
 
         using var command = _dbContext.CreateStoredProcCommand(
-            "sp_UpdateAdminMemberClub",
+            spName,
             connection);
 
         command.Parameters.AddWithValue("@ClubId", clubId);

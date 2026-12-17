@@ -6,6 +6,7 @@ using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -16,9 +17,10 @@ public class JobPostingRepository(DatabaseContext dbContext) : IJobPostingReposi
     // ── GET ALL (club-scoped) ─────────────────────────────────
     public async Task<List<JobPostingDTOs>> GetAllJobPostingsAsync(int clubId)
     {
+        var spName = SPNames.SP_GETALLJOBPOSTINGS;
         var list = new List<JobPostingDTOs>();
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllJobPostings", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ClubId", clubId);
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
@@ -29,8 +31,9 @@ public class JobPostingRepository(DatabaseContext dbContext) : IJobPostingReposi
     // ── GET BY ID ─────────────────────────────────────────────
     public async Task<JobPostingDetailDTO?> GetJobPostingByIdAsync(int jobPostingId)
     {
+        var spName = SPNames.SP_GETJOBPOSTINGBYID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetJobPostingById", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@JobPostingId", jobPostingId);
         using var reader = await command.ExecuteReaderAsync();
         if (!await reader.ReadAsync()) return null;
@@ -68,8 +71,9 @@ public class JobPostingRepository(DatabaseContext dbContext) : IJobPostingReposi
     // ── CREATE ────────────────────────────────────────────────
     public async Task<int> CreateJobPostingAsync(JobPosting jp)
     {
+        var spName = SPNames.SP_CREATEJOBPOSTING;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreateJobPosting", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ClubId", jp.ClubId);
         command.Parameters.AddWithValue("@JobTitle", jp.JobTitle);
         command.Parameters.AddWithValue("@CompanyName", jp.CompanyName);
@@ -91,8 +95,9 @@ public class JobPostingRepository(DatabaseContext dbContext) : IJobPostingReposi
     // ── UPDATE ────────────────────────────────────────────────
     public async Task<bool> UpdateJobPostingAsync(JobPosting jp)
     {
+        var spName = SPNames.SP_UPDATEJOBPOSTING;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_UpdateJobPosting", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@JobPostingId", jp.JobPostingId);
         command.Parameters.AddWithValue("@JobTitle", jp.JobTitle);
         command.Parameters.AddWithValue("@CompanyName", jp.CompanyName);
@@ -116,8 +121,9 @@ public class JobPostingRepository(DatabaseContext dbContext) : IJobPostingReposi
     // ── DELETE ────────────────────────────────────────────────
     public async Task<bool> DeleteJobPostingAsync(int jobPostingId, string modifiedBy)
     {
+        var spName = SPNames.SP_DELETEJOBPOSTING;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteJobPosting", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@JobPostingId", jobPostingId);
         command.Parameters.AddWithValue("@ModifiedBy", modifiedBy);
         using var reader = await command.ExecuteReaderAsync();
@@ -130,8 +136,9 @@ public class JobPostingRepository(DatabaseContext dbContext) : IJobPostingReposi
     public async Task<List<AttachmentDTO>> GetJobPostingAttachmentsAsync(int jobPostingId)
     {
         var list = new List<AttachmentDTO>();
+        var spName = SPNames.SP_GETJOBPOSTINGATTACHMENTS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetJobPostingAttachments", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@JobPostingId", jobPostingId);
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
@@ -152,8 +159,9 @@ public class JobPostingRepository(DatabaseContext dbContext) : IJobPostingReposi
     public async Task<AttachmentDTO> AddJobPostingAttachmentAsync(
      int jobPostingId, string fileName, string filePath, long fileSize)
     {
+        var spName = SPNames.SP_ADDJOBPOSTINGATTACHMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_AddJobPostingAttachment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@JobPostingId", jobPostingId);
         command.Parameters.AddWithValue("@FileName", fileName);
         command.Parameters.AddWithValue("@FilePath", filePath);
@@ -171,8 +179,9 @@ public class JobPostingRepository(DatabaseContext dbContext) : IJobPostingReposi
     // ── DELETE ATTACHMENT ─────────────────────────────────────
     public async Task<bool> DeleteJobPostingAttachmentAsync(int attachmentId)
     {
+        var spName = SPNames.SP_DELETEJOBPOSTINGATTACHMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteJobPostingAttachment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@AttachmentId", attachmentId);
         using var reader = await command.ExecuteReaderAsync();
         if (await reader.ReadAsync())

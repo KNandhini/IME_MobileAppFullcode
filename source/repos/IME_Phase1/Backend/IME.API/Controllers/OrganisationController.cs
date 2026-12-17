@@ -22,6 +22,29 @@ public class OrganisationController : ControllerBase
         _organisationRepository = organisationRepository;
     }
 
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> GetOrganisation(
+        [FromServices] IWebHostEnvironment environment,
+        [FromServices] IConfiguration configuration,
+        CancellationToken cancellationToken)
+    {
+        var path = configuration["Organisation:FilePath"]
+            ?? Path.Combine(environment.ContentRootPath, "Data", "organisation.json");
+
+        try
+        {
+            await using var file = System.IO.File.OpenRead(path);
+            var data = await System.Text.Json.JsonSerializer.DeserializeAsync<System.Text.Json.JsonElement>(
+                file, cancellationToken: cancellationToken);
+            return Ok(data);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            return Problem("Organisation data is unavailable.", statusCode: 503);
+        }
+    }
+
     // GET api/Organisation/club-admins/5
     [HttpGet("club-admins/{clubId}")]
     public async Task<ActionResult<ApiResponse<List<ClubAdminMemberDTO>>>> GetClubAdminMembers(int clubId)
