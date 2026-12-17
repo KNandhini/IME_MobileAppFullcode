@@ -4,6 +4,7 @@ import { AppText as Text } from '../components/IMEText';
 import { Card, Title, Menu } from 'react-native-paper';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../context/AuthContext';
+import { paymentService } from '../services/paymentService';
 // Reuses the Member dashboard's stylesheet — same visual language, just a
 // different (smaller) menu. If you'd rather have a dedicated stylesheet,
 // duplicate MemberDashboardScreenStyles under a StudentDashboardScreenStyles
@@ -57,21 +58,51 @@ const PAYING_ROLE_IDS = [2, 5, 6, 7]; // Member, Others, Student, Private Engine
             onPress: async () => {
               try {
                 const stored = await AsyncStorage.getItem('paymentGrace');
+                let paymentParams = null;
 
-                if (!stored) {
-                  Alert.alert(
-                    'Payment Details Missing',
-                    'Unable to find your pending membership payment details.'
-                  );
+                if (stored) {
+                  try {
+                    const graceData = JSON.parse(stored);
+                    const cachedParams = graceData?.paymentParams;
+                    if (cachedParams &&
+                        Number(cachedParams.userId) === Number(user?.userId) &&
+                        Number(cachedParams.memberId) === Number(user?.memberId) &&
+                        Number(cachedParams.roleId) === Number(user?.roleId)) {
+                      paymentParams = cachedParams;
+                    }
+                  } catch (_) {}
+                }
+
+                const roleId = Number(user?.roleId);
+                const userId = Number(user?.userId);
+                const memberId = Number(user?.memberId);
+                if (![2, 5, 6, 7].includes(roleId) ||
+                    !Number.isSafeInteger(userId) || userId <= 0 ||
+                    !Number.isSafeInteger(memberId) || memberId <= 0) {
+                  Alert.alert('Payment Details Missing', 'Unable to resolve your pending membership payment details.');
                   return;
                 }
 
-                const graceData = JSON.parse(stored);
+                if (!paymentParams) {
+                  const fee = await paymentService.getCurrentFee(roleId);
+                  const amount = Number(fee?.data?.amount);
+                  if (!fee?.success || !fee.data ||
+                      !Number.isFinite(amount) || amount <= 0 ||
+                      Number(fee.data.roleId) !== roleId) {
+                    Alert.alert('Membership Fee Unavailable', 'Please try again later.');
+                    return;
+                  }
+                  paymentParams = {
+                    userId,
+                    memberId,
+                    roleId,
+                    membershipCategory: { ...fee.data, roleId, amount },
+                    memberName: user?.fullName || '',
+                    memberEmail: user?.email || '',
+                  };
+                }
 
-                navigation.navigate(
-                  'RegistrationPayment',
-                  graceData.paymentParams
-                );
+                navigation.navigate('RegistrationPayment', paymentParams);
 
               } catch (error) {
                 console.error(
