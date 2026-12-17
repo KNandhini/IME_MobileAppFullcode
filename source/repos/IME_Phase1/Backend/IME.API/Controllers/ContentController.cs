@@ -8,7 +8,7 @@ namespace IME.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ContentController : ControllerBase
+public class ContentController : BaseApiController
 {
     private readonly DatabaseContext _dbContext;
 
@@ -56,10 +56,11 @@ public class ContentController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<ContentPageDTO>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -101,10 +102,11 @@ public class ContentController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -143,10 +145,11 @@ public class ContentController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<ContentPageDTO>>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }

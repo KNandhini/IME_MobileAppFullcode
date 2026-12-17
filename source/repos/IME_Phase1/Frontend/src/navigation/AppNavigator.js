@@ -73,6 +73,9 @@ import CircularDetailScreen from '../screens/CircularDetailScreen';
 import AchievementDetailScreen from '../screens/AchievementDetailScreen';
 import AchievementFormScreen from '../screens/AchievementFormScreen';
 import LawBotScreen from '../screens/LawBotScreen';
+import ErrorBoundary from '../components/ErrorBoundary';
+import NoInternetScreen from '../components/NoInternetScreen';
+import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import MemberEditScreen from '../screens/MemberEditScreen';
 import CorpDetailScreen from '../screens/CorpDetailsScreen';
 import AdminSignupScreen from '../screens/AddAdminScreen';
@@ -570,6 +573,7 @@ const MainStack = () => (
 
 const AppNavigator = () => {
   const { isAuthenticated, loading } = useAuth();
+  const { isOffline, checking, retry } = useNetworkStatus();
   const [showSplash, setShowSplash] = useState(true);
   const [loginFadeIn, setLoginFadeIn] = useState(false);
 
@@ -603,6 +607,13 @@ const AppNavigator = () => {
       <View style={{ flex: 1, backgroundColor: COLORS.dark }}>
         {content}
 
+        {/* Shown on top (screens underneath keep their state) while there is no internet */}
+        {isOffline && (
+          <View style={StyleSheet.absoluteFill}>
+            <NoInternetScreen onRetry={retry} checking={checking} />
+          </View>
+        )}
+
         {showSplash && (
           <View style={StyleSheet.absoluteFill}>
             <AnimatedSplashScreen
@@ -617,4 +628,10 @@ const AppNavigator = () => {
   );
 };
 
-export default AppNavigator;
+const AppNavigatorWithErrorBoundary = () => (
+  <ErrorBoundary>
+    <AppNavigator />
+  </ErrorBoundary>
+);
+
+export default AppNavigatorWithErrorBoundary;

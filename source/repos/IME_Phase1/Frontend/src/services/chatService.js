@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import api from '../utils/api';
 import { toSafeServiceError } from '../utils/errorHandler';
 
@@ -25,7 +26,7 @@ export const chatService = {
       const response = await api.get(`/chat/conversation/${otherMemberId}`);
       return response.data;
     } catch (error) {
-      console.error('getOrCreateConversation error:', error);
+      logError('getOrCreateConversation error:', error);
       return toSafeServiceError(error, { source: 'chatService' });
     }
   },
@@ -44,7 +45,7 @@ export const chatService = {
       return response.data;
     } catch (error) {
       if (signal?.aborted) return { success: false };
-      console.error('getMessages error:', error);
+      logError('getMessages error:', error);
       return toSafeServiceError(error, { source: 'chatService' });
     }
   },
@@ -57,7 +58,7 @@ export const chatService = {
       });
       return response.data;
     } catch (error) {
-      console.error('sendMessage error:', error);
+      logError('sendMessage error:', error);
       return toSafeServiceError(error, { source: 'chatService' });
     }
   },
@@ -67,7 +68,7 @@ export const chatService = {
       const response = await api.get('/chat/conversations');
       return response.data;
     } catch (error) {
-      console.error('getConversations error:', error);
+      logError('getConversations error:', error);
       return toSafeServiceError(error, { source: 'chatService' });
     }
   },

@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from 'react';
@@ -356,7 +357,7 @@ const AchievementFormScreen = ({ route, navigation }) => {
         setMembers(list);
       }
     } catch (e) {
-      console.error('Load members error:', e);
+      logError('Load members error:', e);
     } finally {
       setMembersLoading(false);
     }
@@ -510,7 +511,7 @@ const AchievementFormScreen = ({ route, navigation }) => {
             await achievementService.uploadAttachments(recordId, attachments);
           } catch (e) {
             console.warn('Achievement attachment upload failed:', e.message);
-            Alert.alert('Partial Success', `Achievement saved, but attachment upload failed: ${e.message}`);
+            Alert.alert('Partial Success', `Achievement saved, but attachment upload failed: ${getSafeErrorMessage(e)}`);
             return;
           }
         }

@@ -1,5 +1,6 @@
 // Place in: src/screens/ClubDetailScreen.js
 
+import { logError } from '../utils/errorHandler';
 import React, { useState, useEffect } from 'react';
 import { View, ScrollView, TouchableOpacity, Image, ActivityIndicator, StatusBar, Linking } from 'react-native';
 import { AppText as Text } from '../components/IMEText';
@@ -49,7 +50,7 @@ const ClubDetailScreen = ({ navigation, route }) => {
       const data = res?.data ?? res;
       if (data) setDetail(data);
     } catch (e) {
-      console.error('ClubDetail load error:', e);
+      logError('ClubDetail load error:', e);
     } finally {
       setLoading(false);
     }

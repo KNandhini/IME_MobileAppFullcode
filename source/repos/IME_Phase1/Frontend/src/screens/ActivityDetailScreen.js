@@ -1,3 +1,5 @@
+import { logError } from '../utils/errorHandler';
+import { getSafeErrorMessage } from '../utils/errorHandler';
 import { COLORS } from './theme';
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, ScrollView, TouchableOpacity, StatusBar, Image, Modal, ActivityIndicator, Alert, Platform } from 'react-native';
@@ -81,7 +83,7 @@ const ActivityDetailScreen = ({ route, navigation }) => {
       const res = await activityService.getById(activityId);
       if (res.success) setActivity(res.data);
     } catch (e) {
-      console.error('loadActivity error:', e);
+      logError('loadActivity error:', e);
     }
   };
 
@@ -90,7 +92,7 @@ const ActivityDetailScreen = ({ route, navigation }) => {
       const res = await activityService.getAttachments(activityId);
       if (res.success) setAttachments(res.data || []);
     } catch (e) {
-      console.error('loadAttachments error:', e);
+      logError('loadAttachments error:', e);
     }
   }, [activityId]);
 
@@ -157,8 +159,8 @@ const ActivityDetailScreen = ({ route, navigation }) => {
         });
       }
     } catch (err) {
-      console.error('Attachment download error:', err);
-      Alert.alert('Download Failed', err.message || 'Could not download the attachment.');
+      logError('Attachment download error:', err);
+      Alert.alert('Download Failed', getSafeErrorMessage(err, 'Could not download the attachment.'));
     } finally {
       setDownloadingId(null);
     }

@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 /**
@@ -172,7 +173,7 @@ const LawBotScreen = ({ navigation }) => {
         addMessage('error', data?.message || 'No answer returned. Please try again.');
       }
     } catch (err) {
-      console.error('LawBot error:', err);
+      logError('LawBot error:', err);
       addMessage('error', err.friendlyMessage || 'Could not reach the server. Please check your connection and try again.');
     } finally {
       setLoading(false);

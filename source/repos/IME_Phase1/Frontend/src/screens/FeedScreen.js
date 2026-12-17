@@ -141,7 +141,7 @@ async function fetchAuthDataUri(storedPath) {
       reader.readAsDataURL(blob);
     });
   } catch (e) {
-    console.warn("fetchAuthDataUri failed:", storedPath, "| url:", `${API_BASE_URL}/Fundraise/file?path=${encodeURIComponent(toApiPath(storedPath))}`, "| error:", e.message);
+    console.log("fetchAuthDataUri failed:", storedPath, "| url:", `${API_BASE_URL}/Fundraise/file?path=${encodeURIComponent(toApiPath(storedPath))}`, "| error:", e.message);
     return null;
   }
 }

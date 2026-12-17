@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from '../utils/errorHandler';
 import { COLORS } from './theme';
 import React, { useEffect, useState, useRef } from 'react';
 import { View, FlatList, TouchableOpacity, Alert, Animated, Image, ActivityIndicator, RefreshControl } from 'react-native';
@@ -353,11 +354,7 @@ const insets = useSafeAreaInsets();
               Alert.alert('Error', res?.message || 'Failed to delete fund.');
             }
           } catch (e) {
-            const apiMessage =
-              e?.response?.data?.message ||
-              e?.response?.data?.title ||
-              e?.message ||
-              'Failed to delete fund.';
+            const apiMessage = getSafeErrorMessage(e, 'Failed to delete fund.');
             Alert.alert('Error', apiMessage);
           }
         },

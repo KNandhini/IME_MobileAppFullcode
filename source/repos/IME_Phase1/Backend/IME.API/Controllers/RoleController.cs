@@ -7,7 +7,7 @@ namespace IME.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class RoleController : ControllerBase
+public class RoleController : BaseApiController
 {
     private readonly IRoleRepository _roleRepository;
 
@@ -29,7 +29,8 @@ public class RoleController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<RoleDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<RoleDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 }

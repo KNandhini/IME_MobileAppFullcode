@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import React, { useState } from 'react';
 import { View, ScrollView, TouchableOpacity, StatusBar, Alert, ActivityIndicator, Image, Modal, Linking } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../components/IMEText';
@@ -277,7 +278,7 @@ const HealthNutritionFormScreen = ({ route, navigation }) => {
         Alert.alert('Error', getSafeErrorMessage(res) || res?.message || 'Something went wrong.');
       }
     } catch (e) {
-      console.error('HealthNutrition save error:', e);
+      logError('HealthNutrition save error:', e);
       Alert.alert('Error', 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);

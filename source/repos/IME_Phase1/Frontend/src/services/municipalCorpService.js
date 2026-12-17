@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import api from '../utils/api';
 import { toSafeServiceError } from '../utils/errorHandler';
 
@@ -7,7 +8,7 @@ export const municipalCorpService = {
       const response = await api.get(`/MunicipalCorp/districts/${stateId}`);
       return response.data;
     } catch (error) {
-      console.error('Get districts error:', error);
+      logError('Get districts error:', error);
       return toSafeServiceError(error, { source: 'municipalCorpService' });
     }
   },
@@ -17,7 +18,7 @@ export const municipalCorpService = {
       const response = await api.get(`/MunicipalCorp/corps/district/${districtId}`);
       return response.data;
     } catch (error) {
-      console.error('Get corps by district error:', error);
+      logError('Get corps by district error:', error);
       return toSafeServiceError(error, { source: 'municipalCorpService' });
     }
   },
@@ -27,7 +28,7 @@ export const municipalCorpService = {
       const response = await api.get(`/MunicipalCorp/corps/state/${stateId}`);
       return response.data;
     } catch (error) {
-      console.error('Get corps by state error:', error);
+      logError('Get corps by state error:', error);
       return toSafeServiceError(error, { source: 'municipalCorpService' });
     }
   },
@@ -37,7 +38,7 @@ export const municipalCorpService = {
       const response = await api.get(`/MunicipalCorp/corps/${corpId}`);
       return response.data;
     } catch (error) {
-      console.error('Get corp by id error:', error);
+      logError('Get corp by id error:', error);
       return toSafeServiceError(error, { source: 'municipalCorpService' });
     }
   },

@@ -574,13 +574,9 @@ const AdminSignupScreen = ({
         Alert.alert('Registration Failed', res.message || getSafeErrorMessage(res) || 'Registration failed. Please try again.');
       }
     } catch (e) {
-      const apiMessage = e?.response?.data?.message;
-      const status = e?.response?.status;
-      const fallbackMsg = e?.response?.data?.title || e?.message || 'Network error';
-
       Alert.alert(
-        apiMessage ? 'Registration Failed' : `Error${status ? ` (${status})` : ''}`,
-        apiMessage || fallbackMsg
+        'Registration Failed',
+        getSafeErrorMessage(e, 'Registration failed. Please try again.')
       );
     } finally {
       setLoading(false);

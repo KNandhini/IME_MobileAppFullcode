@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from 'react';
@@ -265,7 +266,7 @@ const ActivityFormScreen = ({ route, navigation }) => {
         if (d.registrationDeadline) setRegistrationDeadline(new Date(d.registrationDeadline));
       }
     } catch (e) {
-      console.error('Load activity error:', e);
+      logError('Load activity error:', e);
     }
   };
 

@@ -10,7 +10,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/support")]
 [Authorize]
-public class SupportController : ControllerBase
+public class SupportController : BaseApiController
 {
     private readonly ISupportRepository _repository;
     private readonly FileStorageService _fileStorageService;
@@ -28,22 +28,46 @@ public class SupportController : ControllerBase
     [HttpGet("categories")]
     public async Task<IActionResult> GetCategories()
     {
-        var result = await _repository.GetActiveCategoriesAsync();
-        return Ok(result);
+        try
+        {
+            var result = await _repository.GetActiveCategoriesAsync();
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new { success = false, message = GenericErrorMessage });
+        }
     }
 
     [HttpGet("category/{categoryId:int}")]
     public async Task<IActionResult> GetByCategory(int categoryId)
     {
-        var result = await _repository.GetByCategoryAsync(categoryId);
-        return Ok(result);
+        try
+        {
+            var result = await _repository.GetByCategoryAsync(categoryId);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new { success = false, message = GenericErrorMessage });
+        }
     }
 
     [HttpGet("{supportId:int}")]
     public async Task<IActionResult> Get(int supportId)
     {
-        var result = await _repository.GetByIdAsync(supportId);
-        return result == null ? NotFound() : Ok(result);
+        try
+        {
+            var result = await _repository.GetByIdAsync(supportId);
+            return result == null ? NotFound() : Ok(result);
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new { success = false, message = GenericErrorMessage });
+        }
     }
 
     // ?? POST api/support ??????????????????????????????????????????????????????
@@ -63,27 +87,35 @@ public class SupportController : ControllerBase
      [FromForm] int createdBy,
      [FromForm] List<IFormFile>? files)
     {
-        var dto = new CreateSupportDTO
+        try
         {
-            CategoryId = categoryId,
-            ClubId = clubId,          // ? ADD
-            PersonName = personName,
-            Title = title ?? string.Empty,
-            Description = description,
-            SupportDate = string.IsNullOrEmpty(supportDate) ? null : DateTime.Parse(supportDate),
-            CompanyOrIndividual = companyOrIndividual,
-            CompanyName = companyName,
-            Amount = decimal.TryParse(amount, out var amt) ? amt : null,
-            CreatedBy = createdBy,
-        };
+            var dto = new CreateSupportDTO
+            {
+                CategoryId = categoryId,
+                ClubId = clubId,          // ? ADD
+                PersonName = personName,
+                Title = title ?? string.Empty,
+                Description = description,
+                SupportDate = string.IsNullOrEmpty(supportDate) ? null : DateTime.Parse(supportDate),
+                CompanyOrIndividual = companyOrIndividual,
+                CompanyName = companyName,
+                Amount = decimal.TryParse(amount, out var amt) ? amt : null,
+                CreatedBy = createdBy,
+            };
 
-        var newId = await _repository.CreateAsync(dto);
-        if (newId == 0) return BadRequest("Failed to create support record.");
+            var newId = await _repository.CreateAsync(dto);
+            if (newId == 0) return BadRequest("Failed to create support record.");
 
-        await SaveAttachments(newId, files);
+            await SaveAttachments(newId, files);
 
-        var created = await _repository.GetByIdAsync(newId);
-        return Ok(new { success = true, data = created });
+            var created = await _repository.GetByIdAsync(newId);
+            return Ok(new { success = true, data = created });
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new { success = false, message = GenericErrorMessage });
+        }
     }
 
     [HttpPut("{supportId:int}")]
@@ -102,61 +134,93 @@ public class SupportController : ControllerBase
         [FromForm] string? amount,
         [FromForm] List<IFormFile>? files)
     {
-        var dto = new UpdateSupportDTO
+        try
         {
-            CategoryId = categoryId,
-            ClubId = clubId,          // ? ADD
-            PersonName = personName,
-            Title = title ?? string.Empty,
-            Description = description,
-            SupportDate = string.IsNullOrEmpty(supportDate) ? null : DateTime.Parse(supportDate),
-            CompanyOrIndividual = companyOrIndividual,
-            CompanyName = companyName,
-            Amount = decimal.TryParse(amount, out var amt) ? amt : null,
-        };
+            var dto = new UpdateSupportDTO
+            {
+                CategoryId = categoryId,
+                ClubId = clubId,          // ? ADD
+                PersonName = personName,
+                Title = title ?? string.Empty,
+                Description = description,
+                SupportDate = string.IsNullOrEmpty(supportDate) ? null : DateTime.Parse(supportDate),
+                CompanyOrIndividual = companyOrIndividual,
+                CompanyName = companyName,
+                Amount = decimal.TryParse(amount, out var amt) ? amt : null,
+            };
 
-        var success = await _repository.UpdateAsync(supportId, dto);
-        if (!success) return NotFound($"Support {supportId} not found.");
+            var success = await _repository.UpdateAsync(supportId, dto);
+            if (!success) return NotFound($"Support {supportId} not found.");
 
-        await SaveAttachments(supportId, files);
+            await SaveAttachments(supportId, files);
 
-        var updated = await _repository.GetByIdAsync(supportId);
-        return Ok(new { success = true, data = updated });
+            var updated = await _repository.GetByIdAsync(supportId);
+            return Ok(new { success = true, data = updated });
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new { success = false, message = GenericErrorMessage });
+        }
     }
 
     [HttpDelete("{supportId:int}")]
     public async Task<IActionResult> Delete(int supportId)
     {
-        var success = await _repository.DeleteAsync(supportId);
-        if (!success) return NotFound($"Support {supportId} not found.");
-        return NoContent();
+        try
+        {
+            var success = await _repository.DeleteAsync(supportId);
+            if (!success) return NotFound($"Support {supportId} not found.");
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new { success = false, message = GenericErrorMessage });
+        }
     }
 
     [HttpGet("attachment/{attachmentId:int}")]
     [AllowAnonymous]
     public async Task<IActionResult> GetAttachment(int attachmentId)
     {
-        var attachment = await _repository.GetAttachmentByIdAsync(attachmentId);
-        if (attachment == null || string.IsNullOrEmpty(attachment.FilePath))
-            return NotFound();
+        try
+        {
+            var attachment = await _repository.GetAttachmentByIdAsync(attachmentId);
+            if (attachment == null || string.IsNullOrEmpty(attachment.FilePath))
+                return NotFound();
 
-        if (!_fileStorageService.FileExists(attachment.FilePath))
-            return NotFound();
+            if (!_fileStorageService.FileExists(attachment.FilePath))
+                return NotFound();
 
-        var fullPath = _fileStorageService.GetFullPath(attachment.FilePath);
-        var ext = Path.GetExtension(attachment.FilePath).ToLowerInvariant();
-        var contentType = GetContentType(ext);
-        var bytes = await System.IO.File.ReadAllBytesAsync(fullPath);
+            var fullPath = _fileStorageService.GetFullPath(attachment.FilePath);
+            var ext = Path.GetExtension(attachment.FilePath).ToLowerInvariant();
+            var contentType = GetContentType(ext);
+            var bytes = await System.IO.File.ReadAllBytesAsync(fullPath);
 
-        return File(bytes, contentType, attachment.FileName);
+            return File(bytes, contentType, attachment.FileName);
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new { success = false, message = GenericErrorMessage });
+        }
     }
 
     [HttpDelete("attachment/{attachmentId:int}")]
     public async Task<IActionResult> DeleteAttachment(int attachmentId)
     {
-        var success = await _repository.DeleteAttachmentAsync(attachmentId);
-        if (!success) return NotFound($"Attachment {attachmentId} not found.");
-        return NoContent();
+        try
+        {
+            var success = await _repository.DeleteAttachmentAsync(attachmentId);
+            if (!success) return NotFound($"Attachment {attachmentId} not found.");
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new { success = false, message = GenericErrorMessage });
+        }
     }
 
     // ?? Helpers ???????????????????????????????????????????????????????????????

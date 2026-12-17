@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect, useRef } from 'react';
@@ -336,7 +337,7 @@ const warnIfRejected = (rejected) => {
         );
       }
     } catch (e) {
-      console.error('Load clubs error:', e);
+      logError('Load clubs error:', e);
     } finally {
       setClubsLoading(false);
     }
@@ -364,7 +365,7 @@ const warnIfRejected = (rejected) => {
         );
       }
     } catch (e) {
-      console.error('Load members error:', e);
+      logError('Load members error:', e);
     } finally {
       setMembersLoading(false);
     }
@@ -388,7 +389,7 @@ const warnIfRejected = (rejected) => {
         setCategories(FALLBACK_CATEGORIES.map((c) => ({ ...c, isCompany: false })));
       }
     } catch (e) {
-      console.error('Load categories error:', e);
+      logError('Load categories error:', e);
       setCategories(FALLBACK_CATEGORIES.map((c) => ({ ...c, isCompany: false })));
     } finally {
       setCategoriesLoading(false);
@@ -449,7 +450,7 @@ const warnIfRejected = (rejected) => {
           });
           setExistingAttachments(data.attachments || []);
         } catch (e) {
-          console.error('Load detail error:', e);
+          logError('Load detail error:', e);
         }
       };
       loadDetail();
@@ -1045,7 +1046,7 @@ const [supportList, setSupportList] = useState([]);
       setSupportList(enrichedList);
 
     } catch (error) {
-      console.error('Failed to load support:', error);
+      logError('Failed to load support:', error);
       setSupportList([]);
     } finally {
       setLoading(false);
@@ -1214,7 +1215,7 @@ export default function SupportScreen({ navigation }) {
         );
       }
     } catch (e) {
-      console.error('Load members error:', e);
+      logError('Load members error:', e);
     } finally {
       setMembersLoading(false);
     }
@@ -1273,12 +1274,12 @@ export default function SupportScreen({ navigation }) {
 
         // Post to home feed (fire-and-forget)
         const feedContent = `Support: ${formData.title}${formData.clubName ? ` – ${formData.clubName}` : ''}${formData.description ? `\n${formData.description}` : ''}`;
-        feedService.createPost(feedContent).catch((e) => console.error('Feed post failed:', e));
+        feedService.createPost(feedContent).catch((e) => logError('Feed post failed:', e));
       } else {
         Alert.alert('Error', getSafeErrorMessage(res));
       }
     } catch (e) {
-      console.error('Submit error:', e);
+      logError('Submit error:', e);
       Alert.alert('Error', 'Something went wrong.');
     } finally {
       setSubmitting(false);

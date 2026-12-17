@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import { COLORS } from './theme';
 import React, { useState, useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
@@ -29,7 +30,7 @@ const NewsTab = () => {
         setNews(response.data);
       }
     } catch (error) {
-      console.error('Failed to load news:', error);
+      logError('Failed to load news:', error);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -95,7 +96,7 @@ const MediaTab = () => {
         setMedia(response.data);
       }
     } catch (error) {
-      console.error('Failed to load media:', error);
+      logError('Failed to load media:', error);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -160,7 +161,7 @@ const PodcastsTab = () => {
         setPodcasts(response.data);
       }
     } catch (error) {
-      console.error('Failed to load podcasts:', error);
+      logError('Failed to load podcasts:', error);
     } finally {
       setLoading(false);
       setRefreshing(false);

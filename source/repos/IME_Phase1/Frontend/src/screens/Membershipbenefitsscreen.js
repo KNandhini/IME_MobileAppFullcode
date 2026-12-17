@@ -1,4 +1,5 @@
 
+import { logError } from '../utils/errorHandler';
 import { MUNICIPAL_ENGINEERS_LABEL, orderMembershipCategories } from '../utils/membershipCategories';
 import { COLORS } from './theme';
 import React, { useEffect, useRef, useState } from 'react';
@@ -173,7 +174,7 @@ const MembershipBenefitsScreen = ({ navigation }) => {
                 );
             }
         } catch (error) {
-            console.error('Error loading membership fees:', error);
+            logError('Error loading membership fees:', error);
             setMembershipFees([]);
         } finally {
             setLoadingFees(false);

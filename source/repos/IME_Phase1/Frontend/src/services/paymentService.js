@@ -104,7 +104,7 @@ export const paymentService = {
 
        // DEBUG POINT 4
 
-      console.warn('[CREATE ORDER ERROR]', {
+      console.log('[CREATE ORDER ERROR]', {
         code: error.code,
         message: error.message,
         safeMessage: error.safeMessage,
@@ -177,7 +177,7 @@ export const paymentService = {
 
        // DEBUG POINT 8
 
-      console.warn('[VERIFY PAYMENT ERROR]', {
+      console.log('[VERIFY PAYMENT ERROR]', {
         code: error.code,
         message: error.message,
         safeMessage: error.safeMessage,

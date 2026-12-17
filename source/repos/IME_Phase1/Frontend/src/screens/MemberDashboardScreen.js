@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, ScrollView, TouchableOpacity, Alert, StatusBar } from 'react-native';
 import { AppText as Text } from '../components/IMEText';
@@ -72,7 +73,7 @@ const PAYING_ROLE_IDS = [2, 5, 6, 7]; // Member, Others, Student, Private Engine
                 );
 
               } catch (error) {
-                console.error(
+                logError(
                   'Failed to load pending payment:',
                   error
                 );

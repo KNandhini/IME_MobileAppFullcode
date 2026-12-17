@@ -11,7 +11,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 //[Authorize]
-public class FeedController : ControllerBase
+public class FeedController : BaseApiController
 {
     private readonly IFeedRepository _feedRepository;
     private readonly FileStorageService _fileStorageService;
@@ -47,7 +47,8 @@ public class FeedController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<FeedResponseDTO> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<FeedResponseDTO> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -69,7 +70,8 @@ public class FeedController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<FeedResponseDTO> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<FeedResponseDTO> { Success = false, Message = GenericErrorMessage });
         }
     }*/
 
@@ -95,7 +97,8 @@ public class FeedController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<FeedResponseDTO> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<FeedResponseDTO> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -178,7 +181,8 @@ public class FeedController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -209,8 +213,9 @@ public class FeedController : ControllerBase
                     if (_fileStorageService.FileExists(path))
                         _fileStorageService.DeleteFile(path);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    LogException(ex);
                     // DB delete already succeeded — file cleanup failure shouldn't block the response
                 }
             }
@@ -219,7 +224,8 @@ public class FeedController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
     [HttpGet("media/{mediaId:int}")]
@@ -279,15 +285,11 @@ public class FeedController : ControllerBase
         }
         catch (Exception ex)
         {
-            Console.WriteLine("====================================");
-            Console.WriteLine("[MEDIA ERROR]");
-            Console.WriteLine(ex);
-
+            LogException(ex);
             return StatusCode(500, new
             {
                 success = false,
-                message = "Error while loading media.",
-                error = ex.Message
+                message = "Error while loading media."
             });
         }
     }
@@ -329,7 +331,8 @@ public class FeedController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<LikeToggleResultDTO> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<LikeToggleResultDTO> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -353,7 +356,8 @@ public class FeedController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<PostCommentDTO> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<PostCommentDTO> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -368,7 +372,8 @@ public class FeedController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<PostCommentDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<PostCommentDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
     // ── Helpers ───────────────────────────────────────────

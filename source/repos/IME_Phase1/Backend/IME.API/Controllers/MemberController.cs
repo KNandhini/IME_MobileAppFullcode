@@ -11,7 +11,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class MemberController : ControllerBase
+public class MemberController : BaseApiController
 {
     private readonly IMemberRepository _memberRepository;
     private readonly EmailService _emailService;
@@ -90,10 +90,11 @@ public class MemberController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<MemberProfileDTO>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -155,7 +156,8 @@ public class MemberController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -181,10 +183,11 @@ public class MemberController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<Member>>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -208,10 +211,11 @@ public class MemberController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<MemberPhoto>>
             {
                 Success = false,
-                Message = ex.Message
+                Message = GenericErrorMessage
             });
         }
     }
@@ -241,10 +245,11 @@ public class MemberController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<Member>>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -303,10 +308,11 @@ public class MemberController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -335,10 +341,11 @@ public class MemberController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -391,11 +398,12 @@ public class MemberController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500,
                 new ApiResponse<object>
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = GenericErrorMessage
                 });
         }
     }

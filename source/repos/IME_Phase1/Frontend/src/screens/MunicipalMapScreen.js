@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, {
@@ -1181,7 +1182,7 @@ window.showDistrictLevel = async function(items,stateName,camLat,camLng){
         if(item){ placePoly(f.geometry,item,color); }
       });
     }
-  }catch(e){ console.error('Overpass district error:',e.message); }
+  }catch(e){ logError('Overpass district error:',e.message); }
   // ── Attempt 2: Nominatim forward search per district ─────────────────────
   // Labels already visible; polygons load progressively and swap in
   if(!gotPolygons){

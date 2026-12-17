@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect, useRef } from 'react';
@@ -377,7 +378,7 @@ const AddCircularScreen = ({ route, navigation }) => {
         }
       }
     } catch (error) {
-      console.error(
+      logError(
         'Load attachments error:',
         error
       );
@@ -457,13 +458,13 @@ const AddCircularScreen = ({ route, navigation }) => {
             : 'file',
         });
 
-        console.log(
+        logError(
           'Circular attachment ready:',
           fileName,
           stagedUri
         );
       } catch (error) {
-        console.error(
+        console.log(
           'Circular file preparation failed:',
           {
             sourceUri: asset.uri,
@@ -473,7 +474,7 @@ const AddCircularScreen = ({ route, navigation }) => {
 
         Alert.alert(
           'Cannot read attachment',
-          `${fileName}: ${error.message}`
+          `Could not read "${fileName}". Please try another file.`
         );
       }
     }
@@ -554,14 +555,14 @@ const AddCircularScreen = ({ route, navigation }) => {
 
       await addPickedAssets(selectedAssets);
     } catch (error) {
-      console.error(
+      logError(
         'Circular document selection failed:',
         error
       );
 
       Alert.alert(
         'File selection failed',
-        error.message || 'Please try again.'
+        'Please try again.'
       );
     } finally {
       documentPickerBusy.current = false;
@@ -615,14 +616,14 @@ const AddCircularScreen = ({ route, navigation }) => {
         );
       }
     } catch (error) {
-      console.error(
+      logError(
         'Circular photo selection failed:',
         error
       );
 
       Alert.alert(
         'Photo selection failed',
-        error.message || 'Please try again.'
+        'Please try again.'
       );
     } finally {
       documentPickerBusy.current = false;
@@ -846,7 +847,7 @@ const AddCircularScreen = ({ route, navigation }) => {
           }
 
           try {
-            console.log(
+            logError(
               'Uploading circular attachments:',
               circularId,
               attachments.length
@@ -857,14 +858,14 @@ const AddCircularScreen = ({ route, navigation }) => {
               attachments
             );
           } catch (uploadError) {
-            console.error(
+            console.log(
               'Circular attachment upload error:',
               uploadError
             );
 
             Alert.alert(
               'Circular Saved',
-              `The circular was saved, but attachment upload failed: ${uploadError.message}`,
+              `The circular was saved, but attachment upload failed: ${getSafeErrorMessage(uploadError)}`,
               [
                 {
                   text: 'OK',
@@ -897,7 +898,7 @@ const AddCircularScreen = ({ route, navigation }) => {
         );
       }
     } catch (error) {
-      console.error('Save error:', error);
+      logError('Save error:', error);
 
       Alert.alert(
         'Error',

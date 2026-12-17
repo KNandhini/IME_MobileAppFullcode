@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 // screens/RaiseFundScreen.jsx
@@ -531,7 +532,7 @@ export default function RaiseFundScreen({ route, navigation }) {
       }
 
     } catch (e) {
-      console.error('WebView message parse error:', e);
+      logError('WebView message parse error:', e);
     }
   };
 

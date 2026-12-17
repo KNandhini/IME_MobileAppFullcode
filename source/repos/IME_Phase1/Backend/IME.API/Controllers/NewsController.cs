@@ -9,7 +9,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class NewsController : ControllerBase
+public class NewsController : BaseApiController
 {
     private readonly INewsRepository _newsRepository;
     private readonly DatabaseContext _dbContext;
@@ -36,8 +36,9 @@ public class NewsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<NewsDTO>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -56,8 +57,9 @@ public class NewsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<NewsDetailDTO>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -91,8 +93,9 @@ public class NewsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -119,8 +122,9 @@ public class NewsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -140,8 +144,9 @@ public class NewsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 }

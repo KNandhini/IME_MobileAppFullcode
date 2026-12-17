@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import { COLORS } from './theme';
 import React, { useState, useCallback } from 'react';
 import { View, FlatList, RefreshControl, TouchableOpacity, StatusBar, Pressable, StyleSheet, Alert, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
@@ -157,7 +158,7 @@ const MagazinesScreen = ({ navigation }) => {
       const res = await magazineService.getAll();
       if (res?.success) setMagazines(res.data ?? []);
     } catch (e) {
-      console.error('Magazines load error:', e);
+      logError('Magazines load error:', e);
     } finally {
       setRefreshing(false);
       setLoading(false);

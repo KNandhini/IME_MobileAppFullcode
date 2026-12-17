@@ -1,4 +1,5 @@
 // services/magazineService.js
+import { logError } from '../utils/errorHandler';
 import api, { BASE_URL } from '../utils/api';
 import { toSafeServiceError } from '../utils/errorHandler';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -10,7 +11,7 @@ export const magazineService = {
       const response = await api.get('/Magazines');
       return response.data;
     } catch (error) {
-      console.error('getAll magazines error:', error);
+      logError('getAll magazines error:', error);
       return toSafeServiceError(error, { source: 'magazineService' });
     }
   },
@@ -20,7 +21,7 @@ export const magazineService = {
       const response = await api.get(`/Magazines/${id}`);
       return response.data;
     } catch (error) {
-      console.error('getById magazine error:', error);
+      logError('getById magazine error:', error);
       return toSafeServiceError(error, { source: 'magazineService' });
     }
   },
@@ -55,7 +56,7 @@ export const magazineService = {
       const response = await api.delete(`/Magazines/${id}`);
       return response.data;
     } catch (error) {
-      console.error('delete magazine error:', error);
+      logError('delete magazine error:', error);
       return toSafeServiceError(error, { source: 'magazineService' });
     }
   },
@@ -65,7 +66,7 @@ export const magazineService = {
       const response = await api.get(`/Magazines/${id}/attachments`);
       return response.data;
     } catch (error) {
-      console.error('getAttachments error:', error);
+      logError('getAttachments error:', error);
       return toSafeServiceError(error, { source: 'magazineService' });
     }
   },
@@ -78,7 +79,7 @@ export const magazineService = {
       const response = await api.delete(`/Magazines/attachments/${attachmentId}`);
       return response.data;
     } catch (error) {
-      console.error('deleteAttachment error:', error);
+      logError('deleteAttachment error:', error);
       return toSafeServiceError(error, { source: 'magazineService' });
     }
   },

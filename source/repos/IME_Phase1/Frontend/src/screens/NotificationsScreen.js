@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from 'react';
 import { View, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
@@ -27,7 +28,7 @@ const NotificationsScreen = () => {
         setNotifications(response.data);
       }
     } catch (error) {
-      console.error('Failed to load notifications:', error);
+      logError('Failed to load notifications:', error);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -52,7 +53,7 @@ const NotificationsScreen = () => {
           )
         );
       } catch (error) {
-        console.error('Failed to mark as read:', error);
+        logError('Failed to mark as read:', error);
       }
     }
     // TODO: Navigate to the related content based on moduleName and referenceId

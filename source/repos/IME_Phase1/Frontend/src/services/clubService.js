@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import api, { BASE_URL } from '../utils/api';
 import { toSafeServiceError } from '../utils/errorHandler';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -7,7 +8,7 @@ import { File as ExpoFile } from 'expo-file-system';
 export const REGIONAL_CLUB_TYPE = 'Regional';
 
 const handleClubSaveError = (error, operation) => {
-  console.error(`${operation} club error:`, error);
+  logError(`${operation} club error:`, error);
   const safeError = toSafeServiceError(error, { source: 'clubService' });
   const backendMessage = error?.response?.data?.message;
 
@@ -27,7 +28,7 @@ export const clubService = {
       const response = await api.get('/club/all', { params });
       return response.data;
     } catch (error) {
-      console.error('Get all clubs error:', error);
+      logError('Get all clubs error:', error);
       return toSafeServiceError(error, { source: 'clubService' });
     }
   },
@@ -51,7 +52,7 @@ export const clubService = {
       const response = await api.get(`/club/by-district/${districtId}`);
       return response.data;
     } catch (error) {
-      console.error('Get regions by district error:', error);
+      logError('Get regions by district error:', error);
       return toSafeServiceError(error, { source: 'clubService' });
     }
   },
@@ -61,7 +62,7 @@ export const clubService = {
       const response = await api.get(`/club/${clubId}`);
       return response.data;
     } catch (error) {
-      console.error('Get club error:', error);
+      logError('Get club error:', error);
       return toSafeServiceError(error, { source: 'clubService' });
     }
   },
@@ -126,7 +127,7 @@ export const clubService = {
       return data;
 
     } catch (error) {
-      console.error('Upload logo error:', error);
+      logError('Upload logo error:', error);
       return toSafeServiceError(error, { source: 'clubService' });
     }
   },
@@ -136,7 +137,7 @@ export const clubService = {
       const response = await api.delete(`/club/${clubId}`);
       return response.data;
     } catch (error) {
-      console.error('Delete club error:', error);
+      logError('Delete club error:', error);
       return toSafeServiceError(error, { source: 'clubService' });
     }
   },
@@ -146,7 +147,7 @@ export const clubService = {
       const response = await api.get('/club/next-code');
       return response.data;
     } catch (error) {
-      console.error('Get next club code error:', error);
+      logError('Get next club code error:', error);
       return toSafeServiceError(error, { source: 'clubService' });
     }
   },
@@ -156,7 +157,7 @@ export const clubService = {
       const response = await api.get('/club/countries');
       return response.data;
     } catch (error) {
-      console.error('Get countries error:', error);
+      logError('Get countries error:', error);
       return toSafeServiceError(error, { source: 'clubService' });
     }
   },
@@ -166,7 +167,7 @@ export const clubService = {
       const response = await api.get(`/club/states/${countryId}`);
       return response.data;
     } catch (error) {
-      console.error('Get states error:', error);
+      logError('Get states error:', error);
       return toSafeServiceError(error, { source: 'clubService' });
     }
   },
@@ -177,11 +178,8 @@ export const clubService = {
     );
     return response.data;
   } catch (error) {
-    console.error('Update club by member id error:', error);
-    return {
-      success: false,
-      message: error.response?.data?.message || error.message,
-    };
+    logError('Update club by member id error:', error);
+    return toSafeServiceError(error, { source: 'clubService' });
   }
 },
 };

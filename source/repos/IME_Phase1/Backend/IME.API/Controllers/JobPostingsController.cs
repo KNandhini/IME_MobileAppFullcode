@@ -13,7 +13,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class JobPostingsController : ControllerBase
+public class JobPostingsController : BaseApiController
 {
     private readonly IJobPostingRepository _jobPostingRepository;
     private readonly FileStorageService _fileStorageService;
@@ -76,8 +76,9 @@ public class JobPostingsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<JobPostingDTOs>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -100,8 +101,9 @@ public class JobPostingsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<JobPostingDetailDTO>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -139,8 +141,9 @@ public class JobPostingsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message} | {ex.InnerException?.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -177,8 +180,9 @@ public class JobPostingsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message} | {ex.InnerException?.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -207,8 +211,9 @@ public class JobPostingsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -226,8 +231,9 @@ public class JobPostingsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<AttachmentDTO>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -288,8 +294,9 @@ public class JobPostingsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<AttachmentDTO>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -309,8 +316,9 @@ public class JobPostingsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 }

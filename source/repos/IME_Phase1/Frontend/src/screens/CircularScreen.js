@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from '../utils/errorHandler';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from 'react';
 import { View, FlatList, RefreshControl, TouchableOpacity, Alert, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
@@ -63,7 +64,7 @@ const insets = useSafeAreaInsets();
           } catch (error) {
             Alert.alert(
               'Error',
-              error?.response?.data?.message || 'Failed to delete circular.'
+              getSafeErrorMessage(error, 'Failed to delete circular.')
             );
           }
         },

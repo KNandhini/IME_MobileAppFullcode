@@ -11,7 +11,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 //[Authorize]
-public class LawBotController : ControllerBase
+public class LawBotController : BaseApiController
 {
     private readonly LawBotService _lawBot;
     private readonly ILogger<LawBotController> _logger;
@@ -86,7 +86,7 @@ public class LawBotController : ControllerBase
             return StatusCode(500, new LawBotResponseDTO
             {
                 Success = false,
-                Message = $"Server error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }

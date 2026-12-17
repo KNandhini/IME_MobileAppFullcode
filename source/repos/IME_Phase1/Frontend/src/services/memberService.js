@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import api from '../utils/api';
 import { toSafeServiceError } from '../utils/errorHandler';
 
@@ -8,7 +9,7 @@ export const memberService = {
       const response = await api.get(`/member/profile/${memberId}`);
       return response.data;
     } catch (error) {
-      console.error('Get profile error:', error);
+      logError('Get profile error:', error);
       return toSafeServiceError(error, { source: 'memberService' });
     }
   },
@@ -34,7 +35,7 @@ export const memberService = {
       const response = await api.post(`/member/${memberId}/change-password`, passwordData);
       return response.data;
     } catch (error) {
-      console.error('Change password error:', error);
+      logError('Change password error:', error);
       return toSafeServiceError(error, { source: 'memberService' });
     }
   },
@@ -44,7 +45,7 @@ export const memberService = {
       const response = await api.get(`/member/payment-history/${memberId}`);
       return response.data;
     } catch (error) {
-      console.error('Get payment history error:', error);
+      logError('Get payment history error:', error);
       return toSafeServiceError(error, { source: 'memberService' });
     }
   },
@@ -57,7 +58,7 @@ export const memberService = {
       });
       return response.data;
     } catch (error) {
-      console.error('Get all members error:', error);
+      logError('Get all members error:', error);
       return toSafeServiceError(error, { source: 'memberService' });
     }
   },
@@ -70,7 +71,7 @@ getMemberPhotosByIds: async (memberIds = []) => {
     });
     return response.data;
   } catch (error) {
-    console.error('Get member photos by ids error:', error);
+    logError('Get member photos by ids error:', error);
     return toSafeServiceError(error, { source: 'memberService' });
   }
 },
@@ -88,7 +89,7 @@ getMemberPhotosByIds: async (memberIds = []) => {
 
     return response.data;
   } catch (error) {
-    console.error('Approve member error:', error);
+    logError('Approve member error:', error);
     return toSafeServiceError(error, { source: 'memberService' });
   }
 },
@@ -109,7 +110,7 @@ getMemberPhotosByIds: async (memberIds = []) => {
     );
     return response.data;
   } catch (error) {
-    console.error('Reject member error:', error);
+    logError('Reject member error:', error);
     return toSafeServiceError(error, { source: 'memberService' });
   }
 },
@@ -121,7 +122,7 @@ getMemberPhotosByIds: async (memberIds = []) => {
       return response.data;
     } catch (error) {
       
-      console.error('Delete member error:', error);
+      logError('Delete member error:', error);
       return toSafeServiceError(error, { source: 'memberService' });
     }
   },
@@ -132,7 +133,7 @@ getMemberPhotosByIds: async (memberIds = []) => {
       const response = await api.get(`/member/search?term=${searchTerm}`);
       return response.data;
     } catch (error) {
-      console.error('Search members error:', error);
+      logError('Search members error:', error);
       return toSafeServiceError(error, { source: 'memberService' });
     }
   },

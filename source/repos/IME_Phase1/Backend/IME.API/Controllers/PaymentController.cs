@@ -12,7 +12,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class PaymentController : ControllerBase
+public class PaymentController : BaseApiController
 {
     private readonly IPaymentRepository _paymentRepository;
     private readonly IRazorpayService _razorpayService;
@@ -241,8 +241,9 @@ public class PaymentController : ControllerBase
                 }
             });
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(502, new ApiResponse<object> { Success = false, Message = "Unable to confirm the pending order with Razorpay." });
         }
     }
@@ -293,8 +294,9 @@ public class PaymentController : ControllerBase
             }
             return await CompleteVerifiedMembershipPayment(order, payment);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object> { Success = false, Message = "Unable to verify payment. Retry verification, not payment." });
         }
     }
@@ -613,7 +615,8 @@ public class PaymentController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<PaymentHistoryDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<PaymentHistoryDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -630,7 +633,8 @@ public class PaymentController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<PaymentAllDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<PaymentAllDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -649,7 +653,8 @@ public class PaymentController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<MembershipFeeDTO> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<MembershipFeeDTO> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -669,7 +674,8 @@ public class PaymentController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<MembershipFeeDTO> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<MembershipFeeDTO> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -686,7 +692,8 @@ public class PaymentController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<MembershipFeeDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<MembershipFeeDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -723,7 +730,7 @@ public class PaymentController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Set-fee failed for RoleId {RoleId}.", request.RoleId);
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -761,7 +768,8 @@ public class PaymentController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<PaymentReportRowDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<PaymentReportRowDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -858,7 +866,8 @@ public class PaymentController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -884,7 +893,8 @@ public class PaymentController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -998,7 +1008,8 @@ public class PaymentController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 

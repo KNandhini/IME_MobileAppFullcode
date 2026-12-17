@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from 'react';
@@ -136,7 +137,7 @@ const ProfileEditScreen = ({ navigation }) => {
         if (d.dateOfBirth) setSelectedDate(new Date(d.dateOfBirth));
       }
     } catch (e) {
-      console.error('Load profile error:', e);
+      logError('Load profile error:', e);
       Alert.alert('Error', 'Failed to load profile.');
     } finally {
       setPageLoading(false);
@@ -212,7 +213,7 @@ const uploadProfilePhoto = async (photoUri) => {
 
     Alert.alert(
       'Upload Error',
-      error.message || 'Failed to upload profile photo.'
+      getSafeErrorMessage(error, 'Failed to upload profile photo.')
     );
 
     return false;
