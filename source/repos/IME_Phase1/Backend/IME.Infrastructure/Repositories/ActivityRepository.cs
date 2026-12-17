@@ -3,6 +3,7 @@ using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -13,9 +14,9 @@ public class ActivityRepository(DatabaseContext dbContext) : IActivityRepository
     public async Task<List<Activity>> GetAllActivitiesAsync(int pageNumber, int pageSize)
     {
         var activities = new List<Activity>();
-
+        var spName = SPNames.SP_GETALLACTIVITIES;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllActivities", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@PageNumber", pageNumber);
         command.Parameters.AddWithValue("@PageSize", pageSize);
 
@@ -30,8 +31,9 @@ public class ActivityRepository(DatabaseContext dbContext) : IActivityRepository
 
     public async Task<Activity?> GetActivityByIdAsync(int activityId)
     {
+        var spName = SPNames.SP_GETACTIVITYBYID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetActivityById", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ActivityId", activityId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -44,8 +46,9 @@ public class ActivityRepository(DatabaseContext dbContext) : IActivityRepository
     public async Task<List<Activity>> GetActivitiesByClubAsync(int clubId)
     {
         var activities = new List<Activity>();
+        var spName = SPNames.SP_GETALLACTIVITIESDETAIL;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllActivities", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@PageNumber", 1);
         command.Parameters.AddWithValue("@PageSize", 200);
         command.Parameters.AddWithValue("@ClubId", clubId);
@@ -57,8 +60,9 @@ public class ActivityRepository(DatabaseContext dbContext) : IActivityRepository
 
     public async Task<int> CreateActivityAsync(Activity activity)
     {
+        var spName = SPNames.SP_CREATEACTIVITY;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreateActivity", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ActivityName", activity.ActivityName);
         command.Parameters.AddWithValue("@Description", (object?)activity.Description ?? DBNull.Value);
         command.Parameters.AddWithValue("@ActivityDate", (object?)activity.ActivityDate ?? DBNull.Value);
@@ -79,8 +83,9 @@ public class ActivityRepository(DatabaseContext dbContext) : IActivityRepository
 
     public async Task<bool> UpdateActivityAsync(Activity activity)
     {
+        var spName = SPNames.SP_UPDATEACTIVITY;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_UpdateActivity", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ActivityId", activity.ActivityId);
         command.Parameters.AddWithValue("@ActivityName", activity.ActivityName);
         command.Parameters.AddWithValue("@Description", (object?)activity.Description ?? DBNull.Value);
@@ -102,8 +107,9 @@ public class ActivityRepository(DatabaseContext dbContext) : IActivityRepository
 
     public async Task<bool> DeleteActivityAsync(int activityId)
     {
+        var spName = SPNames.SP_DELETEACTIVITY;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteActivity", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ActivityId", activityId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -118,9 +124,9 @@ public class ActivityRepository(DatabaseContext dbContext) : IActivityRepository
     public async Task<List<ActivityAttachmentDTO>> GetActivityAttachmentsAsync(int activityId)
     {
         var list = new List<ActivityAttachmentDTO>();
-
+        var spName = SPNames.SP_GETACTIVITYATTACHMENTS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetActivityAttachments", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ActivityId", activityId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -135,8 +141,9 @@ public class ActivityRepository(DatabaseContext dbContext) : IActivityRepository
     public async Task<ActivityAttachmentDTO> AddActivityAttachmentAsync(
         int activityId, string fileName, string filePath, long fileSize)
     {
+        var spName = SPNames.SP_ADDACTIVITYATTACHMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_AddActivityAttachment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ActivityId", activityId);
         command.Parameters.AddWithValue("@FileName", fileName);
         command.Parameters.AddWithValue("@FilePath", filePath);
@@ -159,8 +166,9 @@ public class ActivityRepository(DatabaseContext dbContext) : IActivityRepository
 
     public async Task<(string? FilePath, bool Deleted)> DeleteActivityAttachmentAsync(int attachmentId)
     {
+        var spName = SPNames.SP_DELETEACTIVITYATTACHMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteActivityAttachment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@AttachmentId", attachmentId);
 
         // SP returns FilePath in first result set, then RowsAffected in second

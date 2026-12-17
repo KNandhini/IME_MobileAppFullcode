@@ -2,6 +2,7 @@
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,8 +22,9 @@ namespace IME.Infrastructure.Repositories
 
     public async Task<RaiseFundPaymentDto?> InsertDonationAsync(RaiseFundPayment dto)
     {
+        var spName = SPNames.SP_INSERTRAISEFUNDPAYMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_InsertRaiseFundPayment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@MemberId", dto.MemberId);
         command.Parameters.AddWithValue("@FundId", dto.FundId);

@@ -1,6 +1,7 @@
 ﻿using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 using System.Data;
 using System.Data.SqlClient;
 
@@ -18,9 +19,10 @@ namespace IME.Infrastructure.Repositories
         // ✅ GET ALL
         public async Task<List<Fundraise>> GetAllFundraiseAsync(int pageNumber = 1, int pageSize = 10, string type = null)
         {
+            var spName = SPNames.SP_GETALLFUNDRAISE;
             var list = new List<Fundraise>();
             using var connection = await _dbContext.CreateOpenConnectionAsync();
-            using var command = _dbContext.CreateStoredProcCommand("sp_GetAllFundraise", connection);
+            using var command = _dbContext.CreateStoredProcCommand(spName, connection);
             command.Parameters.AddWithValue("@PageNumber", pageNumber);
             command.Parameters.AddWithValue("@PageSize", pageSize);
             command.Parameters.AddWithValue("@Type", (object)type ?? DBNull.Value);
@@ -33,8 +35,9 @@ namespace IME.Infrastructure.Repositories
         // ✅ GET BY ID
         public async Task<Fundraise?> GetFundraiseByIdAsync(int id)
         {
+            var spName = SPNames.SP_GETFUNDRAISEBYID;
             using var connection = await _dbContext.CreateOpenConnectionAsync();
-            using var command = _dbContext.CreateStoredProcCommand("sp_GetFundraiseById", connection);
+            using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
             command.Parameters.AddWithValue("@Id", id);
 
@@ -51,8 +54,9 @@ namespace IME.Infrastructure.Repositories
         // ✅ CREATE
         public async Task<int> CreateFundraiseAsync(Fundraise fundraise)
         {
+            var spName = SPNames.SP_INSERTFUNDRAISE;
             using var connection = await _dbContext.CreateOpenConnectionAsync();
-            using var command = _dbContext.CreateStoredProcCommand("sp_InsertFundraise", connection);
+            using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
             command.Parameters.AddWithValue("@FullName", fundraise.FullName);
             command.Parameters.AddWithValue("@Age", fundraise.Age ?? (object)DBNull.Value);
@@ -94,8 +98,9 @@ namespace IME.Infrastructure.Repositories
         // ✅ UPDATE
         public async Task<bool> UpdateFundraiseAsync(Fundraise fundraise)
         {
+            var spName = SPNames.SP_UPDATEFUNDRAISE;
             using var connection = await _dbContext.CreateOpenConnectionAsync();
-            using var command = _dbContext.CreateStoredProcCommand("sp_UpdateFundraise", connection);
+            using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
             command.Parameters.AddWithValue("@Id", fundraise.Id);
 
@@ -142,8 +147,9 @@ namespace IME.Infrastructure.Repositories
         }
         public async Task<(bool Success, string Message)> DeleteFundraiseAsync(int id)
         {
+            var spName = SPNames.SP_DELETEFUNDRAISE;
             using var connection = await _dbContext.CreateOpenConnectionAsync();
-            using var command = _dbContext.CreateStoredProcCommand("sp_DeleteFundraise", connection);
+            using var command = _dbContext.CreateStoredProcCommand(spName, connection);
             command.Parameters.AddWithValue("@Id", id);
 
             try
@@ -211,8 +217,9 @@ namespace IME.Infrastructure.Repositories
 
         public async Task<bool> UpdateFilePathsAsync(int id, string? photoUrls, string? docUrls)
         {
+            var spName = SPNames.SP_UPDATEFUNDRAISEFILEPATHS;
             using var connection = await _dbContext.CreateOpenConnectionAsync();
-            using var command = _dbContext.CreateStoredProcCommand("sp_UpdateFundraiseFilePaths", connection);
+            using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
             command.Parameters.AddWithValue("@Id", id);
             command.Parameters.AddWithValue("@BeneficiaryPhotoUrl", photoUrls ?? (object)DBNull.Value);

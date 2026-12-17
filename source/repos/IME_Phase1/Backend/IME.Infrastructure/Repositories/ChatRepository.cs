@@ -2,6 +2,7 @@ using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -50,8 +51,9 @@ public class ChatRepository : IChatRepository
 
     public async Task<ChatConversation?> GetOrCreateConversationAsync(int myMemberId, int otherMemberId)
     {
+        var spName = SPNames.SP_GETORCREATECONVERSATION;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command    = _dbContext.CreateStoredProcCommand("sp_GetOrCreateConversation", connection);
+        using var command    = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@MyMemberId",    myMemberId);
         command.Parameters.AddWithValue("@OtherMemberId", otherMemberId);

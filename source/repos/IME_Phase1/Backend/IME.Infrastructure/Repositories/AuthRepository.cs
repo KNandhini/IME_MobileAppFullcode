@@ -3,6 +3,7 @@ using System.Data.SqlClient;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -17,8 +18,9 @@ public class AuthRepository : IAuthRepository
 
     public async Task<User?> GetUserByEmailAsync(string email)
     {
+        var spName = SPNames.SP_GETUSERBYEMAIL;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetUserByEmail", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@Email", email);
 
@@ -41,8 +43,9 @@ public class AuthRepository : IAuthRepository
 
     public async Task<User?> ValidateUserCredentialsAsync(string email, string passwordHash)
     {
+        var spName = SPNames.SP_USERLOGIN;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_UserLogin", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@Email", email);
         command.Parameters.AddWithValue("@PasswordHash", passwordHash);
@@ -87,8 +90,9 @@ public class AuthRepository : IAuthRepository
 
     public async Task<(int userId, int memberId, string message, string? countryName, string? stateName, string? clubName)> CreateUserAsync(User user, Member member)
     {
+        var spName = SPNames.SP_CREATEUSER;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreateUser", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@Email", user.Email);
         command.Parameters.AddWithValue("@PasswordHash", user.PasswordHash);
         command.Parameters.AddWithValue("@RoleId", user.RoleId);
@@ -126,8 +130,9 @@ public class AuthRepository : IAuthRepository
     }
     public async Task<User?> ValidateUserForPasswordResetAsync(string email, DateTime dateOfBirth)
     {
+        var spName = SPNames.SP_VALIDATEUSERFORPASSWORDRESET;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_ValidateUserForPasswordReset", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@Email", email);
         command.Parameters.AddWithValue("@DateOfBirth", dateOfBirth);
@@ -148,8 +153,9 @@ public class AuthRepository : IAuthRepository
 
     public async Task<bool> ResetPasswordAsync(int userId, string newPasswordHash)
     {
+        var spName = SPNames.SP_RESETPASSWORD;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_ResetPassword", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@UserId", userId);
         command.Parameters.AddWithValue("@NewPasswordHash", newPasswordHash);

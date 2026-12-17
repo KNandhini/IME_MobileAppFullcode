@@ -1,6 +1,7 @@
 using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -20,7 +21,8 @@ public class FeedRepository : IFeedRepository
         using var connection = await _dbContext.CreateOpenConnectionAsync();
 
         // ── Step 1: Get paged feed ────────────────────────────────
-        using (var command = _dbContext.CreateStoredProcCommand("sp_GetFeed", connection))
+        var spName = SPNames.SP_GETFEED;
+        using (var command = _dbContext.CreateStoredProcCommand(spName, connection))
         {
             command.Parameters.AddWithValue("@PageNumber", pageNumber);
             command.Parameters.AddWithValue("@PageSize", pageSize);
@@ -41,8 +43,9 @@ public class FeedRepository : IFeedRepository
 
         if (postIds.Count > 0)
         {
+            var SpName = SPNames.SP_GETPOSTMEDIA;
             var postIdsCsv = string.Join(",", postIds);
-            using var mediaCmd = _dbContext.CreateStoredProcCommand("sp_GetPostMedia", connection);
+            using var mediaCmd = _dbContext.CreateStoredProcCommand(SpName, connection);
             mediaCmd.Parameters.AddWithValue("@PostIds", postIdsCsv);
 
             var mediaMap = new Dictionary<int, List<FeedMediaDTO>>();
@@ -84,10 +87,11 @@ public class FeedRepository : IFeedRepository
     public async Task<FeedResponseDTO> GetMemberFeedAsync(int memberId, int pageNumber, int pageSize, int? viewerId = null)
     {
         var items = new List<FeedItemDTO>();
+        var spName = SPNames.SP_GETMEMBERFEED;
 
         using var connection = await _dbContext.CreateOpenConnectionAsync();
 
-        using (var command = _dbContext.CreateStoredProcCommand("sp_GetMemberFeed", connection))
+        using (var command = _dbContext.CreateStoredProcCommand(spName, connection))
         {
             command.Parameters.AddWithValue("@MemberId", memberId);
             command.Parameters.AddWithValue("@PageNumber", pageNumber);
@@ -102,8 +106,9 @@ public class FeedRepository : IFeedRepository
         var postIds = items.Where(i => i.HasImage).Select(i => i.Id).ToList();
         if (postIds.Count > 0)
         {
+            var SpName = SPNames.SP_GETPOSTMEDIAS;
             var postIdsCsv = string.Join(",", postIds);
-            using var mediaCmd = _dbContext.CreateStoredProcCommand("sp_GetPostMedia", connection);
+            using var mediaCmd = _dbContext.CreateStoredProcCommand(SpName, connection);
             mediaCmd.Parameters.AddWithValue("@PostIds", postIdsCsv);
 
             var mediaMap = new Dictionary<int, List<FeedMediaDTO>>();
@@ -144,8 +149,9 @@ public class FeedRepository : IFeedRepository
 
     public async Task<int> CreatePostAsync(int memberId, string? content, DateTime? postedDate = null, int clubId = 0)
     {
+        var spName = SPNames.SP_CREATEPOST;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreatePost", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@MemberId", memberId);
         command.Parameters.AddWithValue("@Content", (object?)content ?? DBNull.Value);
@@ -158,8 +164,9 @@ public class FeedRepository : IFeedRepository
 
     public async Task<FeedMediaDTO> AddPostMediaAsync(int postId, string filePath, string mediaType, int sortOrder)
     {
+        var spName = SPNames.SP_ADDPOSTMEDIA;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_AddPostMedia", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@PostId", postId);
         command.Parameters.AddWithValue("@FilePath", filePath);
@@ -182,8 +189,9 @@ public class FeedRepository : IFeedRepository
     //         so the controller can remove the physical files from disk ──
     public async Task<(bool Success, List<string> DeletedFilePaths)> DeletePostAsync(int postId, int memberId)
     {
+        var spName = SPNames.SP_DELETEPOST;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeletePost", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@PostId", postId);
         command.Parameters.AddWithValue("@MemberId", memberId);
@@ -210,10 +218,11 @@ public class FeedRepository : IFeedRepository
     }
     public async Task<FeedMediaDTO?> GetMediaByIdAsync(int mediaId)
     {
+        var spName = SPNames.SP_GETFEEDMEDIABYID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
 
         using var command = _dbContext.CreateStoredProcCommand(
-            "sp_GetFeedMediaById",
+            spName,
             connection
         );
 
@@ -268,8 +277,9 @@ public class FeedRepository : IFeedRepository
 
     public async Task<LikeToggleResultDTO> ToggleLikeAsync(string itemType, int itemId, int memberId)
     {
+        var spName = SPNames.SP_TOGGLELIKE;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_ToggleLike", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ItemType", itemType);
         command.Parameters.AddWithValue("@ItemId", itemId);
         command.Parameters.AddWithValue("@MemberId", memberId);
@@ -289,8 +299,9 @@ public class FeedRepository : IFeedRepository
 
     public async Task<PostCommentDTO> AddCommentAsync(string itemType, int itemId, int memberId, string commentDetails)
     {
+        var spName = SPNames.SP_ADDCOMMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_AddComment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ItemType", itemType);
         command.Parameters.AddWithValue("@ItemId", itemId);
         command.Parameters.AddWithValue("@MemberId", memberId);
@@ -320,9 +331,9 @@ public class FeedRepository : IFeedRepository
     public async Task<List<PostCommentDTO>> GetPostCommentsAsync(string itemType, int itemId)
     {
         var comments = new List<PostCommentDTO>();
-
+        var spName = SPNames.SP_GETPOSTCOMMENTS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetPostComments", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ItemType", itemType);
         command.Parameters.AddWithValue("@ItemId", itemId);
 
@@ -358,8 +369,9 @@ public class FeedRepository : IFeedRepository
         table.Columns.Add("ItemId", typeof(int));
         foreach (var item in items)
             table.Rows.Add(item.Type, item.Id);
+        var spName = SPNames.SP_GETPOSTINTERACTIONCOUNTS;
 
-        using var countsCmd = _dbContext.CreateStoredProcCommand("sp_GetPostInteractionCounts", connection);
+        using var countsCmd = _dbContext.CreateStoredProcCommand(spName, connection);
 
         var itemsParam = new System.Data.SqlClient.SqlParameter("@Items", System.Data.SqlDbType.Structured)
         {
