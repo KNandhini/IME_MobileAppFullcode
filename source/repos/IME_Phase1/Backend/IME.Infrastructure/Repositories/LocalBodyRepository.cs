@@ -2,6 +2,7 @@ using System.Data;
 using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -13,9 +14,10 @@ public class LocalBodyRepository : ILocalBodyRepository
 
     public async Task<List<LocalBodyDTO>> GetByDistrictAsync(string districtName)
     {
+        var spName = SPNames.SP_GETLOCALBODIESBYDISTRICT;
         var list = new List<LocalBodyDTO>();
         using var conn = await _db.CreateOpenConnectionAsync();
-        using var cmd  = _db.CreateStoredProcCommand("sp_GetLocalBodiesByDistrict", conn);
+        using var cmd  = _db.CreateStoredProcCommand(spName, conn);
         cmd.Parameters.AddWithValue("@DistrictName", districtName);
         using var r = await cmd.ExecuteReaderAsync();
         while (await r.ReadAsync()) list.Add(Map(r));
@@ -24,8 +26,9 @@ public class LocalBodyRepository : ILocalBodyRepository
 
     public async Task<LocalBodyDTO?> GetByIdAsync(int localBodyId)
     {
+        var spName = SPNames.SP_GETLOCALBODYBYID;
         using var conn = await _db.CreateOpenConnectionAsync();
-        using var cmd  = _db.CreateStoredProcCommand("sp_GetLocalBodyById", conn);
+        using var cmd  = _db.CreateStoredProcCommand(spName, conn);
         cmd.Parameters.AddWithValue("@LocalBodyId", localBodyId);
         using var r = await cmd.ExecuteReaderAsync();
         return await r.ReadAsync() ? Map(r) : null;
@@ -33,8 +36,9 @@ public class LocalBodyRepository : ILocalBodyRepository
 
     public async Task<LocalBodyDTO?> SearchAsync(string name, string? districtName = null)
     {
+        var spName = SPNames.SP_SEARCHLOCALBODY;
         using var conn = await _db.CreateOpenConnectionAsync();
-        using var cmd  = _db.CreateStoredProcCommand("sp_SearchLocalBody", conn);
+        using var cmd  = _db.CreateStoredProcCommand(spName, conn);
         cmd.Parameters.AddWithValue("@SearchName",   name);
         cmd.Parameters.AddWithValue("@DistrictName", (object?)districtName ?? DBNull.Value);
         using var r = await cmd.ExecuteReaderAsync();
@@ -44,8 +48,9 @@ public class LocalBodyRepository : ILocalBodyRepository
     public async Task<List<LocalBodyDTO>> GetByTypeAsync(string localBodyType, string stateName = "Tamil Nadu")
     {
         var list = new List<LocalBodyDTO>();
+        var spName = SPNames.SP_GETLOCALBODIESBYTYPE;
         using var conn = await _db.CreateOpenConnectionAsync();
-        using var cmd  = _db.CreateStoredProcCommand("sp_GetLocalBodiesByType", conn);
+        using var cmd  = _db.CreateStoredProcCommand(spName, conn);
         cmd.Parameters.AddWithValue("@LocalBodyType", localBodyType);
         cmd.Parameters.AddWithValue("@StateName",     stateName);
         using var r = await cmd.ExecuteReaderAsync();

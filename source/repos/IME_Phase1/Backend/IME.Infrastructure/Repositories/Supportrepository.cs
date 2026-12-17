@@ -1,6 +1,7 @@
 ﻿using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 using System.Data;
 using System.Data.SqlClient;
 
@@ -19,9 +20,9 @@ public class SupportRepository : ISupportRepository
     public async Task<List<SupportCategoryDTO>> GetActiveCategoriesAsync()
     {
         var list = new List<SupportCategoryDTO>();
-
+        var spName = SPNames.SP_GETSUPPORTCATEGORIES;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetSupportCategories", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         using var reader = await command.ExecuteReaderAsync();
 
         while (await reader.ReadAsync())
@@ -41,9 +42,9 @@ public class SupportRepository : ISupportRepository
     public async Task<List<SupportDTO>> GetByCategoryAsync(int categoryId)
     {
         var list = new List<SupportDTO>();
-
+        var spName = SPNames.SP_GETSUPPORTBYCATEGORY;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetSupportByCategory", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@CategoryId", categoryId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -57,8 +58,9 @@ public class SupportRepository : ISupportRepository
     // ── Get By Id (with attachments) ──────────────────────────────────────────
     public async Task<SupportDetailDTO?> GetByIdAsync(int supportId)
     {
+        var spName = SPNames.SP_GETSUPPORTBYID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetSupportById", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@SupportId", supportId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -113,8 +115,9 @@ public class SupportRepository : ISupportRepository
     // ── Create ────────────────────────────────────────────────────────────────
     public async Task<int> CreateAsync(CreateSupportDTO dto)
     {
+        var spName = SPNames.SP_CREATESUPPORT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreateSupport", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@CategoryId", dto.CategoryId);
         command.Parameters.AddWithValue("@ClubId", (object?)dto.ClubId ?? DBNull.Value); // ✅ ADD
@@ -141,9 +144,12 @@ public class SupportRepository : ISupportRepository
 
     // ── Update ────────────────────────────────────────────────────────────────
     public async Task<bool> UpdateAsync(int supportId, UpdateSupportDTO dto)
+       
+       
     {
+        var spName = SPNames.SP_UPDATESUPPORT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_UpdateSupport", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@SupportId", supportId);
         command.Parameters.AddWithValue("@CategoryId", dto.CategoryId);
@@ -170,8 +176,9 @@ public class SupportRepository : ISupportRepository
     // ── Delete ────────────────────────────────────────────────────────────────
     public async Task<bool> DeleteAsync(int supportId)
     {
-        using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteSupport", connection);
+    var spName = SPNames.SP_DELETESUPPORT;
+    using var connection = await _dbContext.CreateOpenConnectionAsync();
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@SupportId", supportId);
 
@@ -189,8 +196,9 @@ public class SupportRepository : ISupportRepository
     // ── Delete Attachment ─────────────────────────────────────────────────────
     public async Task<bool> DeleteAttachmentAsync(int attachmentId)
     {
-        using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteSupportAttachment", connection);
+    var spName = SPNames.SP_DELETESUPPORTATTACHMENT;
+    using var connection = await _dbContext.CreateOpenConnectionAsync();
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@AttachmentId", attachmentId);
 
@@ -203,8 +211,9 @@ public class SupportRepository : ISupportRepository
     }
     public async Task<int> AddAttachmentAsync(AddAttachmentDTO dto)
     {
-        using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_AddSupportAttachment", connection);
+    var spName = SPNames.SP_ADDSUPPORTATTACHMENT;
+    using var connection = await _dbContext.CreateOpenConnectionAsync();
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@SupportId", dto.SupportId);
         command.Parameters.AddWithValue("@FileName", dto.FileName);
@@ -222,9 +231,7 @@ public class SupportRepository : ISupportRepository
     public async Task<SupportAttachmentDTO?> GetAttachmentByIdAsync(int attachmentId)
     {
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateCommand(
-            "SELECT AttachmentId, FileName, FilePath, MediaType, SortOrder, UploadedDate " +
-            "FROM tbl_SupportAttachments WHERE AttachmentId = @AttachmentId", connection);
+        using var command = _dbContext.CreateStoredProcCommand("sp_GetSupportAttachmentById", connection);
 
         command.Parameters.AddWithValue("@AttachmentId", attachmentId);
 
