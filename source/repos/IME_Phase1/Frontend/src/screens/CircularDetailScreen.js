@@ -10,7 +10,6 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { circularService } from '../services/circularService';
-import api from '../utils/api';
 import { CircularDetailScreenStyles as styles } from './screenStyles';
 
 const NAVY = COLORS.primary;
@@ -84,23 +83,6 @@ const local = StyleSheet.create({
   },
 });
 
-// api.defaults.baseURL is usually something like "http://host:port/api"
-// strip the trailing "/api" so we get the plain server root to prefix
-// the raw disk-style paths ("Uploads\circulars\xyz.jpg") that come back
-// from the backend.
-const API_BASE = (api.defaults.baseURL || '').replace(/\/api\/?$/, '');
-
-// filePath from the server can be a raw disk path like "Uploads\circulars\xyz.jpg"
-// (or "uploads/circulars/xyz.jpg") — convert it into a URL the app can load/display/download.
-const toPublicUrl = (filePath) => {
-  if (!filePath) return null;
-  if (filePath.startsWith('http')) return filePath;
-  const idx = filePath.search(/uploads[\\/]/i);
-  if (idx === -1) return filePath;
-  const relative = filePath.substring(idx).replace(/\\/g, '/');
-  return `${API_BASE}/${relative}`;
-};
-
 const MIME_TYPES = {
   pdf: 'application/pdf',
   doc: 'application/msword',
@@ -133,46 +115,65 @@ const CircularDetailScreen = ({ route, navigation }) => {
   const [imgViewer, setImgViewer] = useState(null);
   const [downloadingId, setDownloadingId] = useState(null);
 
+  const [failedImages, setFailedImages] = useState({});
+  const [loadFailed, setLoadFailed] = useState(false);
+  const circularId = item?.circularId;
+
+  useEffect(() => {
+    if (!circularId) return;
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      setLoadFailed(false);
+      setFailedImages({});
+      try {
+        const [res, token] = await Promise.all([
+          circularService.getById(circularId),
+          AsyncStorage.getItem('authToken'),
+        ]);
+        if (!active) return;
+        if (!res?.success || !token) throw new Error('Unable to load attachments.');
+        const headers = { Authorization: 'Bearer ' + token };
+        setAttachments((res.data?.attachments ?? []).map(att => {
+          const attachmentId = att.attachmentId ?? att.AttachmentId;
+          const uri = circularService.getAttachmentUrl(attachmentId);
+          return {
+            attachmentId,
+            fileName: att.fileName || att.FileName || 'Attachment',
+            source: uri ? { uri, headers } : null,
+          };
+        }));
+      } catch {
+        if (active) setLoadFailed(true);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    return () => { active = false; };
+  }, [circularId]);
+
   if (!item) return null;
-
-  useEffect(() => { loadAttachments(); }, []);
-
-  const loadAttachments = async () => {
-    try {
-      const res = await circularService.getById(item.circularId);
-      if (res?.success) setAttachments(res.data?.attachments ?? []);
-    } catch (e) {
-      logError('Load attachments error:', e);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const isImage = (path = '') => /\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(path);
 
   const handleDownloadAttachment = async (att) => {
-    const filePath = att.filePath ?? att.FilePath ?? '';
-    const url = toPublicUrl(filePath);
-    const fileName = att.fileName ?? filePath.split(/[\\/]/).pop() ?? 'attachment';
-    const rowId = att.attachmentId ?? fileName;
-    if (!url) return;
+    const { source, fileName, attachmentId } = att;
+    if (!source) return;
 
-    setDownloadingId(rowId);
+    setDownloadingId(attachmentId);
+    const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const tempUri = FileSystem.cacheDirectory + 'circular-' + attachmentId + '-' + safeName;
     try {
       const token = await AsyncStorage.getItem('authToken');
-      const tempUri = FileSystem.cacheDirectory + fileName;
-      const downloadResult = await FileSystem.downloadAsync(url, tempUri, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      if (!token) throw new Error('Please sign in again.');
+      const downloadResult = await FileSystem.downloadAsync(source.uri, tempUri, {
+        headers: { Authorization: 'Bearer ' + token },
       });
-
       if (downloadResult.status !== 200) {
-        let serverMessage = `HTTP ${downloadResult.status}`;
-        try {
-          const body = await FileSystem.readAsStringAsync(tempUri);
-          if (body) serverMessage = body.slice(0, 300);
-        } catch (readErr) { }
-        await FileSystem.deleteAsync(tempUri, { idempotent: true });
-        throw new Error(serverMessage);
+        throw new Error(downloadResult.status === 404
+          ? 'The attachment was not found on the server.'
+          : 'Download failed (HTTP ' + downloadResult.status + ').');
       }
 
       const mimeType = getMimeType(fileName);
@@ -204,7 +205,7 @@ const CircularDetailScreen = ({ route, navigation }) => {
       } else {
         const canShare = await Sharing.isAvailableAsync();
         if (!canShare) {
-          Alert.alert('Saved', `"${fileName}" was downloaded, but sharing isn't available on this device.`);
+          Alert.alert('Save unavailable', 'Sharing is unavailable on this device.');
           return;
         }
         await Sharing.shareAsync(tempUri, {
@@ -216,6 +217,7 @@ const CircularDetailScreen = ({ route, navigation }) => {
       logError('Attachment download error:', err);
       Alert.alert('Download Failed', getSafeErrorMessage(err, 'Could not download the attachment.'));
     } finally {
+      await FileSystem.deleteAsync(tempUri, { idempotent: true }).catch(() => {});
       setDownloadingId(null);
     }
   };
@@ -283,48 +285,44 @@ const CircularDetailScreen = ({ route, navigation }) => {
 
           {loading ? (
             <ActivityIndicator size="small" color={GOLD} style={{ marginTop: 10 }} />
+          ) : loadFailed ? (
+            <Text style={styles.noAttach}>Could not load attachments. Reopen the circular to retry.</Text>
           ) : attachments.length === 0 ? (
             <Text style={styles.noAttach}>No attachments.</Text>
           ) : (
             attachments.map((att, index) => {
-              const filePath = att.filePath ?? att.FilePath ?? '';
-              const url = toPublicUrl(filePath);
-              return isImage(filePath) ? (
-                <TouchableOpacity
-                  key={att.attachmentId ?? index}
-                  onPress={() => setImgViewer(url)}
-                  activeOpacity={0.85}
-                  style={{ marginBottom: 14 }}
-                >
-                  <Image
-                    source={{ uri: url }}
-                    style={styles.attachImage}
-                    resizeMode="contain"
-                  />
-                  <Text style={styles.attachHint}>Tap to enlarge</Text>
-                </TouchableOpacity>
-              ) : (
-                <TouchableOpacity
-                  key={att.attachmentId ?? index}
-                  style={[
-                    styles.downloadBtn,
-                    downloadingId === (att.attachmentId ?? att.fileName) && { opacity: 0.7 },
-                  ]}
-                  onPress={() => handleDownloadAttachment(att)}
-                  disabled={downloadingId === (att.attachmentId ?? att.fileName)}
-                  activeOpacity={0.85}
-                >
-                  {downloadingId === (att.attachmentId ?? att.fileName)
-                    ? <ActivityIndicator size="small" color={COLORS.white} />
-                    : (
-                      <>
-                        <MaterialCommunityIcons name="download-outline" size={18} color={COLORS.white} />
-                        <Text style={styles.downloadText}>
-                          {att.fileName ?? 'Download Attachment'}
-                        </Text>
-                      </>
-                    )}
-                </TouchableOpacity>
+              const { attachmentId, fileName, source } = att;
+              const busy = downloadingId != null;
+              if (!source) {
+                return <Text key={index} style={styles.noAttach}>{fileName} is unavailable.</Text>;
+              }
+              return (
+                <View key={attachmentId}>
+                  {isImage(fileName) && (failedImages[attachmentId] ? (
+                    <Text style={styles.attachHint}>Preview unavailable. Try downloading the image.</Text>
+                  ) : (
+                    <TouchableOpacity onPress={() => setImgViewer(source)} activeOpacity={0.85}>
+                      <Image
+                        source={source}
+                        style={styles.attachImage}
+                        resizeMode="contain"
+                        onError={() => setFailedImages(prev => ({ ...prev, [attachmentId]: true }))}
+                      />
+                      <Text style={styles.attachHint}>Tap to enlarge</Text>
+                    </TouchableOpacity>
+                  ))}
+                  <TouchableOpacity
+                    style={styles.downloadBtn}
+                    onPress={() => handleDownloadAttachment(att)}
+                    disabled={busy}
+                    accessibilityLabel={'Download ' + fileName}
+                  >
+                    {downloadingId === attachmentId
+                      ? <ActivityIndicator size="small" color={COLORS.white} />
+                      : <MaterialCommunityIcons name="download-outline" size={18} color={COLORS.white} />}
+                    <Text style={[styles.downloadText, { flexShrink: 1 }]}>{fileName}</Text>
+                  </TouchableOpacity>
+                </View>
               );
             })
           )}
@@ -345,7 +343,7 @@ const CircularDetailScreen = ({ route, navigation }) => {
           </TouchableOpacity>
           {imgViewer && (
             <Image
-              source={{ uri: imgViewer }}
+              source={imgViewer}
               style={styles.viewerImage}
               resizeMode="contain"
             />

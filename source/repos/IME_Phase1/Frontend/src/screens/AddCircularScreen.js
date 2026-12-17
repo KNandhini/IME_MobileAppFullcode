@@ -1061,6 +1061,7 @@ const AddCircularScreen = ({ route, navigation }) => {
 
           <DOBField
             label="Publish Date"
+            required
             error={errors.publishDate}
             value={publishDate}
             minDate={publishMinDate}

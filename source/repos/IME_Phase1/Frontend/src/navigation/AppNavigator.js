@@ -1,3 +1,5 @@
+import { canManagePodcasts } from '../services/healthNutritionService';
+import { canAccessChatAndLawBot } from '../utils/membershipCategories';
 import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { ActivityIndicator, AppState, View, StyleSheet, Animated } from 'react-native';
 import { AppText as Text } from '../components/IMEText';
@@ -227,7 +229,7 @@ const MainTabs = ({ navigation }) => {
   const isStudent = user?.roleName === 'Student';
 
   useEffect(() => {
-    if (!user) return;
+    if (!canAccessChatAndLawBot(user)) return;
 
     let active = true;
     let pending;
@@ -419,7 +421,7 @@ const MainTabs = ({ navigation }) => {
             ),
           }}
         />
-        {!isStudent && (
+        {canAccessChatAndLawBot(user) && (
           <Tab.Screen
             name="ChatsTab"
             component={ChatsListScreen}
@@ -463,7 +465,7 @@ const MainTabs = ({ navigation }) => {
   );
 };
 
-const MainStack = () => (
+const MainStack = ({ canAccess, podcastAdmin }) => (
   <Stack.Navigator screenOptions={HEADER_STYLE}>
     <Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} />
     {/* Activities */}
@@ -489,7 +491,9 @@ const MainStack = () => (
     <Stack.Screen name="Support" component={SupportScreen} options={{ title: 'Support Services' }} />
     <Stack.Screen name="HealthNutrition" component={HealthNutritionScreen} options={{ title: 'Podcasts' }} />
     <Stack.Screen name="HealthNutritionDetail" component={HealthNutritionDetailScreen} options={{ headerShown: false }} />
-    <Stack.Screen name="HealthNutritionForm" component={HealthNutritionFormScreen} options={{ headerShown: false }} />
+    {podcastAdmin && (
+      <Stack.Screen name="HealthNutritionForm" component={HealthNutritionFormScreen} options={{ headerShown: false }} />
+    )}
 
 
     <Stack.Screen name="Circular" component={CircularScreen} options={{ title: 'GO & Circular' }} />
@@ -524,8 +528,8 @@ const MainStack = () => (
 
     <Stack.Screen name="CreatePost" component={CreatePostScreen} options={{ headerShown: false }} />
     <Stack.Screen name="UserProfile" component={UserProfileScreen} options={{ headerShown: false }} />
-    <Stack.Screen name="Chat" component={ChatScreen} options={{ headerShown: false }} />
-    <Stack.Screen name="NewChat" component={NewChatScreen} options={{ ...HEADER_STYLE, title: 'New chat' }} />
+    {canAccess && <Stack.Screen name="Chat" component={ChatScreen} options={{ headerShown: false }} />}
+    {canAccess && <Stack.Screen name="NewChat" component={NewChatScreen} options={{ ...HEADER_STYLE, title: 'New chat' }} />}
     <Stack.Screen
       name="SupportDetail"
       component={SupportDetailScreen}
@@ -558,7 +562,7 @@ const MainStack = () => (
         title: 'Complete Payment',
       }}
     />
-    <Stack.Screen name="LawBot" component={LawBotScreen} options={{ headerShown: false }} />
+    {canAccess && <Stack.Screen name="LawBot" component={LawBotScreen} options={{ headerShown: false }} />}
     <Stack.Screen name="MemberEdit" component={MemberEditScreen} options={{ headerShown: false }} />
     <Stack.Screen name="CorpDetails" component={CorpDetailScreen} options={{ headerShown: false }} />
     <Stack.Screen name="AdminSignup" component={AdminSignupScreen} options={{ headerShown: false }} />
@@ -572,7 +576,7 @@ const MainStack = () => (
 );
 
 const AppNavigator = () => {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, user } = useAuth();
   const { isOffline, checking, retry } = useNetworkStatus();
   const [showSplash, setShowSplash] = useState(true);
   const [loginFadeIn, setLoginFadeIn] = useState(false);
@@ -597,7 +601,7 @@ const AppNavigator = () => {
       <ActivityIndicator size="large" color={COLORS.accent} />
     </View>
   ) : isAuthenticated ? (
-    <MainStack />
+    <MainStack canAccess={canAccessChatAndLawBot(user)} podcastAdmin={canManagePodcasts(user)} />
   ) : (
     <AuthStack />
   );

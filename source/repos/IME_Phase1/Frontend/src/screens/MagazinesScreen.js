@@ -71,12 +71,12 @@ const MagazineCard = ({ item, onPress, onDelete, onEdit, index, userRole, isStud
         accessibilityLabel={`View ${item.title}`}
         style={({ pressed }) => [cardStyles.content, pressed && cardStyles.pressed]}
       >
-      <View style={[s.cardRow, cardStyles.body]}>
-        <View style={cardStyles.cover} accessible={false}>
+     <View style={[s.cardRow, cardStyles.body]}>
+         {/* <View style={cardStyles.cover} accessible={false}>
           <View style={cardStyles.spine} />
-          <MaterialCommunityIcons name="book-open-page-variant-outline" size={32} color={COLORS.white} />
+          <MaterialCommunityIcons name="book-open-page-variant-outline" size={16} color={COLORS.white} />
           <Text style={cardStyles.coverLabel}>IUEI</Text>
-        </View>
+        </View> */}
         {/*{item.attachmentPath && !isPdf ? (
           <Image source={{ uri: item.attachmentPath }} style={s.cover} />
         ) : (
@@ -110,9 +110,9 @@ const cardStyles = StyleSheet.create({
   content: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20, overflow: 'hidden' },
   pressed: { backgroundColor: COLORS.bgAlt, opacity: 0.8, transform: [{ scale: 0.985 }] },
   body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 18, alignItems: 'center' },
-  cover: { width: 72, minHeight: 106, marginRight: 14, borderRadius: 10, backgroundColor: NAVY, alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' },
-  spine: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 6, backgroundColor: COLORS.secondary },
-  coverLabel: { color: GOLD, fontSize: 11, fontWeight: '700', letterSpacing: 3 },
+  cover: { width: 34, height: 50, marginRight: 10, borderRadius: 5, backgroundColor: NAVY, alignItems: 'center', justifyContent: 'center', gap: 4, overflow: 'hidden' },
+  spine: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: COLORS.secondary },
+  coverLabel: { color: GOLD, fontSize: 7, fontWeight: '700', letterSpacing: 1 },
   title: { color: NAVY, fontSize: 18, lineHeight: 24, marginBottom: 5 },
   issue: { color: PRIMARY, marginBottom: 5 },
   date: { color: COLORS.textSecondary, fontSize: 12 },

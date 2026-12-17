@@ -1,6 +1,7 @@
 using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 using System.Data;
 
 namespace IME.Infrastructure.Repositories;
@@ -26,10 +27,11 @@ public class PaymentRepository : IPaymentRepository
     // CHANGED: refreshes fee status first, then reads the active fee for the role.
     public async Task<MembershipFeeDTO?> GetCurrentFeeAsync(int roleId)
     {
+        var spName = SPNames.SP_GETCURRENTMEMBERSHIPFEE;
         await RefreshFeeStatusAsync();
 
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetCurrentMembershipFee", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@RoleId", roleId);
         using var reader = await command.ExecuteReaderAsync();
 
@@ -54,9 +56,9 @@ public class PaymentRepository : IPaymentRepository
         await RefreshFeeStatusAsync();
 
         var fees = new List<MembershipFeeDTO>();
-
+        var spName = SPNames.SP_GETALLCURRENTMEMBERSHIPFEES;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllCurrentMembershipFees", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         using var reader = await command.ExecuteReaderAsync();
 
         while (await reader.ReadAsync())
@@ -78,8 +80,9 @@ public class PaymentRepository : IPaymentRepository
 
     public async Task<MembershipFeeDTO?> GetLatestFeeAsync()
     {
+        var spName = SPNames.SP_GETLATESTMEMBERSHIPFEE;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetLatestMembershipFee", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         using var reader = await command.ExecuteReaderAsync();
 
         if (await reader.ReadAsync())
@@ -98,8 +101,9 @@ public class PaymentRepository : IPaymentRepository
     // CHANGED: EffectiveFrom is sent as a SQL date (no time part).
     public async Task<(int feeId, string message)> SetFeeAsync(int roleId, decimal amount, DateTime effectiveFrom, int createdBy)
     {
+        var spName = SPNames.SP_CREATEMEMBERSHIPFEE;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreateMembershipFee", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@RoleId", roleId);
 
@@ -125,8 +129,9 @@ public class PaymentRepository : IPaymentRepository
 
     public async Task<int> CreatePaymentAsync(int memberId, int feeId, decimal amount, string paymentMode, string transactionRef, string status)
     {
+        var spName = SPNames.SP_CREATEMEMBERSHIPPAYMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreateMembershipPayment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@MemberId", memberId);
         command.Parameters.AddWithValue("@FeeId", feeId);
@@ -141,8 +146,9 @@ public class PaymentRepository : IPaymentRepository
 
     public async Task<bool> UpdateMemberStatusAsync(int memberId, string status)
     {
+        var spName = SPNames.SP_UPDATEMEMBERSTATUSS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_UpdateMemberStatus", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@MemberId", memberId);
         command.Parameters.AddWithValue("@Status", status);
@@ -154,9 +160,9 @@ public class PaymentRepository : IPaymentRepository
     public async Task<List<PaymentHistoryDTO>> GetPaymentHistoryAsync(int memberId)
     {
         var payments = new List<PaymentHistoryDTO>();
-
+        var spName = SPNames.SP_GETMEMBERPAYMENTHISTORY;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetMemberPaymentHistory", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MemberId", memberId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -181,9 +187,9 @@ public class PaymentRepository : IPaymentRepository
     public async Task<List<PaymentAllDTO>> GetAllPaymentsAsync(int pageNumber, int pageSize)
     {
         var payments = new List<PaymentAllDTO>();
-
+        var spName = SPNames.SP_GETALLPAYMENTS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllPayments", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@PageNumber", pageNumber);
         command.Parameters.AddWithValue("@PageSize", pageSize);
 
@@ -209,8 +215,9 @@ public class PaymentRepository : IPaymentRepository
     public async Task<(bool success, string email, string fullName, string error)> CompleteRegistrationPaymentAsync(
         int memberId, int userId, int feeId, decimal amount, string paymentMode, string transactionRef)
     {
+        var spName = SPNames.SP_COMPLETEREGISTRATIONPAYMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CompleteRegistrationPayment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@MemberId", memberId);
         command.Parameters.AddWithValue("@UserId", userId);
@@ -233,8 +240,9 @@ public class PaymentRepository : IPaymentRepository
     public async Task<List<PaymentReportRowDTO>> GetPaymentReportByClubAsync(int clubId, DateTime startDate, DateTime endDate)
     {
         var rows = new List<PaymentReportRowDTO>();
+        var spName = SPNames.SP_GETPAYMENTREPORTBYCLUB;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetPaymentReportByClub", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.CommandTimeout = 300;
         command.Parameters.AddWithValue("@ClubId", clubId);
         command.Parameters.AddWithValue("@StartDate", startDate.Date);
@@ -265,8 +273,9 @@ public class PaymentRepository : IPaymentRepository
     public async Task<List<MemberMembershipPaymentRowDTO>> GetMemberMembershipPaymentHistoryAsync(int memberId)
     {
         var rows = new List<MemberMembershipPaymentRowDTO>();
+        var spName = SPNames.SP_GETMEMBERMEMBERSHIPPAYMENTHISTORY;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetMemberMembershipPaymentHistory", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MemberId", memberId);
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
@@ -286,8 +295,9 @@ public class PaymentRepository : IPaymentRepository
     public async Task<List<MemberFundraisePaymentRowDTO>> GetMemberFundraisePaymentHistoryAsync(int memberId)
     {
         var rows = new List<MemberFundraisePaymentRowDTO>();
+        var spName = SPNames.SP_GETMEMBERFUNDRAISEPAYMENTHISTORY;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetMemberFundraisePaymentHistory", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MemberId", memberId);
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
@@ -307,8 +317,9 @@ public class PaymentRepository : IPaymentRepository
     // Razorpay integration
     public async Task<int> SaveRazorpayOrderAsync(RazorpayOrderDTO order)
     {
+        var spName = SPNames.SP_SAVERAZORPAYORDER;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_SaveRazorpayOrder", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MemberId", order.MemberId);
         command.Parameters.AddWithValue("@UserId", order.UserId);
         command.Parameters.AddWithValue("@RoleId", order.RoleId);
@@ -322,8 +333,9 @@ public class PaymentRepository : IPaymentRepository
 
     public async Task<RazorpayOrderDTO?> GetRazorpayOrderAsync(string razorpayOrderId, int userId)
     {
+        var spName = SPNames.SP_GETRAZORPAYORDER;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetRazorpayOrder", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@RazorpayOrderId", razorpayOrderId);
         command.Parameters.AddWithValue("@UserId", userId);
         using var reader = await command.ExecuteReaderAsync();
@@ -408,10 +420,10 @@ public class PaymentRepository : IPaymentRepository
 
         using var connection =
             await _dbContext.CreateOpenConnectionAsync();
-
+        var spName = SPNames.SP_COMPLETERAZORPAYPAYMENT;
         using var command =
             _dbContext.CreateStoredProcCommand(
-                "sp_CompleteRazorpayPayment",
+                spName,
                 connection);
 
         // Existing parameters

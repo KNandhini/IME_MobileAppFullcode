@@ -1,6 +1,7 @@
 ﻿using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -12,8 +13,9 @@ public class NewsRepository(DatabaseContext dbContext) : INewsRepository
     public async Task<List<NewsDTO>> GetAllNewsAsync(int pageNumber, int pageSize)
     {
         var list = new List<NewsDTO>();
+        var spName = SPNames.SP_GETALLNEWS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllNews", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@PageNumber", pageNumber);
         command.Parameters.AddWithValue("@PageSize", pageSize);
 
@@ -36,8 +38,9 @@ public class NewsRepository(DatabaseContext dbContext) : INewsRepository
     // ── GET BY ID ─────────────────────────────────────────────
     public async Task<NewsDetailDTO?> GetNewsByIdAsync(int newsId)
     {
+        var spName = SPNames.SP_GETNEWSBYID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetNewsById", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@NewsId", newsId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -64,8 +67,9 @@ public class NewsRepository(DatabaseContext dbContext) : INewsRepository
         string title, string? shortDescription, string? fullContent,
         string? coverImagePath, int createdBy, DateTime? createdDate)
     {
+        var spName = SPNames.SP_CREATENEWS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_CreateNews", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@Title", title);
         command.Parameters.AddWithValue("@ShortDescription", (object?)shortDescription ?? DBNull.Value);
         command.Parameters.AddWithValue("@FullContent", (object?)fullContent ?? DBNull.Value);
@@ -108,21 +112,19 @@ public class NewsRepository(DatabaseContext dbContext) : INewsRepository
     public async Task<bool> DeleteNewsAsync(int newsId)
     {
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateCommand(
-            "DELETE FROM News WHERE NewsId = @NewsId",
-            connection);
+        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteNews", connection);
 
         command.Parameters.AddWithValue("@NewsId", newsId);
-        var rowsAffected = await command.ExecuteNonQueryAsync();
-        return rowsAffected > 0;
+        return Convert.ToInt32(await command.ExecuteScalarAsync()) > 0;
     }
 
     // ── GET ATTACHMENTS ───────────────────────────────────────
     public async Task<List<AttachmentDTO>> GetNewsAttachmentsAsync(int newsId)
     {
         var list = new List<AttachmentDTO>();
+        var spName = SPNames.SP_GETNEWSATTACHMENTS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetNewsAttachments", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@NewsId", newsId);
 
         using var reader = await command.ExecuteReaderAsync();
@@ -143,8 +145,9 @@ public class NewsRepository(DatabaseContext dbContext) : INewsRepository
     public async Task<AttachmentDTO> AddNewsAttachmentAsync(
         int newsId, string fileName, string filePath)
     {
+        var spName = SPNames.SP_ADDNEWSATTACHMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_AddNewsAttachment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@NewsId", newsId);
         command.Parameters.AddWithValue("@FileName", fileName);
         command.Parameters.AddWithValue("@FilePath", filePath);
@@ -161,8 +164,9 @@ public class NewsRepository(DatabaseContext dbContext) : INewsRepository
     // ── DELETE ATTACHMENT ─────────────────────────────────────
     public async Task DeleteNewsAttachmentAsync(int attachmentId)
     {
+        var spName = SPNames.SP_DELETENEWSATTACHMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteNewsAttachment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@AttachmentId", attachmentId);
         await command.ExecuteNonQueryAsync();
     }

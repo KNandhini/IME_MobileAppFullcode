@@ -13,3 +13,5 @@ const getCategoryPriority = (roleId) => {
 
 export const orderMembershipCategories = (categories) =>
   [...categories].sort((a, b) => getCategoryPriority(a.roleId) - getCategoryPriority(b.roleId));
+
+export const canAccessChatAndLawBot = user => [1, 2].includes(Number(user?.roleId));

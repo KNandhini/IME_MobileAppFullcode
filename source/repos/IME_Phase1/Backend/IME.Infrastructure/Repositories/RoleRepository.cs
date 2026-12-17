@@ -1,6 +1,7 @@
 using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -16,9 +17,9 @@ public class RoleRepository : IRoleRepository
     public async Task<List<RoleDTO>> GetAllRolesAsync()
     {
         var roles = new List<RoleDTO>();
-
+        var spName = SPNames.SP_GETALLROLES;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllRoles", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         using var reader = await command.ExecuteReaderAsync();
 
         while (await reader.ReadAsync())

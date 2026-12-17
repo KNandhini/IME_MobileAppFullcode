@@ -9,7 +9,7 @@ namespace IME.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Policy = "ChatAndLawBot")]
 public class ChatController : BaseApiController
 {
     private readonly IChatRepository _chatRepository;
@@ -23,6 +23,13 @@ public class ChatController : BaseApiController
     }
 
     // ── GET /api/chat/conversations ───────────────────────────
+    [HttpGet("eligible-members")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<List<int>>> EligibleMembers([FromQuery] int? memberId)
+    {
+        return Ok(await _chatRepository.GetEligibleMemberIdsAsync(memberId));
+    }
+
     [HttpGet("conversations")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<ApiResponse<List<ConversationDTO>>>> GetConversations()
@@ -146,6 +153,7 @@ public class ChatController : BaseApiController
                 parsedDate = pd;
 
             var (messageId, sentDate, recipientId) = await _chatRepository.SendMessageAsync(conversationId, memberId, request.MessageText, parsedDate);
+            if (messageId <= 0) return NotFound();
             _chatUpdates.Notify(memberId);
             if (recipientId.HasValue) _chatUpdates.Notify(recipientId.Value);
             return Ok(new ApiResponse<object>
@@ -225,8 +233,7 @@ public class ChatController : BaseApiController
 
     private int GetCurrentMemberId()
     {
-        var claim = User.FindFirst("MemberId")?.Value
-                 ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var claim = User.FindFirst("MemberId")?.Value;
         return int.TryParse(claim, out var id) ? id : 0;
     }
 }

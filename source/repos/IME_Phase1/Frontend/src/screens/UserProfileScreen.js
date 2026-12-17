@@ -1,3 +1,4 @@
+import { canAccessChatAndLawBot } from '../utils/membershipCategories';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
@@ -638,6 +639,21 @@ const UserProfileScreen = ({ navigation, route }) => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [initialLoad, setInitialLoad] = useState(true);
+  const [eligibleRecipient, setEligibleRecipient] = useState(null);
+  const allowed = canAccessChatAndLawBot(user);
+  const canMessage = allowed && !!memberId && eligibleRecipient === memberId;
+
+  useEffect(() => {
+    let active = true;
+    setEligibleRecipient(null);
+    if (allowed && memberId && String(memberId) !== String(user?.memberId)) {
+      chatService.getEligibleMemberIds(memberId).then(ids => {
+        if (active && ids.has(String(memberId))) setEligibleRecipient(memberId);
+      }).catch(() => setEligibleRecipient(null));
+    }
+    return () => { active = false; };
+  }, [allowed, memberId, user?.memberId]);
+
   const [chatLoading, setChatLoading] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [profilePhoto, setProfilePhoto] = useState(null);
@@ -738,7 +754,7 @@ const UserProfileScreen = ({ navigation, route }) => {
   }, [loadingMore, hasMore, page, initialLoad]);
 
   const handleMessage = async () => {
-    if (!memberId) return;
+    if (!canMessage) return;
     setChatLoading(true);
     try {
       const res = await chatService.getOrCreateConversation(memberId);
@@ -815,17 +831,19 @@ const UserProfileScreen = ({ navigation, route }) => {
           {!!districtName && <Text style={styles.clubName}>{districtName}</Text>}
         </View>
         <View style={styles.actionBtns}>
-          <TouchableOpacity
-            style={[styles.actionBtn, styles.messageBtn]}
-            onPress={handleMessage}
-            disabled={chatLoading}
-            activeOpacity={0.8}
-          >
-            {chatLoading
-              ? <ActivityIndicator size="small" color={COLORS.white} />
-              : <Text style={styles.actionBtnText}>💬 Message</Text>
-            }
-          </TouchableOpacity>
+          {canMessage && (
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.messageBtn]}
+              onPress={handleMessage}
+              disabled={chatLoading}
+              activeOpacity={0.8}
+            >
+              {chatLoading
+                ? <ActivityIndicator size="small" color={COLORS.white} />
+                : <Text style={styles.actionBtnText}>💬 Message</Text>
+              }
+            </TouchableOpacity>
+          )}
 
           {!!email && (
             <TouchableOpacity

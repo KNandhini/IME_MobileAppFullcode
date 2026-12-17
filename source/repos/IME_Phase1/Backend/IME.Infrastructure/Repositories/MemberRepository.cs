@@ -3,6 +3,7 @@ using System.Data.SqlClient;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 
 namespace IME.Infrastructure.Repositories;
 
@@ -17,8 +18,9 @@ public class MemberRepository : IMemberRepository
 
     public async Task<Member?> GetMemberProfileAsync(int memberId)
     {
+        var spName = SPNames.SP_GETMEMBERPROFILE;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetMemberProfile", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@MemberId", memberId);
 
@@ -143,7 +145,8 @@ public class MemberRepository : IMemberRepository
             member.DesignationId = MembershipDesignation.Resolve(
                 roleReader.GetInt32(0), roleReader.IsDBNull(1) ? null : roleReader.GetInt32(1));
         }
-        using var command = _dbContext.CreateStoredProcCommand("sp_UpdateMemberProfile", connection);
+        var spName = SPNames.SP_UPDATEMEMBERPROFILE;
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@MemberId", member.MemberId);
         command.Parameters.AddWithValue("@FullName", member.FullName ?? (object)DBNull.Value);
@@ -178,8 +181,9 @@ public class MemberRepository : IMemberRepository
     public async Task<List<Member>> GetAllMembersAsync(int pageNumber, int pageSize)
     {
         var members = new List<Member>();
+        var spName = SPNames.SP_GETALLMEMBERS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAllMembers", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@PageNumber", pageNumber);
         command.Parameters.AddWithValue("@PageSize", pageSize);
@@ -227,8 +231,9 @@ public class MemberRepository : IMemberRepository
     public async Task<List<MemberPhoto>> GetAllMemberPhotosAsync(string memberIds)
     {
         var photos = new List<MemberPhoto>();
+        var spName = SPNames.SP_GETMEMBERPHOTO;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetMemberPhoto", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.CommandTimeout = 300;
         command.Parameters.AddWithValue("@MemberIds", memberIds); // ? "1,2,3,5"
 
@@ -256,8 +261,9 @@ public class MemberRepository : IMemberRepository
     public async Task<List<Member>> GetMembersByClubAsync(int pageNumber, int pageSize, int clubId)
     {
         var members = new List<Member>();
+        var spName = SPNames.SP_GETMEMBERSBYCLUB;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetMembersByClub", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@PageNumber", pageNumber);
         command.Parameters.AddWithValue("@PageSize", pageSize);
         command.Parameters.AddWithValue("@ClubId", clubId);  // ? only difference
@@ -292,8 +298,9 @@ public class MemberRepository : IMemberRepository
     }
     public async Task<bool> UpdateMemberStatusAsync(int memberId, string status, string? reason)
     {
+        var spName = SPNames.SP_UPDATEMEMBERSTATUS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_UpdateMemberStatus", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@MemberId", memberId);
         command.Parameters.AddWithValue("@Status", status);
@@ -310,10 +317,11 @@ public class MemberRepository : IMemberRepository
     }
     public async Task<string?> GetPasswordHashAsync(int memberId)
     {
+        var spName = SPNames.SP_GETPASSWORDHASHBYMEMBERID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
 
         using var command = _dbContext.CreateStoredProcCommand(
-            "sp_GetPasswordHashByMemberId",
+            spName,
             connection);
 
         command.Parameters.AddWithValue("@MemberId", memberId);
@@ -327,9 +335,10 @@ public class MemberRepository : IMemberRepository
     int memberId,
     string newPasswordHash)
     {
+        var spName = SPNames.SP_CHANGEPASSWORD;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
         using var command = _dbContext.CreateStoredProcCommand(
-            "sp_ChangePassword",
+            spName,
             connection);
 
         command.Parameters.AddWithValue("@MemberId", memberId);
@@ -347,8 +356,9 @@ public class MemberRepository : IMemberRepository
     }
     public async Task<bool> DeleteMemberAsync(int memberId)
     {
+        var spName = SPNames.SP_DELETEMEMBER;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteMember", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@MemberId", memberId);
 

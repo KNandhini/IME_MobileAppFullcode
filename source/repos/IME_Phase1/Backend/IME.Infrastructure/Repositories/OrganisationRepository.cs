@@ -1,6 +1,7 @@
 ﻿using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
+using IME.Infrastructure.Data.constants;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,10 +16,11 @@ namespace IME.Infrastructure.Repositories
 
         public async Task<List<ClubAdminMember>> GetClubAdminMembersAsync(int clubId)
         {
+            var spName = SPNames.SP_DELETENEWSATTACHMENT;
             var admins = new List<ClubAdminMember>();
 
             using var connection = await _dbContext.CreateOpenConnectionAsync();
-            using var command = _dbContext.CreateStoredProcCommand("sp_GetClubAdminMembers", connection);
+            using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
             command.Parameters.AddWithValue("@ClubId", clubId);
 

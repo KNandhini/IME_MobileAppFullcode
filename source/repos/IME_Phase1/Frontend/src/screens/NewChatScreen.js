@@ -40,6 +40,7 @@ export default function NewChatScreen({ navigation, route }) {
     let photoQueue = Promise.resolve();
     const load = async () => {
       try {
+        const eligible = await chatService.getEligibleMemberIds();
         for (let page = 1; active; page += 1) {
           const result = await memberService.getAllMembers(page, PAGE_SIZE);
           if (!active) return;
@@ -47,7 +48,7 @@ export default function NewChatScreen({ navigation, route }) {
           const newIds = [];
           for (const member of result.data) {
             const id = getId(member);
-            if (id == null || String(id) === String(user?.memberId)) continue;
+            if (!eligible.has(String(id)) || id == null || String(id) === String(user?.memberId)) continue;
             if (!byId.has(String(id))) newIds.push(id);
             byId.set(String(id), member);
           }
@@ -120,7 +121,7 @@ export default function NewChatScreen({ navigation, route }) {
         keyExtractor={member => String(getId(member))}
         keyboardShouldPersistTaps="handled"
         ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListEmptyComponent={loading ? null : <Text style={styles.emptyText}>{error || 'No matching members'}</Text>}
+        ListEmptyComponent={loading ? null : <Text style={[styles.emptyText, { textAlign: 'center', marginTop: 24, paddingHorizontal: 16 }]}>{error || 'No matching members'}</Text>}
         ListFooterComponent={loading ? <ActivityIndicator color={COLORS.accent} /> : null}
         renderItem={({ item }) => {
           const name = getName(item);
@@ -133,9 +134,7 @@ export default function NewChatScreen({ navigation, route }) {
                 style={[styles.avatar, { backgroundColor: color }]}
                 initialStyle={styles.avatarLetter}
               />
-              <View style={styles.info}>
-                <Text style={styles.name} numberOfLines={1}>{name}</Text>
-              </View>
+              <Text style={styles.name} numberOfLines={1}>{name}</Text>
             </TouchableOpacity>
           );
         }}
