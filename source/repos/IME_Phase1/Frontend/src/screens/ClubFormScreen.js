@@ -475,7 +475,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
     }
 
     if (!form.clubType) {
-      e.clubType = 'Club Type is required.';
+      e.clubType = 'Region Type is required.';
     }
 
     if (requiresLocalDetails && !form.establishedDate) {
@@ -817,7 +817,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
         {/* ── Club Info ── */}
       
 
-        <Field label="Club Type" required error={errors.clubType}>
+        <Field label="Region Type" required error={errors.clubType}>
           <TouchableOpacity
             style={[styles.selector, errors.clubType && styles.selectorError]}
             onPress={() => setTypeModal(true)}
@@ -1130,7 +1130,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
         </View>
       </Modal>
 
-      {/* ── Club Type Modal ── */}
+      {/* ── Region Type Modal ── */}
       <PickerModal
         visible={typeModal}
         title="Select Region Type"
