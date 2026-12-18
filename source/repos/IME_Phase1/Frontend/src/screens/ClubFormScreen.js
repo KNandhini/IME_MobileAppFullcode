@@ -823,7 +823,7 @@ const maxDate = new Date(today.getFullYear() + 80, 11, 31);
             onPress={() => setTypeModal(true)}
           >
             <Text style={form.clubType ? styles.selectorValue : styles.selectorPlaceholder}>
-              {form.clubType || 'Select club type'}
+              {form.clubType || 'Select Region type'}
             </Text>
             <Ionicons name="chevron-down" size={16} color={COLORS.placeholder} />
           </TouchableOpacity>
