@@ -24,6 +24,44 @@ BEGIN TRY
     IF @TamilNaduStateId IS NULL
         THROW 50001, 'Tamil Nadu is missing from dbo.tbl_state.', 1;
 
+    IF COL_LENGTH('dbo.tbl_state', 'StateCode') IS NULL
+        ALTER TABLE dbo.tbl_state ADD StateCode char(2) NULL;
+
+    DECLARE @IndiaCountryId int;
+    SELECT @IndiaCountryId = CountryId
+    FROM dbo.tbl_country
+    WHERE CountryName = N'India';
+
+    IF @IndiaCountryId IS NULL
+        THROW 50009, 'India is missing from dbo.tbl_country.', 1;
+
+    -- Populate two-digit GST state codes; Tamil Nadu uses code 33.
+    UPDATE s
+    SET StateCode = codes.StateCode
+    FROM dbo.tbl_state s
+    JOIN (VALUES
+        (N'Andhra Pradesh', '37'), (N'Arunachal Pradesh', '12'), (N'Assam', '18'),
+        (N'Bihar', '10'), (N'Chhattisgarh', '22'), (N'Goa', '30'), (N'Gujarat', '24'),
+        (N'Haryana', '06'), (N'Himachal Pradesh', '02'), (N'Jharkhand', '20'),
+        (N'Karnataka', '29'), (N'Kerala', '32'), (N'Madhya Pradesh', '23'),
+        (N'Maharashtra', '27'), (N'Manipur', '14'), (N'Meghalaya', '17'),
+        (N'Mizoram', '15'), (N'Nagaland', '13'), (N'Odisha', '21'), (N'Punjab', '03'),
+        (N'Rajasthan', '08'), (N'Sikkim', '11'), (N'Tamil Nadu', '33'),
+        (N'Telangana', '36'), (N'Tripura', '16'), (N'Uttar Pradesh', '09'),
+        (N'Uttarakhand', '05'), (N'West Bengal', '19'), (N'Delhi', '07'),
+        (N'Jammu and Kashmir', '01'), (N'Ladakh', '38'),
+        (N'Andaman and Nicobar Islands', '35'), (N'Chandigarh', '04'),
+        (N'Dadra and Nagar Haveli', '26'), (N'Lakshadweep', '31'),
+        (N'Puducherry', '34')
+    ) AS codes(StateName, StateCode) ON codes.StateName = s.StateName
+    WHERE s.CountryId = @IndiaCountryId AND s.StateCode IS NULL;
+
+    IF EXISTS (
+        SELECT 1 FROM dbo.tbl_state
+        WHERE CountryId = @IndiaCountryId AND StateCode IS NULL
+    )
+        THROW 50010, 'A StateCode is missing for one or more Indian states.', 1;
+
     -- Other states' districts may also be present in the shared district master.
     IF EXISTS (
         SELECT 1 FROM @DistrictCodes c WHERE NOT EXISTS (
@@ -71,11 +109,19 @@ BEGIN TRY
         @DistrictCode int, @ClubId nvarchar(150), @Category char(1), @Serial bigint)
         RETURNS varchar(35) WITH SCHEMABINDING AS
         BEGIN
+            DECLARE @CountryCode char(2) = ''91'';
+            DECLARE @StateCode char(2);
+            SELECT @StateCode = s.StateCode
+            FROM dbo.tbl_DistrictMaster d
+            JOIN dbo.tbl_state s ON s.StateId = d.StateId
+            WHERE d.Code = @DistrictCode;
             DECLARE @Region char(2) = dbo.fn_MembershipRegionCode(@ClubId);
-            IF @DistrictCode IS NULL OR @Region IS NULL OR @Category IS NULL OR @Serial IS NULL
+            IF @DistrictCode IS NULL OR @StateCode IS NULL OR @Region IS NULL
+                OR @Category IS NULL OR @Serial IS NULL
                 RETURN NULL;
             DECLARE @SerialText varchar(20) = CONVERT(varchar(20), @Serial);
-            RETURN CONCAT(''91-33-'', RIGHT(''0'' + CONVERT(varchar(2), @DistrictCode), 2),
+            RETURN CONCAT(@CountryCode, ''-'', @StateCode, ''-'',
+                RIGHT(''0'' + CONVERT(varchar(2), @DistrictCode), 2),
                 ''-'', @Region, ''-'', @Category, ''/'',
                 CASE WHEN LEN(@SerialText) < 4 THEN RIGHT(''000'' + @SerialText, 4)
                     ELSE @SerialText END);

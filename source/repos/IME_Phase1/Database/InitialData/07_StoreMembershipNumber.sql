@@ -78,9 +78,11 @@ BEGIN TRY
 
         UPDATE m SET MembershipNumber = dbo.fn_MembershipNumber(
             d.Code, m.ClubId, m.MembershipCategoryCode, m.MembershipSerial)
-        FROM dbo.tbl_Members m JOIN #Paid p ON p.MemberId = m.MemberId
+        FROM dbo.tbl_Members m
         JOIN dbo.tbl_DistrictMaster d ON d.Id = m.DistrictId
-        WHERE m.MembershipNumber IS NULL;
+        WHERE m.MembershipSerial IS NOT NULL
+          AND dbo.fn_MembershipNumber(
+              d.Code, m.ClubId, m.MembershipCategoryCode, m.MembershipSerial) IS NOT NULL;
 
         IF EXISTS (SELECT 1 FROM dbo.tbl_Members m JOIN #Paid p ON p.MemberId = m.MemberId
                    WHERE m.MembershipNumber IS NULL)
