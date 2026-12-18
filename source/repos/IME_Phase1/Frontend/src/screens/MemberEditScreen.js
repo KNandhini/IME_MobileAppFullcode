@@ -193,7 +193,7 @@ const MemberEditScreen = ({ route, navigation }) => {
         address: form.address.trim(),
         place: member.place,
         gender: form.gender,
-        dateOfBirth: dob || null,
+        dateOfBirth: dob ? `${dob}T00:00:00` : null,
         age: form.age === '' ? null : Number(form.age),
         countryId: form.country?.id ?? null,
         stateId: form.state?.id ?? null,
@@ -347,7 +347,7 @@ const MemberEditScreen = ({ route, navigation }) => {
                   };
                 }))}
             {!!member.membershipNumber && (
-              <Text style={styles.field.label}>Membership Number: {member.membershipNumber}</Text>
+              <Text style={styles.membershipNumber}>Membership Number: {member.membershipNumber}</Text>
             )}
             {outlinedInput(regionLoading ? 'Loading region...' : 'Region', {
               value: district ? selectedRegion?.clubName || '' : locationLabel(form.club),
