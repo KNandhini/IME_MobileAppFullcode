@@ -16,7 +16,7 @@ namespace IME.Infrastructure.Repositories
 
         public async Task<List<ClubAdminMember>> GetClubAdminMembersAsync(int clubId)
         {
-            var spName = SPNames.SP_DELETENEWSATTACHMENT;
+            var spName = SPNames.SP_GETCLUBADMINMEMBERS;
             var admins = new List<ClubAdminMember>();
 
             using var connection = await _dbContext.CreateOpenConnectionAsync();

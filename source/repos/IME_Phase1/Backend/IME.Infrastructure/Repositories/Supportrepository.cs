@@ -230,8 +230,9 @@ public class SupportRepository : ISupportRepository
 
     public async Task<SupportAttachmentDTO?> GetAttachmentByIdAsync(int attachmentId)
     {
+        var spName = SPNames.SP_GETSUPPORTATTACHMENTBYID;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetSupportAttachmentById", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@AttachmentId", attachmentId);
 

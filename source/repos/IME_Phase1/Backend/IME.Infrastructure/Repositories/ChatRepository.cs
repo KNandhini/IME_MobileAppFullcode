@@ -44,16 +44,18 @@ public class ChatRepository : IChatRepository
 
     public async Task<int> GetUnreadCountAsync(int memberId)
     {
+        var spName = SPNames.SP_GETUNREADCHATCOUNT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetUnreadChatCount", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MemberId", memberId);
         return Convert.ToInt32(await command.ExecuteScalarAsync());
     }
 
     public async Task<bool> MarkReadAsync(int conversationId, int memberId, int throughMessageId)
     {
+        var spName = SPNames.SP_MARKCHATMESSAGESREAD;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_MarkChatMessagesRead", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@ConversationId", conversationId);
         command.Parameters.AddWithValue("@MemberId", memberId);
         command.Parameters.AddWithValue("@ThroughMessageId", throughMessageId);
@@ -65,11 +67,11 @@ public class ChatRepository : IChatRepository
         var spName = SPNames.SP_GETORCREATECONVERSATION;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
         using var command    = _dbContext.CreateStoredProcCommand(spName, connection);
-        using var command = connection.CreateCommand();
+        using var commands = connection.CreateCommand();
         command.CommandText = $"""
             IF (SELECT COUNT(*) FROM {EligibleMembers} AS m
                 WHERE m.MemberId IN (@MyMemberId, @OtherMemberId)) = 2
-                EXEC dbo.sp_GetOrCreateConversation @MyMemberId = @MyMemberId, @OtherMemberId = @OtherMemberId;
+                EXEC dbo.spName @MyMemberId = @MyMemberId, @OtherMemberId = @OtherMemberId;
             """;
 
         command.Parameters.AddWithValue("@MyMemberId",    myMemberId);
@@ -97,9 +99,9 @@ public class ChatRepository : IChatRepository
         int conversationId, int memberId, int pageNumber, int pageSize, int? beforeMessageId, int? afterMessageId)
     {
         var messages = new List<ChatMessage>();
-
+        var spName = SPNames.SP_GETCONVERSATIONMESSAGES;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetConversationMessages", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@ConversationId", conversationId);
         command.Parameters.AddWithValue("@MemberId", memberId);
@@ -132,8 +134,9 @@ public class ChatRepository : IChatRepository
 
     public async Task<(int MessageId, DateTime SentDate, int? RecipientId)> SendMessageAsync(int conversationId, int senderId, string text, DateTime? sentDate = null)
     {
+        var spName = SPNames.SP_SENDCHATMESSAGE;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_SendChatMessage", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
 
         command.Parameters.AddWithValue("@ConversationId", conversationId);
         command.Parameters.AddWithValue("@SenderId",       senderId);
@@ -158,9 +161,9 @@ public class ChatRepository : IChatRepository
     public async Task<List<ConversationDTO>> GetUserConversationsAsync(int memberId)
     {
         var list = new List<ConversationDTO>();
-
+        var spName = SPNames.SP_GETUSERCONVERSATIONS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetUserConversations", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@MemberId", memberId);
 
         using var reader = await command.ExecuteReaderAsync();

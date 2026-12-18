@@ -123,9 +123,10 @@ namespace IME.Infrastructure.Repositories;
     // ── GET ATTACHMENTS ───────────────────────────────────────
     public async Task<List<AttachmentDTO>> GetAchievementAttachmentsAsync(int achievementId)
     {
+        var spName = SPNames.SP_GETACHIEVEMENTATTACHMENTS;
         var list = new List<AttachmentDTO>();
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_GetAchievementAttachments", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@AchievementId", achievementId);
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
@@ -145,8 +146,9 @@ namespace IME.Infrastructure.Repositories;
     public async Task<AttachmentDTO> AddAchievementAttachmentAsync(
         int achievementId, string fileName, string filePath)
     {
+         var spName = SPNames.SP_ADDACHIEVEMENTATTACHMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_AddAchievementAttachment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@AchievementId", achievementId);
         command.Parameters.AddWithValue("@FileName", fileName);
         command.Parameters.AddWithValue("@FilePath", filePath);
@@ -163,8 +165,9 @@ namespace IME.Infrastructure.Repositories;
     // ── DELETE ATTACHMENT ─────────────────────────────────────
     public async Task<bool> DeleteAchievementAttachmentAsync(int attachmentId)
     {
+        var spName = SPNames.SP_DELETEACHIEVEMENTATTACHMENT;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_DeleteAchievementAttachment", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.AddWithValue("@AttachmentId", attachmentId);
         var result = await command.ExecuteScalarAsync();
         return Convert.ToInt32(result) > 0;

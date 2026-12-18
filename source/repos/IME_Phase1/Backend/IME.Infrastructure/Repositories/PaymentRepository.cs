@@ -19,8 +19,9 @@ public class PaymentRepository : IPaymentRepository
     // becomes the active fee on its effective date (see sp_RefreshMembershipFeeStatus).
     private async Task RefreshFeeStatusAsync()
     {
+        var spName = SPNames.SP_REFRESHMEMBERSHIPFEESTATUS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = _dbContext.CreateStoredProcCommand("sp_RefreshMembershipFeeStatus", connection);
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         await command.ExecuteNonQueryAsync();
     }
 

@@ -12,7 +12,10 @@ namespace IME.Infrastructure.Data.constants
         public const string SP_GETACHIEVEMENTBYID = "sp_GetAchievementById";
         public const string SP_CREATEACHIEVEMENT = "sp_CreateAchievement";
         public const string SP_UPDATEACHIEVEMENT = "sp_UpdateAchievement";
-        public const string SP_DELETEACHIEVEMENT= "sp_DeleteAchievement";
+        public const string SP_DELETEACHIEVEMENT = "sp_deleteachievement";
+        public const string SP_GETACHIEVEMENTATTACHMENTS = "sp_GetAchievementAttachments";
+        public const string SP_ADDACHIEVEMENTATTACHMENT = "sp_AddAchievementAttachment";
+        public const string SP_DELETEACHIEVEMENTATTACHMENT = "sp_DeleteAchievementAttachment";
 
         public const string SP_GETALLACTIVITIES ="sp_GetAllActivities";
         public const string SP_GETACTIVITYBYID ="sp_GetActivityById";
@@ -30,7 +33,13 @@ namespace IME.Infrastructure.Data.constants
         public const string SP_VALIDATEUSERFORPASSWORDRESET = "sp_ValidateUserForPasswordReset";
         public const string SP_RESETPASSWORD = "sp_ResetPassword";
 
+        public const string SP_GETUNREADCHATCOUNT = "sp_GetUnreadChatCount";
+        public const string SP_MARKCHATMESSAGESREAD = "sp_MarkChatMessagesRead";
         public const string SP_GETORCREATECONVERSATION = "sp_GetOrCreateConversation";
+        public const string SP_GETCONVERSATIONMESSAGES = "sp_GetConversationMessages";
+        public const string SP_SENDCHATMESSAGE = "sp_SendChatMessage";
+        public const string SP_GETUSERCONVERSATIONS = "sp_GetUserConversations";
+
 
         public const string SP_GETALLCIRCULARS = "sp_GetAllCirculars";
         public const string SP_GETCIRCULARBYID = "sp_GetCircularById";
@@ -122,12 +131,14 @@ namespace IME.Infrastructure.Data.constants
         public const string SP_GETALLNEWS = "sp_GetAllNews";
         public const string SP_GETNEWSBYID ="sp_GetNewsById";
         public const string SP_CREATENEWS = "sp_CreateNews";
+        public const string SP_DELETENEWS = "sp_DeleteNews";
         public const string SP_GETNEWSATTACHMENTS = "sp_GetNewsAttachments";
         public const string SP_ADDNEWSATTACHMENT = "sp_AddNewsAttachment";
         public const string SP_DELETENEWSATTACHMENT = "sp_DeleteNewsAttachment";
 
         public const string SP_GETCLUBADMINMEMBERS = "sp_GetClubAdminMembers";
 
+        public const string SP_REFRESHMEMBERSHIPFEESTATUS = "sp_RefreshMembershipFeeStatus";
         public const string SP_GETCURRENTMEMBERSHIPFEE = "sp_GetCurrentMembershipFee";
         public const string SP_GETALLCURRENTMEMBERSHIPFEES = "sp_GetAllCurrentMembershipFees";
         public const string SP_GETLATESTMEMBERSHIPFEE = "sp_GetLatestMembershipFee";
@@ -148,6 +159,7 @@ namespace IME.Infrastructure.Data.constants
 
         public const string SP_GETALLROLES = "sp_GetAllRoles";
 
+
         public const string SP_GETSUPPORTCATEGORIES = "sp_GetSupportCategories";
         public const string SP_GETSUPPORTBYCATEGORY = "sp_GetSupportByCategory";
         public const string SP_GETSUPPORTBYID = "sp_GetSupportById";
@@ -156,7 +168,9 @@ namespace IME.Infrastructure.Data.constants
         public const string SP_DELETESUPPORT = "sp_DeleteSupport";
         public const string SP_DELETESUPPORTATTACHMENT = "sp_DeleteSupportAttachment";
         public const string SP_ADDSUPPORTATTACHMENT = "sp_AddSupportAttachment";
-        
+        public const string SP_GETSUPPORTATTACHMENTBYID = "sp_GetSupportAttachmentById";
+
+
 
 
 
