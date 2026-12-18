@@ -53,9 +53,6 @@ BEGIN TRY
     IF COL_LENGTH('dbo.tbl_Members','MembershipCategoryCode') IS NULL
         ALTER TABLE dbo.tbl_Members ADD MembershipCategoryCode char(1) NULL;
 
-    IF OBJECT_ID('dbo.MembershipSerialSequence','SO') IS NULL
-        EXEC(N'CREATE SEQUENCE dbo.MembershipSerialSequence AS bigint START WITH 1 INCREMENT BY 1 NO CYCLE');
-
     IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.tbl_Members')
         AND name = 'UX_tbl_Members_MembershipSerial')
         EXEC(N'CREATE UNIQUE INDEX UX_tbl_Members_MembershipSerial
@@ -129,7 +126,18 @@ BEGIN TRY
               AND m.MembershipSerial IS NULL AND dbo.fn_MembershipRegionCode(m.ClubId) IS NOT NULL
         )
         BEGIN
-            DECLARE @Serial bigint = NEXT VALUE FOR dbo.MembershipSerialSequence;
+            DECLARE @SerialLockResult int;
+            EXEC @SerialLockResult = sys.sp_getapplock
+                @Resource = N''dbo.tbl_Members.MembershipSerial'',
+                @LockMode = N''Exclusive'',
+                @LockOwner = N''Transaction'';
+            IF @SerialLockResult < 0
+                THROW 50008, ''Unable to allocate the next membership serial.'', 1;
+
+            DECLARE @Serial bigint;
+            SELECT @Serial = COALESCE(MAX(MembershipSerial), 0) + 1
+            FROM dbo.tbl_Members WITH (UPDLOCK, HOLDLOCK);
+
             UPDATE dbo.tbl_Members
             SET MembershipSerial = @Serial,
                 MembershipCategoryCode = COALESCE(MembershipCategoryCode,
@@ -147,6 +155,29 @@ BEGIN TRY
             N'@AlreadyProcessed AS AlreadyProcessed, @MembershipNumber AS MembershipNumber;');
         SET @Payment = REPLACE(@Payment, N'CAST(0 AS BIT) AS AlreadyProcessed;',
             N'CAST(0 AS BIT) AS AlreadyProcessed, CAST(NULL AS varchar(35)) AS MembershipNumber;');
+        SET @Payment = REPLACE(@Payment, N'CREATE PROCEDURE', N'ALTER PROCEDURE');
+        EXEC sys.sp_executesql @Payment;
+    END;
+
+    IF CHARINDEX(N'NEXT VALUE FOR dbo.MembershipSerialSequence', @Payment) > 0
+    BEGIN
+        DECLARE @OldSerialAssignment nvarchar(100) =
+            N'DECLARE @Serial bigint = NEXT VALUE FOR dbo.MembershipSerialSequence;';
+        IF CHARINDEX(@OldSerialAssignment, @Payment) = 0
+            THROW 50008, 'Payment procedure contains an unexpected membership serial assignment.', 1;
+
+        SET @Payment = REPLACE(@Payment, @OldSerialAssignment, N'
+            DECLARE @SerialLockResult int;
+            EXEC @SerialLockResult = sys.sp_getapplock
+                @Resource = N''dbo.tbl_Members.MembershipSerial'',
+                @LockMode = N''Exclusive'',
+                @LockOwner = N''Transaction'';
+            IF @SerialLockResult < 0
+                THROW 50008, ''Unable to allocate the next membership serial.'', 1;
+
+            DECLARE @Serial bigint;
+            SELECT @Serial = COALESCE(MAX(MembershipSerial), 0) + 1
+            FROM dbo.tbl_Members WITH (UPDLOCK, HOLDLOCK);');
         SET @Payment = REPLACE(@Payment, N'CREATE PROCEDURE', N'ALTER PROCEDURE');
         EXEC sys.sp_executesql @Payment;
     END;

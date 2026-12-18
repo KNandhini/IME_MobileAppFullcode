@@ -52,9 +52,29 @@ BEGIN TRY
         FROM dbo.tbl_Members m JOIN #Paid p ON p.MemberId = m.MemberId
         WHERE m.MembershipNumber IS NULL AND m.MembershipCategoryCode IS NULL;
 
-        UPDATE m SET MembershipSerial = NEXT VALUE FOR dbo.MembershipSerialSequence
-        FROM dbo.tbl_Members m JOIN #Paid p ON p.MemberId = m.MemberId
-        WHERE m.MembershipNumber IS NULL AND m.MembershipSerial IS NULL;
+        DECLARE @SerialLockResult int;
+        EXEC @SerialLockResult = sys.sp_getapplock
+            @Resource = N''dbo.tbl_Members.MembershipSerial'',
+            @LockMode = N''Exclusive'',
+            @LockOwner = N''Transaction'';
+        IF @SerialLockResult < 0
+            THROW 50104, ''Unable to allocate membership serials for existing members.'', 1;
+
+        DECLARE @LastSerial bigint;
+        SELECT @LastSerial = COALESCE(MAX(MembershipSerial), 0)
+        FROM dbo.tbl_Members WITH (UPDLOCK, HOLDLOCK);
+
+        ;WITH MembersToNumber AS (
+            SELECT m.MemberId,
+                   ROW_NUMBER() OVER (ORDER BY m.CreatedDate) AS SerialOrder
+            FROM dbo.tbl_Members m
+            JOIN #Paid p ON p.MemberId = m.MemberId
+            WHERE m.MembershipNumber IS NULL AND m.MembershipSerial IS NULL
+        )
+        UPDATE m
+        SET MembershipSerial = @LastSerial + n.SerialOrder
+        FROM dbo.tbl_Members m
+        JOIN MembersToNumber n ON n.MemberId = m.MemberId;
 
         UPDATE m SET MembershipNumber = dbo.fn_MembershipNumber(
             d.Code, m.ClubId, m.MembershipCategoryCode, m.MembershipSerial)
