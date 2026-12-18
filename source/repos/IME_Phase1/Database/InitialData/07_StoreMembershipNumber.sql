@@ -1,4 +1,4 @@
-﻿-- Run after 06_MembershipNumbers.sql. Keep issued numbers stable across profile edits.
+-- Run after 06_MembershipNumbers.sql. Keep the serial stable and refresh the number when location changes.
 SET XACT_ABORT ON;
 BEGIN TRY
     BEGIN TRANSACTION;
@@ -38,6 +38,29 @@ BEGIN TRY
     END;
     IF ISNULL(CHARINDEX('m.MembershipNumber AS MembershipNumber', @profile),0) = 0
         THROW 50102, 'Unexpected profile procedure. Check migration 06.', 1;
+
+    EXEC sys.sp_executesql N'CREATE OR ALTER TRIGGER dbo.trg_tbl_Members_RefreshMembershipNumber
+    ON dbo.tbl_Members
+    AFTER UPDATE
+    AS
+    BEGIN
+        SET NOCOUNT ON;
+
+        IF NOT UPDATE(DistrictId) AND NOT UPDATE(ClubId)
+            RETURN;
+
+        UPDATE m
+        SET MembershipNumber = formatted.FormattedNumber
+        FROM dbo.tbl_Members m
+        JOIN inserted i ON i.MemberId = m.MemberId
+        JOIN dbo.tbl_DistrictMaster d ON d.Id = m.DistrictId
+        CROSS APPLY (
+            SELECT dbo.fn_MembershipNumber(
+                d.Code, m.ClubId, m.MembershipCategoryCode, m.MembershipSerial) AS FormattedNumber
+        ) formatted
+        WHERE m.MembershipSerial IS NOT NULL
+          AND formatted.FormattedNumber IS NOT NULL;
+    END;';
 
     -- Compile after adding the column. Use one successful order per member.
     EXEC sys.sp_executesql N'

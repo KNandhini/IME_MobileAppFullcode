@@ -6596,6 +6596,7 @@ export const ProfileEditScreenStyles = (() => {
     },
 
     input: { marginBottom: 10, backgroundColor: '#fff', },
+    membershipNumber: { fontSize: 12, color: '#64748B', fontWeight: '600', marginBottom: 10 },
     error: { color: 'red', fontSize: 12, marginBottom: 8, marginLeft: 5 },
 
     pickerOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },

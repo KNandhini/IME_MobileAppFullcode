@@ -371,11 +371,11 @@ const uploadProfilePhoto = async (photoUri) => {
         address: formData.address,
         gender: formData.gender,
         age: parseInt(formData.age),
-        dateOfBirth: formData.dateOfBirth,
+        dateOfBirth: formData.dateOfBirth ? `${formData.dateOfBirth}T00:00:00` : null,
         countryId: selectedCountry?.countryId ?? null,
         stateId: selectedState?.stateId ?? null,
         districtId: selectedDistrict?.id ?? null,
-        clubId: selectedRegion?.clubId,
+        clubId: selectedRegion?.clubId == null ? null : String(selectedRegion.clubId),
 
         // ── Occupation / Education (NEW) ──
         occupation,

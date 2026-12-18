@@ -98,7 +98,18 @@ const getStatus = (errorOrStatus) =>
 const getBackendMessage = (error) => {
   const data = error?.response?.data;
   const message = data && typeof data === 'object' ? data.message : null;
-  return typeof message === 'string' && message.trim() ? message.trim() : null;
+  if (typeof message === 'string' && message.trim()) return message.trim();
+
+  const validationErrors = data && typeof data === 'object' ? data.errors : null;
+  if (!validationErrors || typeof validationErrors !== 'object') return null;
+
+  const messages = Object.entries(validationErrors).flatMap(([field, errors]) => {
+    const values = Array.isArray(errors) ? errors : [errors];
+    return values
+      .filter(value => typeof value === 'string' && value.trim())
+      .map(value => `${field}: ${value.trim()}`);
+  });
+  return messages.length ? messages.slice(0, 3).join(' ') : null;
 };
 
 const normalizeMessage = (message) =>
