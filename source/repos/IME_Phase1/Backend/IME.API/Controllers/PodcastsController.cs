@@ -9,7 +9,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class PodcastsController : ControllerBase
+public class PodcastsController : BaseApiController
 {
     private readonly DatabaseContext _dbContext;
 
@@ -53,10 +53,11 @@ public class PodcastsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<PodcastDTO>>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -125,10 +126,11 @@ public class PodcastsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<PodcastDetailDTO>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -172,10 +174,11 @@ public class PodcastsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -216,10 +219,11 @@ public class PodcastsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -247,10 +251,11 @@ public class PodcastsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }

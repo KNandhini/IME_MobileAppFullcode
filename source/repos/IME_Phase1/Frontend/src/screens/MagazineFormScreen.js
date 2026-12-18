@@ -319,7 +319,7 @@ const MagazineFormScreen = ({ route, navigation }) => {
         try {
           await magazineService.uploadAttachments(magazineId, attachments);
         } catch (e) {
-          Alert.alert('Partial Success', `Magazine saved, but attachment upload failed: ${e.message}`);
+          Alert.alert('Partial Success', `Magazine saved, but attachment upload failed: ${getSafeErrorMessage(e)}`);
           return;
         }
       }

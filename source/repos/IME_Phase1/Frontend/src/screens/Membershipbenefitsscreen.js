@@ -1,4 +1,5 @@
 
+import { logError } from '../utils/errorHandler';
 import { MUNICIPAL_ENGINEERS_LABEL, orderMembershipCategories } from '../utils/membershipCategories';
 import { COLORS } from './theme';
 import React, { useEffect, useRef, useState } from 'react';
@@ -173,7 +174,7 @@ const MembershipBenefitsScreen = ({ navigation }) => {
                 );
             }
         } catch (error) {
-            console.error('Error loading membership fees:', error);
+            logError('Error loading membership fees:', error);
             setMembershipFees([]);
         } finally {
             setLoadingFees(false);
@@ -380,7 +381,18 @@ const MembershipBenefitsScreen = ({ navigation }) => {
                                 </React.Fragment>
                             ))
                         )}
-
+                        <View style={styles.membershipFeeDivider} />
+                        <TouchableOpacity
+                            accessibilityRole="link"
+                            onPress={() => navigation.navigate('FeesDetails')}
+                            activeOpacity={0.7}
+                            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
+                        >
+                            <Text style={{ flex: 1, color: NAVY, fontSize: 13, fontWeight: '600' }}>
+                                To know about membership fee details
+                            </Text>
+                            <MaterialCommunityIcons name="arrow-right" size={18} color={NAVY} />
+                        </TouchableOpacity>
                     </View>
 
                     {/* ── Acceptance ── */}

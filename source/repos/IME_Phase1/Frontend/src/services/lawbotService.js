@@ -3,6 +3,7 @@
 //  Place in:  src/services/lawBotService.js
 // ══════════════════════════════════════════════════════════════════
 
+import { logError } from '../utils/errorHandler';
 import api from '../utils/api';
 import { toSafeServiceError } from '../utils/errorHandler';
 
@@ -12,7 +13,7 @@ export const lawBotService = {
       const response = await api.post('/lawbot/ask', { question });
       return response.data;
     } catch (error) {
-      console.error('LawBot service error:', error);
+      logError('LawBot service error:', error);
       return toSafeServiceError(error, { source: 'lawbotService' });
     }
   },

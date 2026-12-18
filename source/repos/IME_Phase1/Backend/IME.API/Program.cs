@@ -1,4 +1,3 @@
-
 using IME.API.Middleware;
 using IME.Core.Interfaces;
 using IME.Infrastructure.Data;
@@ -15,6 +14,7 @@ using Microsoft.OpenApi.Models;
 
 using Serilog;
 using Serilog.Events;
+using Serilog.Filters;
 
 using System.Text;
 
@@ -28,13 +28,24 @@ Log.Logger = new LoggerConfiguration()
         "Microsoft",
         LogEventLevel.Warning)
     .Enrich.FromLogContext()
-    .WriteTo.File(
-        path: "logs/error-.log",
-        rollingInterval: RollingInterval.Day,
-        retainedFileCountLimit: 30,
-        outputTemplate:
-            "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} " +
-            "[{Level:u3}] {Message:lj}{NewLine}{Exception}")
+    // API / server errors  ->  logs/error-YYYYMMDD.log
+    .WriteTo.Logger(lc => lc
+        .Filter.ByExcluding(Matching.FromSource("IME.API.Controllers.LogErrorController"))
+        .WriteTo.File(
+            path: "logs/error-.log",
+            rollingInterval: RollingInterval.Day,
+            retainedFileCountLimit: 30,
+            outputTemplate:
+                "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} " +
+                "[{Level:u3}] {Message:lj}{NewLine}{Exception}"))
+    // Mobile app errors (sent by the app to /api/log-error)  ->  logs/mobile-app/app-error-YYYYMMDD.txt
+    .WriteTo.Logger(lc => lc
+        .Filter.ByIncludingOnly(Matching.FromSource("IME.API.Controllers.LogErrorController"))
+        .WriteTo.File(
+            path: "logs/mobile-app/app-error-.txt",
+            rollingInterval: RollingInterval.Day,
+            retainedFileCountLimit: 60,
+            outputTemplate: "{Message:lj}{NewLine}"))
     .CreateLogger();
 
 var builder = WebApplication.CreateBuilder(args);
@@ -435,7 +446,7 @@ builder.Services.AddAuthorization(options =>
                 "RoleId",
                 "2",
                 "5",
-                "6","7");
+                "6", "7");
 
             policy.RequireClaim("MemberId");
         });

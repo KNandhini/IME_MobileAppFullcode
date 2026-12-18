@@ -9,7 +9,7 @@ namespace IME.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AuthController : ControllerBase
+public class AuthController : BaseApiController
 {
     private readonly IAuthRepository _authRepository;
     private readonly PasswordService _passwordService;
@@ -196,8 +196,9 @@ public class AuthController : ControllerBase
                 Data = response
             });
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(
                 500,
                 new ApiResponse<LoginResponseDTO>
@@ -237,10 +238,11 @@ public class AuthController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -390,10 +392,11 @@ public class AuthController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -437,10 +440,11 @@ public class AuthController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -470,10 +474,11 @@ public class AuthController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }

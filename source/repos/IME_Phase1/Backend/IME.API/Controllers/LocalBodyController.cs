@@ -9,7 +9,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [AllowAnonymous]
-public class LocalBodyController : ControllerBase
+public class LocalBodyController : BaseApiController
 {
     private readonly ILocalBodyRepository _repo;
 
@@ -33,7 +33,8 @@ public class LocalBodyController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<LocalBodyDTO> { Success = false, Message = ex.Message });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<LocalBodyDTO> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -48,7 +49,8 @@ public class LocalBodyController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<LocalBodyDTO>> { Success = false, Message = ex.Message });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<LocalBodyDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -65,7 +67,8 @@ public class LocalBodyController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<LocalBodyDTO> { Success = false, Message = ex.Message });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<LocalBodyDTO> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -82,7 +85,8 @@ public class LocalBodyController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<LocalBodyDTO>> { Success = false, Message = ex.Message });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<LocalBodyDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 }

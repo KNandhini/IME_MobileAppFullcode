@@ -14,7 +14,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class HealthNutritionController : ControllerBase
+public class HealthNutritionController : BaseApiController
 {
     private readonly IHealthNutritionRepository _repository;
     private readonly FileStorageService _fileStorageService;
@@ -128,8 +128,9 @@ public class HealthNutritionController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<HealthNutritionListDTO>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -149,8 +150,9 @@ public class HealthNutritionController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<HealthNutritionDetailDTO>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -224,8 +226,9 @@ public class HealthNutritionController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message} | {ex.InnerException?.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -288,8 +291,9 @@ public class HealthNutritionController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message} | {ex.InnerException?.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -312,8 +316,9 @@ public class HealthNutritionController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 }

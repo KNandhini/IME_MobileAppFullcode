@@ -8,26 +8,11 @@ namespace IME.Infrastructure.Repositories;
 
 public class ChatRepository : IChatRepository
 {
-    private const string EligibleMembers = """
-        (SELECT m.MemberId FROM dbo.tbl_Members m
-         INNER JOIN dbo.tbl_Users u ON u.UserId = m.UserId
-         WHERE u.RoleId IN (1, 2))
-        """;
-
-    private const string EligibleConversations = $"""
-        (SELECT chat.* FROM dbo.tbl_chat_conversations chat
-         INNER JOIN {EligibleMembers} firstMember ON firstMember.MemberId = chat.Member1Id
-         INNER JOIN {EligibleMembers} secondMember ON secondMember.MemberId = chat.Member2Id)
-        """;
-
     public async Task<List<int>> GetEligibleMemberIdsAsync(int? memberId)
     {
+        var spName = SPNames.SP_GETELIGIBLECHATMEMBERIDS;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
-        using var command = connection.CreateCommand();
-        command.CommandText = $"""
-            SELECT MemberId FROM {EligibleMembers} AS m
-            WHERE @MemberId IS NULL OR MemberId = @MemberId;
-            """;
+        using var command = _dbContext.CreateStoredProcCommand(spName, connection);
         command.Parameters.Add("@MemberId", System.Data.SqlDbType.Int).Value = (object?)memberId ?? DBNull.Value;
         using var reader = await command.ExecuteReaderAsync();
         var ids = new List<int>();
@@ -67,12 +52,8 @@ public class ChatRepository : IChatRepository
         var spName = SPNames.SP_GETORCREATECONVERSATION;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
         using var command    = _dbContext.CreateStoredProcCommand(spName, connection);
-        using var commands = connection.CreateCommand();
-        command.CommandText = $"""
-            IF (SELECT COUNT(*) FROM {EligibleMembers} AS m
-                WHERE m.MemberId IN (@MyMemberId, @OtherMemberId)) = 2
-                EXEC dbo.spName @MyMemberId = @MyMemberId, @OtherMemberId = @OtherMemberId;
-            """;
+        
+        
 
         command.Parameters.AddWithValue("@MyMemberId",    myMemberId);
         command.Parameters.AddWithValue("@OtherMemberId", otherMemberId);

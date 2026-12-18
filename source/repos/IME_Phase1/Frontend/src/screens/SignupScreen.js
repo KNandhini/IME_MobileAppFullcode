@@ -511,7 +511,7 @@ const SignupScreen = ({ navigation, route }) => {
     
       } catch (error) {
 
-  return `Profile photo upload failed: ${error?.message}`;
+  return `Profile photo upload failed: ${getSafeErrorMessage(error)}`;
 }
     
   };

@@ -461,7 +461,7 @@ const JobPostingFormScreen = ({ route, navigation }) => {
           await jobPostingService.uploadAttachments(recordId, attachments);
         } catch (e) {
           console.warn('Job posting attachment upload failed:', e.message);
-          Alert.alert('Partial Success', `Job posting saved, but attachment upload failed: ${e.message}`);
+          Alert.alert('Partial Success', `Job posting saved, but attachment upload failed: ${getSafeErrorMessage(e)}`);
           return;
         }
       }

@@ -1,3 +1,5 @@
+import { getSafeErrorMessage } from '../utils/errorHandler';
+import { logError } from '../utils/errorHandler';
 import { COLORS } from './theme';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { View, FlatList, RefreshControl, TouchableOpacity, StatusBar, Image, Alert, ActivityIndicator } from 'react-native';
@@ -221,10 +223,10 @@ const AchievementsScreen = ({ navigation }) => {
           setPhotoMap(map);
         }
       } catch (e) {
-        console.error('Achievement member-photo load error:', e);
+        logError('Achievement member-photo load error:', e);
       }
     } catch (e) {
-      console.error('Achievement list load error:', e);
+      logError('Achievement list load error:', e);
       if (version === loadVersion.current) setLoadError(true);
     } finally {
       if (version === loadVersion.current) {
@@ -260,7 +262,7 @@ const AchievementsScreen = ({ navigation }) => {
             } catch (error) {
               Alert.alert(
                 'Error',
-                error?.response?.data?.message || 'Failed to delete achievement.'
+                getSafeErrorMessage(error, 'Failed to delete achievement.')
               );
             }
           },

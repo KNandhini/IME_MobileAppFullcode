@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -188,7 +189,7 @@ const CorpDetailScreen = ({ route, navigation }) => {
       if (scraped?.sourceUrl) obj._sourceUrl = scraped.sourceUrl;
       setTabData(p => ({ ...p, [tab]: obj }));
     } catch (err) {
-      console.error(`[Detail] ${tab}:`, err.message);
+      logError(`[Detail] ${tab}:`, err.message);
       setTabError(p => ({ ...p, [tab]: getSafeErrorMessage(err) }));
     } finally {
       setTabLoading(p => ({ ...p, [tab]: false }));

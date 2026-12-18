@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from 'react';
@@ -25,7 +26,7 @@ const PodcastDetailScreen = ({ route }) => {
         setPodcast(response.data);
       }
     } catch (error) {
-      console.error('Failed to load podcast:', error);
+      logError('Failed to load podcast:', error);
     } finally {
       setLoading(false);
     }
@@ -75,7 +76,7 @@ const PodcastDetailScreen = ({ route }) => {
         }
       }
     } catch (error) {
-      console.error('Failed to play audio:', error);
+      logError('Failed to play audio:', error);
     }
   };
 
@@ -87,7 +88,7 @@ const PodcastDetailScreen = ({ route }) => {
         await Linking.openURL(url);
       }
     } catch (error) {
-      console.error('Failed to open attachment:', error);
+      logError('Failed to open attachment:', error);
     }
   };
 

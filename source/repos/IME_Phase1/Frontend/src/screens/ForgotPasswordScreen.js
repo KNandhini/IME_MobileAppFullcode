@@ -140,7 +140,7 @@ const ForgotPasswordScreen = ({ navigation }) => {
         Alert.alert('Validation Failed', getSafeErrorMessage(response));
       }
     } catch (error) {
-      Alert.alert('Error', 'An error occurred');
+      Alert.alert('Error', getSafeErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -161,7 +161,7 @@ const ForgotPasswordScreen = ({ navigation }) => {
         Alert.alert('Failed', getSafeErrorMessage(response));
       }
     } catch (error) {
-      Alert.alert('Error', 'An error occurred');
+      Alert.alert('Error', getSafeErrorMessage(error));
     } finally {
       setLoading(false);
     }

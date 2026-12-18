@@ -1,3 +1,5 @@
+import { logError } from '../utils/errorHandler';
+import { getSafeErrorMessage } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useEffect, useState } from 'react';
@@ -212,8 +214,8 @@ const CircularDetailScreen = ({ route, navigation }) => {
         });
       }
     } catch (err) {
-      console.error('Attachment download error:', err);
-      Alert.alert('Download Failed', err.message || 'Could not download the attachment.');
+      logError('Attachment download error:', err);
+      Alert.alert('Download Failed', getSafeErrorMessage(err, 'Could not download the attachment.'));
     } finally {
       await FileSystem.deleteAsync(tempUri, { idempotent: true }).catch(() => {});
       setDownloadingId(null);

@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from 'react';
@@ -28,7 +29,7 @@ const MediaDetailScreen = ({ route }) => {
         setMedia(response.data);
       }
     } catch (error) {
-      console.error('Failed to load media:', error);
+      logError('Failed to load media:', error);
     } finally {
       setLoading(false);
     }
@@ -51,7 +52,7 @@ const MediaDetailScreen = ({ route }) => {
         await Linking.openURL(videoUrl);
       }
     } catch (error) {
-      console.error('Failed to open video:', error);
+      logError('Failed to open video:', error);
     }
   };
 

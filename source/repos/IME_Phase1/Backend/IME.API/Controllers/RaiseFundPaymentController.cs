@@ -10,7 +10,7 @@ namespace IME.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class RaiseFundPaymentController : ControllerBase
+    public class RaiseFundPaymentController : BaseApiController
     {
         private readonly IRaiseFundPayment _raiseFundPaymentRepository;
 
@@ -56,10 +56,11 @@ namespace IME.API.Controllers
             }
             catch (Exception ex)
             {
+                LogException(ex);
                 return StatusCode(500, new ApiResponse<RaiseFundPaymentDto>
                 {
                     Success = false,
-                    Message = $"Error: {ex.Message}"
+                    Message = GenericErrorMessage
                 });
             }
         }

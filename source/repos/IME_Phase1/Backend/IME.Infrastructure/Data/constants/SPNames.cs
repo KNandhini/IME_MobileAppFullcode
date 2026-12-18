@@ -33,6 +33,7 @@ namespace IME.Infrastructure.Data.constants
         public const string SP_VALIDATEUSERFORPASSWORDRESET = "sp_ValidateUserForPasswordReset";
         public const string SP_RESETPASSWORD = "sp_ResetPassword";
 
+        public const string SP_GETELIGIBLECHATMEMBERIDS = "sp_GetEligibleChatMemberIds";
         public const string SP_GETUNREADCHATCOUNT = "sp_GetUnreadChatCount";
         public const string SP_MARKCHATMESSAGESREAD = "sp_MarkChatMessagesRead";
         public const string SP_GETORCREATECONVERSATION = "sp_GetOrCreateConversation";

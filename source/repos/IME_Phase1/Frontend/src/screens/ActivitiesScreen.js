@@ -66,7 +66,7 @@ const insets = useSafeAreaInsets();
           } catch (error) {
             Alert.alert(
               'Error',
-              error?.response?.data?.message || 'Failed to delete activity.'
+              getSafeErrorMessage(error, 'Failed to delete activity.')
             );
           }
         },
