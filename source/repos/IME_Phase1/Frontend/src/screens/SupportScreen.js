@@ -646,7 +646,7 @@ const handlePickAttachment = async () => {
                 options={clubs}
                 value={form.clubId}
                 onChange={(v) => setField('clubId', v)}
-                placeholder="Select club…"
+                placeholder="Select Region…"
                 loading={clubsLoading}
               />
               {/* <Dropdown
