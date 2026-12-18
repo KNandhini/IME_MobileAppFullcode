@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import api, { BASE_URL } from '../utils/api';
 import { toSafeServiceError } from '../utils/errorHandler';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -20,7 +21,7 @@ export const feedService = {
       });
       return response.data;
     } catch (error) {
-      console.error('getMemberFeed error:', error);
+      logError('getMemberFeed error:', error);
       return toSafeServiceError(error, { source: 'feedService' });
     }
   },*/
@@ -48,7 +49,7 @@ export const feedService = {
     return response.data;
   } catch (error) {
     
-    console.error('getMemberFeed error:', error);
+    logError('getMemberFeed error:', error);
     return toSafeServiceError(error, { source: 'feedService' });
   }
 },

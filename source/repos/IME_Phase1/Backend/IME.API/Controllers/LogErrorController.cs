@@ -13,21 +13,33 @@ public class LogErrorController : ControllerBase
         _logger = logger;
     }
 
+    // Writes each mobile-app error as readable text to logs/mobile-app/app-error-YYYYMMDD.txt
     [HttpPost]
     public IActionResult LogFrontendError([FromBody] FrontendErrorLogRequest request)
     {
-        _logger.LogError(
-            "Frontend error at {Timestamp}. Url: {Url}. Endpoint: {Endpoint}. Method: {Method}. Status: {Status}. Source: {Source}. Message: {Message}. Stack: {Stack}",
-            request.Timestamp,
-            request.Url,
-            request.Endpoint,
-            request.Method,
-            request.Status,
-            request.Source,
-            request.Message,
-            request.Stack);
+        var text = string.Join(Environment.NewLine, new[]
+        {
+            $"[{(request.Timestamp ?? DateTimeOffset.UtcNow):yyyy-MM-dd HH:mm:ss zzz}] MOBILE APP ERROR",
+            $"Source : {Clean(request.Source, 300)}",
+            $"Status : {request.Status?.ToString() ?? "-"}",
+            $"Request: {Clean(request.Method, 10)} {Clean(request.Url ?? request.Endpoint, 500)}",
+            $"Message: {Clean(request.Message, 1000)}",
+            $"Stack  : {Clean(request.Stack, 4000)}",
+            "----------------------------------------",
+            ""
+        });
+
+        _logger.LogError("{AppError}", text);
 
         return Accepted();
+    }
+
+    // Keeps a log entry on one line per field and limits its length.
+    private static string Clean(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "-";
+        var v = value.Replace("\r", " ").Trim();
+        return v.Length > maxLength ? v[..maxLength] + "..." : v;
     }
 }
 

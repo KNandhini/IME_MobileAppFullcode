@@ -13,7 +13,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class OrganisationController : ControllerBase
+public class OrganisationController : BaseApiController
 {
     private readonly IOrganisationRepository _organisationRepository;
 
@@ -41,6 +41,7 @@ public class OrganisationController : ControllerBase
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
+            LogException(ex);
             return Problem("Organisation data is unavailable.", statusCode: 503);
         }
     }
@@ -74,10 +75,11 @@ public class OrganisationController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<ClubAdminMemberDTO>>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }

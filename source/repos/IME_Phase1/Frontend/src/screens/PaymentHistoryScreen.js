@@ -1,3 +1,5 @@
+import { logError } from '../utils/errorHandler';
+import { getSafeErrorMessage } from '../utils/errorHandler';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from 'react';
 import { View, ScrollView, TouchableOpacity, ActivityIndicator, Alert, StatusBar, Platform } from 'react-native';
@@ -126,8 +128,8 @@ const PaymentHistoryScreen = ({ navigation }) => {
         });
       }
     } catch (err) {
-      console.error('Excel export error:', err);
-      Alert.alert('Export Failed', err.message || 'Could not download the Excel report.');
+      logError('Excel export error:', err);
+      Alert.alert('Export Failed', getSafeErrorMessage(err, 'Could not download the Excel report.'));
     } finally {
       setExporting(false);
     }

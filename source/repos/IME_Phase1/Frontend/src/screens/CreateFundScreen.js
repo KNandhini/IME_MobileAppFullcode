@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from "react";
@@ -494,8 +495,7 @@ export default function CreateFundScreen() {
 
               Alert.alert(
                 "Error",
-                error?.response?.data?.message ||
-                  "Failed to delete photo."
+                getSafeErrorMessage(error, "Failed to delete photo.")
               );
             }
           },
@@ -547,8 +547,7 @@ export default function CreateFundScreen() {
 
               Alert.alert(
                 "Error",
-                error?.response?.data?.message ||
-                  "Failed to delete document."
+                getSafeErrorMessage(error, "Failed to delete document.")
               );
             }
           },
@@ -733,7 +732,7 @@ export default function CreateFundScreen() {
       console.log("Submit error:", ex?.response?.data ?? ex.message);
       Alert.alert(
         "Error",
-        JSON.stringify(ex?.response?.data ?? ex.message)
+        getSafeErrorMessage(ex, "Failed to save fund. Please try again.")
       );
     } finally {
       setSubmitting(false);

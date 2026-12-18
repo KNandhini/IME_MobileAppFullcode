@@ -14,7 +14,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class AchievementsController : ControllerBase
+public class AchievementsController : BaseApiController
 {
     private readonly IAchievementRepository _achievementRepository;
     private readonly FileStorageService _fileStorageService;
@@ -82,8 +82,9 @@ public class AchievementsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<AchievementDTO>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -107,8 +108,9 @@ public class AchievementsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<AchievementDetailDTO>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -185,8 +187,9 @@ public class AchievementsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message} | {ex.InnerException?.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -250,8 +253,9 @@ public class AchievementsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message} | {ex.InnerException?.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -270,8 +274,9 @@ public class AchievementsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -288,8 +293,9 @@ public class AchievementsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<AttachmentDTO>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -339,8 +345,9 @@ public class AchievementsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<AttachmentDTO>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
     // ── DELETE /api/achievements/attachments/{attachmentId} ───
@@ -359,8 +366,9 @@ public class AchievementsController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 

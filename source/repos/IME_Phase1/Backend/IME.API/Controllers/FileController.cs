@@ -9,7 +9,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class FileController : ControllerBase
+public class FileController : BaseApiController
 {
     private readonly FileStorageService _fileStorageService;
     private readonly DatabaseContext _dbContext;
@@ -103,10 +103,11 @@ public class FileController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<FileUploadResponseDTO>
             {
                 Success = false,
-                Message = $"Error uploading file: {ex.Message}"
+                Message = "Error uploading file. Please try again later."
             });
         }
     }
@@ -184,10 +185,11 @@ public class FileController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<FileUploadResponseDTO>>
             {
                 Success = false,
-                Message = $"Error uploading files: {ex.Message}"
+                Message = "Error uploading files. Please try again later."
             });
         }
     }
@@ -263,10 +265,11 @@ public class FileController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<FileUploadResponseDTO>
             {
                 Success = false,
-                Message = $"Error uploading profile photo: {ex.Message}"
+                Message = "Error uploading profile photo. Please try again later."
             });
         }
     }
@@ -321,7 +324,8 @@ public class FileController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new { message = $"Error downloading file: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new { message = "Error downloading file. Please try again later." });
         }
     }
 
@@ -410,10 +414,11 @@ public class FileController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error deleting file: {ex.Message}"
+                Message = "Error deleting file. Please try again later."
             });
         }
     }

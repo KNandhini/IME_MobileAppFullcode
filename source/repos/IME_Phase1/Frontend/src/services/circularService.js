@@ -1,4 +1,5 @@
 
+import { logError } from '../utils/errorHandler';
 import api, { BASE_URL } from '../utils/api';
 
 import {
@@ -183,14 +184,14 @@ export const circularService = {
         files
       );
 
-      console.log(
+      logError(
         'Circular attachment upload completed:',
         result
       );
 
       return result;
     } catch (error) {
-      console.error(
+      console.log(
         'Circular attachment upload failed:',
         error
       );

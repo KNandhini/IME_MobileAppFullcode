@@ -9,7 +9,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class NotificationController : ControllerBase
+public class NotificationController : BaseApiController
 {
     private readonly DatabaseContext _dbContext;
 
@@ -54,10 +54,11 @@ public class NotificationController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<NotificationDTO>>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -96,10 +97,11 @@ public class NotificationController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -135,10 +137,11 @@ public class NotificationController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -169,10 +172,11 @@ public class NotificationController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -207,10 +211,11 @@ public class NotificationController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }
@@ -238,10 +243,11 @@ public class NotificationController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = $"Error: {ex.Message}"
+                Message = GenericErrorMessage
             });
         }
     }

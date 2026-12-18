@@ -10,7 +10,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class FundraiseController : ControllerBase
+public class FundraiseController : BaseApiController
 {
     private readonly IFundraiseRepository _repository;
     private readonly FileStorageService _fileStorageService;
@@ -32,23 +32,39 @@ public class FundraiseController : ControllerBase
      [FromQuery] int pageSize = 10,
      [FromQuery] string type = null)
     {
-        var data = await _repository.GetAllFundraiseAsync(pageNumber, pageSize, type);
-        return Ok(new ApiResponse<List<Fundraise>>
+        try
         {
-            Success = true,
-            Data = data,
-        });
+            var data = await _repository.GetAllFundraiseAsync(pageNumber, pageSize, type);
+            return Ok(new ApiResponse<List<Fundraise>>
+            {
+                Success = true,
+                Data = data,
+            });
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<Fundraise>> { Success = false, Message = GenericErrorMessage });
+        }
     }
 
     // ✅ GET BY ID
     [HttpGet("{id}")]
     public async Task<ActionResult<ApiResponse<Fundraise>>> GetById(int id)
     {
-        var data = await _repository.GetFundraiseByIdAsync(id);
-        if (data == null)
-            return NotFound(new ApiResponse<Fundraise> { Success = false, Message = "Not found" });
+        try
+        {
+            var data = await _repository.GetFundraiseByIdAsync(id);
+            if (data == null)
+                return NotFound(new ApiResponse<Fundraise> { Success = false, Message = "Not found" });
 
-        return Ok(new ApiResponse<Fundraise> { Success = true, Data = data });
+            return Ok(new ApiResponse<Fundraise> { Success = true, Data = data });
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<Fundraise> { Success = false, Message = GenericErrorMessage });
+        }
     }
 
     // ✅ CREATE
@@ -99,8 +115,9 @@ public class FundraiseController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
          
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = ex.Message });
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -109,69 +126,85 @@ public class FundraiseController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ApiResponse<object>>> Update(int id, [FromBody] FundraiseDto request)
     {
-        var existing = await _repository.GetFundraiseByIdAsync(id);
-        if (existing == null)
-            return NotFound();
-        existing.FullName = request.FullName;
-        existing.Age = request.Age;
-        existing.Gender = request.Gender;
-        existing.Place = request.Place;
-        existing.Address = request.Address;
-        existing.ContactNumber = request.ContactNumber;
-        existing.RelationToCommunity = request.RelationToCommunity;
-
-        existing.FundTitle = request.FundTitle;
-        existing.FundCategory = request.FundCategory;
-        existing.Description = request.Description;
-        existing.TargetAmount = request.TargetAmount;
-        existing.CollectedAmount = request.CollectedAmount;
-        existing.UrgencyLevel = request.UrgencyLevel;
-
-        existing.StartDate = request.StartDate;
-        existing.EndDate = request.EndDate;
-
-        existing.AccountHolderName = request.AccountHolderName;
-        existing.BankAccountNumber = request.BankAccountNumber;
-        existing.IFSCCode = request.IFSCCode;
-        existing.UPIId = request.UPIId;
-
-        existing.Status = request.Status;
-        existing.ModifiedBy = request.ModifiedBy;
-        existing.ModifiedDate = DateTime.UtcNow;
-
-        existing.MinimumAmount = request.MinimumAmount;
-        existing.BalanceAmount = request.BalanceAmount;
-
-        var success = await _repository.UpdateFundraiseAsync(existing);
-
-        return Ok(new ApiResponse<object>
+        try
         {
-            Success = success,
-            Message = success ? "Updated" : "Failed"
-        });
+            var existing = await _repository.GetFundraiseByIdAsync(id);
+            if (existing == null)
+                return NotFound();
+            existing.FullName = request.FullName;
+            existing.Age = request.Age;
+            existing.Gender = request.Gender;
+            existing.Place = request.Place;
+            existing.Address = request.Address;
+            existing.ContactNumber = request.ContactNumber;
+            existing.RelationToCommunity = request.RelationToCommunity;
+
+            existing.FundTitle = request.FundTitle;
+            existing.FundCategory = request.FundCategory;
+            existing.Description = request.Description;
+            existing.TargetAmount = request.TargetAmount;
+            existing.CollectedAmount = request.CollectedAmount;
+            existing.UrgencyLevel = request.UrgencyLevel;
+
+            existing.StartDate = request.StartDate;
+            existing.EndDate = request.EndDate;
+
+            existing.AccountHolderName = request.AccountHolderName;
+            existing.BankAccountNumber = request.BankAccountNumber;
+            existing.IFSCCode = request.IFSCCode;
+            existing.UPIId = request.UPIId;
+
+            existing.Status = request.Status;
+            existing.ModifiedBy = request.ModifiedBy;
+            existing.ModifiedDate = DateTime.UtcNow;
+
+            existing.MinimumAmount = request.MinimumAmount;
+            existing.BalanceAmount = request.BalanceAmount;
+
+            var success = await _repository.UpdateFundraiseAsync(existing);
+
+            return Ok(new ApiResponse<object>
+            {
+                Success = success,
+                Message = success ? "Updated" : "Failed"
+            });
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
+        }
     }
 
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ApiResponse<object>>> Delete(int id)
     {
-        var (success, message) = await _repository.DeleteFundraiseAsync(id);
-
-        if (success)
+        try
         {
-            var folderName = $"Fundraise-{id}";
-            var folderPath = _fileStorageService.GetFullPath(folderName);
-            if (Directory.Exists(folderPath))
+            var (success, message) = await _repository.DeleteFundraiseAsync(id);
+
+            if (success)
             {
-                Directory.Delete(folderPath, recursive: true);
+                var folderName = $"Fundraise-{id}";
+                var folderPath = _fileStorageService.GetFullPath(folderName);
+                if (Directory.Exists(folderPath))
+                {
+                    Directory.Delete(folderPath, recursive: true);
+                }
             }
-        }
 
-        return Ok(new ApiResponse<object>
+            return Ok(new ApiResponse<object>
+            {
+                Success = success,
+                Message = message
+            });
+        }
+        catch (Exception ex)
         {
-            Success = success,
-            Message = message
-        });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
+        }
     }
 
     // ✅ UPLOAD — multiple images AND multiple docs, appended to existing paths
@@ -237,7 +270,8 @@ public class FundraiseController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = ex.Message });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -280,11 +314,12 @@ public class FundraiseController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             // ⬇️ This will show you the real error
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = ex.Message
+                Message = GenericErrorMessage
             });
         }
     }
@@ -293,13 +328,21 @@ public class FundraiseController : ControllerBase
     [HttpGet("file")]
     public IActionResult GetFile([FromQuery] string path)
     {
-        if (!_fileStorageService.FileExists(path))
-            return NotFound();
+        try
+        {
+            if (!_fileStorageService.FileExists(path))
+                return NotFound();
 
-        var fullPath = _fileStorageService.GetFullPath(path);
-        var bytes    = System.IO.File.ReadAllBytes(fullPath);
+            var fullPath = _fileStorageService.GetFullPath(path);
+            var bytes    = System.IO.File.ReadAllBytes(fullPath);
 
-        return File(bytes, "application/octet-stream", Path.GetFileName(path));
+            return File(bytes, "application/octet-stream", Path.GetFileName(path));
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
+        }
     }
 
     // 🔧 Helper — split stored comma-separated paths into a mutable list

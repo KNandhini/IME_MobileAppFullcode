@@ -9,7 +9,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class CircularController : ControllerBase
+public class CircularController : BaseApiController
 {
     private readonly ICircularRepository _circularRepository;
     private readonly FileStorageService _fileStorageService;
@@ -52,8 +52,9 @@ public class CircularController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<CircularDTO>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -73,8 +74,9 @@ public class CircularController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<CircularDTO>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -96,8 +98,9 @@ public class CircularController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<CircularDetailDTO>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -138,8 +141,9 @@ public class CircularController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -173,8 +177,9 @@ public class CircularController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -205,8 +210,9 @@ public class CircularController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -222,8 +228,9 @@ public class CircularController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -239,8 +246,9 @@ public class CircularController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -275,7 +283,8 @@ public class CircularController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, $"Error: {ex.Message}");
+            LogException(ex);
+            return StatusCode(500, GenericErrorMessage);
         }
     }
 

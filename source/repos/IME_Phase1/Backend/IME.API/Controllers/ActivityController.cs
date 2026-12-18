@@ -15,6 +15,9 @@ public class ActivityController : ControllerBase
 {
     private readonly IActivityRepository _activityRepository;
     private readonly FileStorageService _fileStorageService;
+    private readonly ILogger<ActivityController> _logger;
+
+    private const string GenericErrorMessage = "Something went wrong. Please try again later.";
 
     private static readonly string[] AllowedTypes = {
         ".jpg", ".jpeg", ".png", ".gif", ".webp",
@@ -22,10 +25,26 @@ public class ActivityController : ControllerBase
         ".mp4", ".mov", ".m4v", ".avi", ".mkv", ".3gp", ".webm", ".zip", ".rar"
     };
 
-    public ActivityController(IActivityRepository activityRepository, FileStorageService fileStorageService)
+    public ActivityController(
+        IActivityRepository activityRepository,
+        FileStorageService fileStorageService,
+        ILogger<ActivityController> logger)
     {
         _activityRepository = activityRepository;
         _fileStorageService = fileStorageService;
+        _logger = logger;
+    }
+
+    // ── Error helper: log the real error, return a safe message ──
+    private ActionResult<ApiResponse<T>> ServerError<T>(Exception ex, string action)
+    {
+        _logger.LogError(ex, "Error while {Action}", action);
+
+        return StatusCode(500, new ApiResponse<T>
+        {
+            Success = false,
+            Message = GenericErrorMessage
+        });
     }
 
     [HttpGet]
@@ -43,11 +62,7 @@ public class ActivityController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<Activity>>
-            {
-                Success = false,
-                Message = $"Error: {ex.Message}"
-            });
+            return ServerError<List<Activity>>(ex, "fetching activities");
         }
     }
 
@@ -75,11 +90,7 @@ public class ActivityController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<Activity>
-            {
-                Success = false,
-                Message = $"Error: {ex.Message}"
-            });
+            return ServerError<Activity>(ex, $"fetching activity {id}");
         }
     }
 
@@ -98,7 +109,7 @@ public class ActivityController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<Activity>> { Success = false, Message = $"Error: {ex.Message}" });
+            return ServerError<List<Activity>>(ex, "fetching club activities");
         }
     }
 
@@ -149,11 +160,7 @@ public class ActivityController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object>
-            {
-                Success = false,
-                Message = $"Error: {ex.Message}"
-            });
+            return ServerError<object>(ex, "creating activity");
         }
     }
 
@@ -198,11 +205,7 @@ public class ActivityController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object>
-            {
-                Success = false,
-                Message = $"Error: {ex.Message}"
-            });
+            return ServerError<object>(ex, $"updating activity {id}");
         }
     }
 
@@ -223,7 +226,7 @@ public class ActivityController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            return ServerError<object>(ex, $"deleting activity {id}");
         }
     }
 
@@ -238,64 +241,10 @@ public class ActivityController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<ActivityAttachmentDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            return ServerError<List<ActivityAttachmentDTO>>(ex, $"fetching attachments for activity {id}");
         }
     }
 
-    //// ── POST /api/activity/{id}/attachments  (multipart) ─────
-    //[HttpPost("{id}/attachments")]
-    //[Authorize(Roles = "Admin")]
-    //public async Task<ActionResult<ApiResponse<List<ActivityAttachmentDTO>>>> UploadAttachments(
-    //    int id, [FromForm] List<IFormFile> files)
-    //{
-    //    try
-    //    {
-    //        if (files == null || files.Count == 0)
-    //            return Ok(new ApiResponse<List<ActivityAttachmentDTO>> { Success = false, Message = "No files provided." });
-
-    //        var activity = await _activityRepository.GetActivityByIdAsync(id);
-    //        if (activity == null)
-    //            return NotFound(new ApiResponse<List<ActivityAttachmentDTO>> { Success = false, Message = "Activity not found." });
-
-    //        var memberIdClaim = User.FindFirst("MemberId")?.Value
-    //                         ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-    //        int.TryParse(memberIdClaim, out var uploadedBy);
-
-    //        var saved = new List<ActivityAttachmentDTO>();
-
-    //        foreach (var file in files)
-    //        {
-    //            if (file.Length == 0) continue;
-    //            if (file.Length > 50 * 1024 * 1024) continue; // skip > 50 MB
-
-    //            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-    //            if (!AllowedTypes.Contains(ext)) continue;
-
-    //            var filePath = await _fileStorageService.SaveFileAsync(
-    //                file.OpenReadStream(), "Activities", id, file.FileName);
-
-    //            var attachment = await _activityRepository.AddActivityAttachmentAsync(
-    //                id, file.FileName, filePath, file.Length,
-    //                file.ContentType, uploadedBy);
-
-    //            saved.Add(attachment);
-    //        }
-
-    //        if (saved.Count == 0)
-    //            return Ok(new ApiResponse<List<ActivityAttachmentDTO>> { Success = false, Message = "No valid files were uploaded." });
-
-    //        return Ok(new ApiResponse<List<ActivityAttachmentDTO>>
-    //        {
-    //            Success = true,
-    //            Message = $"{saved.Count} file(s) uploaded successfully.",
-    //            Data    = saved
-    //        });
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        return StatusCode(500, new ApiResponse<List<ActivityAttachmentDTO>> { Success = false, Message = $"Error: {ex.Message}" });
-    //    }
-    //}
     // ── POST /api/activity/{id}/attachments  (multipart) ─────
     [HttpPost("{id}/attachments")]
     //[Authorize(Roles = "Admin")]
@@ -341,7 +290,7 @@ public class ActivityController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<ActivityAttachmentDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            return ServerError<List<ActivityAttachmentDTO>>(ex, $"uploading attachments for activity {id}");
         }
     }
 
@@ -365,7 +314,7 @@ public class ActivityController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            return ServerError<object>(ex, $"deleting attachment {attachmentId}");
         }
     }
 
@@ -375,8 +324,6 @@ public class ActivityController : ControllerBase
     {
         try
         {
-            var attachments = new List<ActivityAttachmentDTO>();
-            // Fetch all attachments — we need a single lookup; use a direct query via DB context
             using var connection = await GetDbContext().CreateOpenConnectionAsync();
             using var cmd = GetDbContext().CreateCommand(
                 "SELECT FileName, FilePath, FileType FROM Attachments WHERE AttachmentId = @Id AND ModuleName = 'Activities'",
@@ -403,7 +350,8 @@ public class ActivityController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new { message = ex.Message });
+            _logger.LogError(ex, "Error while downloading attachment {AttachmentId}", attachmentId);
+            return StatusCode(500, new { message = GenericErrorMessage });
         }
     }
 

@@ -15,7 +15,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class MagazinesController : ControllerBase
+public class MagazinesController : BaseApiController
 {
     private readonly IMagazineRepository _magazineRepository;
     private readonly FileStorageService _fileStorageService;
@@ -78,8 +78,9 @@ public class MagazinesController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<MagazineDTO>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -102,8 +103,9 @@ public class MagazinesController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<MagazineDetailDTO>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -155,8 +157,9 @@ public class MagazinesController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message} | {ex.InnerException?.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
     // ── PUT /api/magazines/{id} ────────────────────────────
@@ -205,8 +208,9 @@ public class MagazinesController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message} | {ex.InnerException?.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -225,8 +229,9 @@ public class MagazinesController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -243,8 +248,9 @@ public class MagazinesController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<MagazineAttachmentDTO>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -306,8 +312,9 @@ public class MagazinesController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<MagazineAttachmentDTO>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -327,8 +334,9 @@ public class MagazinesController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
     // ── GET /api/magazines/{id}/discussion ──────────────────
@@ -342,8 +350,9 @@ public class MagazinesController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<List<ForumDiscussionDto>>
-            { Success = false, Message = $"Error: {ex.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -372,8 +381,9 @@ public class MagazinesController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<ForumDiscussionDto>
-            { Success = false, Message = $"Error: {ex.Message} | {ex.InnerException?.Message}" });
+            { Success = false, Message = GenericErrorMessage });
         }
     }
 }

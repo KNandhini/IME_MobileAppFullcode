@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import api from '../utils/api';
 import { toSafeServiceError } from '../utils/errorHandler';
 
@@ -11,7 +12,7 @@ export const registrationService = {
       });
       return response.data;
     } catch (error) {
-      console.error('Register activity error:', error);
+      logError('Register activity error:', error);
       return toSafeServiceError(error, { source: 'registrationService' });
     }
   },
@@ -22,7 +23,7 @@ export const registrationService = {
       const response = await api.delete(`/activity/register/${registrationId}`);
       return response.data;
     } catch (error) {
-      console.error('Cancel registration error:', error);
+      logError('Cancel registration error:', error);
       return toSafeServiceError(error, { source: 'registrationService' });
     }
   },
@@ -33,7 +34,7 @@ export const registrationService = {
       const response = await api.get(`/activity/my-registrations/${memberId}`);
       return response.data;
     } catch (error) {
-      console.error('Get registrations error:', error);
+      logError('Get registrations error:', error);
       return toSafeServiceError(error, { source: 'registrationService' });
     }
   },
@@ -44,7 +45,7 @@ export const registrationService = {
       const response = await api.get(`/activity/check-registration/${activityId}/${memberId}`);
       return response.data;
     } catch (error) {
-      console.error('Check registration error:', error);
+      logError('Check registration error:', error);
       return toSafeServiceError(error, { source: 'registrationService' });
     }
   },
@@ -55,7 +56,7 @@ export const registrationService = {
       const response = await api.get(`/activity/${activityId}/participants`);
       return response.data;
     } catch (error) {
-      console.error('Get participants error:', error);
+      logError('Get participants error:', error);
       return toSafeServiceError(error, { source: 'registrationService' });
     }
   },

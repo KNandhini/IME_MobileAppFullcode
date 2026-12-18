@@ -1,3 +1,5 @@
+import { logError } from '../utils/errorHandler';
+import { getSafeErrorMessage } from '../utils/errorHandler';
 import { COLORS } from './theme';
 /**
  * PaymentReportsScreen.js
@@ -362,7 +364,7 @@ const PaymentReportsScreen = ({ navigation }) => {
         Alert.alert('Error', res.message || 'Could not fetch the payment report.');
       }
     } catch (err) {
-      console.error('Get payment report error:', err);
+      logError('Get payment report error:', err);
       Alert.alert('Error', 'Something went wrong while fetching the report.');
     } finally {
       setLoading(false);
@@ -452,8 +454,8 @@ const PaymentReportsScreen = ({ navigation }) => {
         });
       }
     } catch (err) {
-      console.error('Excel export error:', err);
-      Alert.alert('Export Failed', err.message || 'Could not download the Excel report.');
+      logError('Excel export error:', err);
+      Alert.alert('Export Failed', getSafeErrorMessage(err, 'Could not download the Excel report.'));
     } finally {
       setExporting(false);
     }

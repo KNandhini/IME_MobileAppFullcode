@@ -22,20 +22,19 @@ const ATTACHMENT_ICON = {
 };
 
 // Preview only: no topic metadata is written to the server.
+const lifeAfter60 = {
+  name: 'Life After 60', icon: 'weather-sunset', bg: '#FFEAD5', ink: '#93451B',
+  match: /\bafter\s*(?:sixty|60)\b|60\+|\b(?:senior|retir|ageing|aging|elder)/i,
+};
 const topics = [
   { name: 'Health & Nutrition', icon: 'heart-pulse', bg: '#DEF4E9', ink: '#12634F', match: /health|nutri|diet|fitness|food|wellness|exercise|yoga|diabet|medical/i },
   { name: 'Financial Management', icon: 'chart-line', bg: '#E1EDFF', ink: '#224F9C', match: /financ|pension|invest|saving|budget|money|insurance|wealth|tax/i },
-  { name: 'Life After 60', icon: 'weather-sunset', bg: '#FFEAD5', ink: '#93451B', match: /after (?:sixty|60)|60\+|senior|retir|ageing|aging|elder/i },
+  lifeAfter60,
   { name: 'All Episodes', icon: 'headphones', bg: '#ECE5FF', ink: '#5A409A' },
 ];
 
 const preview = StyleSheet.create({
   heading: { color: '#152B49', fontWeight: '700', fontSize: 18, marginTop: 17, marginBottom: 10 },
-  hero: { backgroundColor: '#132E51', borderRadius: 20, padding: 18, overflow: 'hidden' },
-  waves: { position: 'absolute', right: -8, top: 0, bottom: 0, width: '34%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' },
-  eyebrow: { color: '#FFDC86', fontSize: 10, letterSpacing: 1.6, fontWeight: '700' },
-  heroTitle: { color: '#FFF', fontSize: 21, fontWeight: '700', marginVertical: 9, width: '69%' },
-  action: { backgroundColor: '#FFDA85', alignSelf: 'flex-start', borderRadius: 22, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 5 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   tile: { width: '48.6%', padding: 11, borderRadius: 16, borderWidth: 2, minHeight: 112 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -93,10 +92,13 @@ const HealthNutritionScreen = ({ navigation }) => {
   const results = items.filter(item =>
     [textFor(item), item.postedUser].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
   const byTopic = category => category.match
-    ? results.filter(item => category.match.test(textFor(item)))
+    ? results.filter(item => {
+        const text = textFor(item);
+        if (lifeAfter60.match.test(text)) return category === lifeAfter60;
+        return category.match.test(text);
+      })
     : results;
   const visible = byTopic(topic);
-  const featured = visible.find(item => ['audio', 'video'].includes(item.attachmentType));
   const open = item => navigation.navigate('HealthNutritionDetail', { id: item.id });
 
   const handleDelete = (item) => {
@@ -159,21 +161,6 @@ const HealthNutritionScreen = ({ navigation }) => {
         ListHeaderComponent={
           <View>
             {failed && <Text style={styles.emptyText}>Could not refresh episodes. Pull down to retry.</Text>}
-            {featured && !search.trim() && (
-              <TouchableOpacity style={preview.hero} onPress={() => open(featured)} activeOpacity={0.88}>
-                <View style={preview.waves}>
-                  {[18, 36, 64, 42, 72, 100, 56, 34, 65, 85, 52, 24, 43, 58, 30, 14].map((height, i) => (
-                    <View key={i} style={{ height, width: 3, borderRadius: 2, backgroundColor: i % 4 ? '#6DBEC7' : '#F6CF7B' }} />
-                  ))}
-                </View>
-                <Text style={preview.eyebrow}>FEATURED EPISODE</Text>
-                <Text style={preview.heroTitle} numberOfLines={3}>{featured.title}</Text>
-                <View style={preview.action}>
-                  <MaterialCommunityIcons name="play" size={18} color={NAVY} />
-                  <Text style={{ color: NAVY, fontWeight: '700' }}>Open episode</Text>
-                </View>
-              </TouchableOpacity>
-            )}
             <Text style={preview.heading}>Explore by topic</Text>
             <View style={preview.grid}>
               {topics.map(category => {

@@ -243,11 +243,7 @@ const FundraiseViewScreen = ({ route, navigation }) => {
               Alert.alert('Error', res?.message || 'Failed to delete fund.');
             }
           } catch (e) {
-            const apiMessage =
-              e?.response?.data?.message ||
-              e?.response?.data?.title ||
-              e?.message ||
-              'Failed to delete fund.';
+            const apiMessage = getSafeErrorMessage(e, 'Failed to delete fund.');
             Alert.alert('Error', apiMessage);
           }
         },

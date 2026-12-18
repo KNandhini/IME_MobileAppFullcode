@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from 'react';
@@ -125,12 +126,12 @@ const SupportDetailScreen = ({ navigation, route }) => {
               }
             }
           } catch (clubErr) {
-            console.error('Club logo fetch error:', clubErr);
+            logError('Club logo fetch error:', clubErr);
           }
         }
       }
     } catch (e) {
-      console.error('SupportDetail load error:', e);
+      logError('SupportDetail load error:', e);
     } finally {
       setLoading(false);
     }

@@ -2,13 +2,17 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
-import { configureErrorHandler, handleError } from './errorHandler';
+import { configureErrorHandler, handleError, installGlobalErrorHandlers } from './errorHandler';
 import { isTokenExpired } from './tokenUtils';
 
 // ==========================================
 // API BASE URL
 // ==========================================
 
+// Physical Android device on the same Wi-Fi as this computer.
+//const API_BASE_URL = 'http://192.168.1.3:51150/api';
+// Android Emulator: http://10.0.2.2:51150/api
+// Web/local host: http://127.0.0.1:51150/api
 // Android Emulator
 //const API_BASE_URL = 'http://10.0.2.2:51150/api';
 
@@ -24,6 +28,9 @@ export const BASE_URL = API_BASE_URL.replace(/\/api$/, '');
 configureErrorHandler({
   endpoint: `${API_BASE_URL}/log-error`,
 });
+
+// Log errors that happen inside the app itself (JS crashes, library errors, unhandled promises).
+installGlobalErrorHandlers();
 
 // ==========================================
 // AXIOS INSTANCE
@@ -193,18 +200,7 @@ api.interceptors.response.use(
 
 
 
-    console.warn('[API ERROR]', {
-      baseURL: error.config?.baseURL,
-      url: error.config?.url,
-      method: error.config?.method,
-      code: error.code,
-      message: error.message,
-      status: error.response?.status,
-      hasResponse: Boolean(error.response),
-      membershipPayment: isPaymentRequest(
-        error.config
-      ),
-    });
+    // Technical details (url, method, status) are sent to the backend log only, never shown in the UI.
 
     // Ignore cancelled requests.
     if (axios.isCancel(error)) {

@@ -10,7 +10,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Policy = "ChatAndLawBot")]
-public class ChatController : ControllerBase
+public class ChatController : BaseApiController
 {
     private readonly IChatRepository _chatRepository;
 
@@ -45,7 +45,8 @@ public class ChatController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<ConversationDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<ConversationDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -80,7 +81,8 @@ public class ChatController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -94,32 +96,40 @@ public class ChatController : ControllerBase
         [FromQuery] int? beforeMessageId = null,
         [FromQuery] int? afterMessageId = null)
     {
-        if (conversationId <= 0 || pageNumber <= 0 || pageSize <= 0)
-            return BadRequest(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Conversation ID, page number and page size must be positive." });
-        if (beforeMessageId is <= 0 || afterMessageId is <= 0 || (beforeMessageId.HasValue && afterMessageId.HasValue))
-            return BadRequest(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Supply at most one positive message cursor." });
-
-        var memberId = GetCurrentMemberId();
-        if (memberId <= 0)
-            return Unauthorized(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Member not found in token." });
-
-        var messages = await _chatRepository.GetConversationMessagesAsync(conversationId, memberId, pageNumber, pageSize, beforeMessageId, afterMessageId);
-        if (messages == null)
-            return NotFound(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Conversation not found." });
-
-        var dtos = messages.Select(m => new ChatMessageDTO
+        try
         {
-            MessageId      = m.MessageId,
-            ConversationId = m.ConversationId,
-            SenderId       = m.SenderId,
-            SenderName     = m.SenderName,
-            MessageText    = m.MessageText,
-            SentDate       = m.SentDate,
-            IsRead         = m.IsRead,
-            IsOwn          = m.SenderId == memberId,
-        }).ToList();
+            if (conversationId <= 0 || pageNumber <= 0 || pageSize <= 0)
+                return BadRequest(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Conversation ID, page number and page size must be positive." });
+            if (beforeMessageId is <= 0 || afterMessageId is <= 0 || (beforeMessageId.HasValue && afterMessageId.HasValue))
+                return BadRequest(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Supply at most one positive message cursor." });
 
-        return Ok(new ApiResponse<List<ChatMessageDTO>> { Success = true, Data = dtos });
+            var memberId = GetCurrentMemberId();
+            if (memberId <= 0)
+                return Unauthorized(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Member not found in token." });
+
+            var messages = await _chatRepository.GetConversationMessagesAsync(conversationId, memberId, pageNumber, pageSize, beforeMessageId, afterMessageId);
+            if (messages == null)
+                return NotFound(new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = "Conversation not found." });
+
+            var dtos = messages.Select(m => new ChatMessageDTO
+            {
+                MessageId      = m.MessageId,
+                ConversationId = m.ConversationId,
+                SenderId       = m.SenderId,
+                SenderName     = m.SenderName,
+                MessageText    = m.MessageText,
+                SentDate       = m.SentDate,
+                IsRead         = m.IsRead,
+                IsOwn          = m.SenderId == memberId,
+            }).ToList();
+
+            return Ok(new ApiResponse<List<ChatMessageDTO>> { Success = true, Data = dtos });
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<ChatMessageDTO>> { Success = false, Message = GenericErrorMessage });
+        }
     }
 
     // ── POST /api/chat/conversation/{conversationId}/messages ─
@@ -154,7 +164,8 @@ public class ChatController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -162,34 +173,62 @@ public class ChatController : ControllerBase
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<ApiResponse<int>>> GetUnreadCount()
     {
-        var memberId = GetCurrentMemberId();
-        if (memberId <= 0) return Unauthorized();
+        try
+        {
+            var memberId = GetCurrentMemberId();
+            if (memberId <= 0) return Unauthorized();
 
-        var count = await _chatRepository.GetUnreadCountAsync(memberId);
-        return Ok(new ApiResponse<int> { Success = true, Data = count });
+            var count = await _chatRepository.GetUnreadCountAsync(memberId);
+            return Ok(new ApiResponse<int> { Success = true, Data = count });
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<int> { Success = false, Message = GenericErrorMessage });
+        }
     }
 
     [HttpPost("conversation/{conversationId:int}/read")]
     public async Task<IActionResult> MarkRead(int conversationId, [FromBody] int throughMessageId)
     {
-        var memberId = GetCurrentMemberId();
-        if (memberId <= 0) return Unauthorized();
-        if (throughMessageId <= 0) return BadRequest();
+        try
+        {
+            var memberId = GetCurrentMemberId();
+            if (memberId <= 0) return Unauthorized();
+            if (throughMessageId <= 0) return BadRequest();
 
-        if (await _chatRepository.MarkReadAsync(conversationId, memberId, throughMessageId))
-            _chatUpdates.Notify(memberId);
-        return NoContent();
+            if (await _chatRepository.MarkReadAsync(conversationId, memberId, throughMessageId))
+                _chatUpdates.Notify(memberId);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
+        }
     }
 
     [HttpGet("updates")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> WaitForUpdate(CancellationToken cancellationToken)
     {
-        var memberId = GetCurrentMemberId();
-        if (memberId <= 0) return Unauthorized();
+        try
+        {
+            var memberId = GetCurrentMemberId();
+            if (memberId <= 0) return Unauthorized();
 
-        var changed = await _chatUpdates.WaitAsync(memberId, cancellationToken);
-        return changed ? Ok() : NoContent();
+            var changed = await _chatUpdates.WaitAsync(memberId, cancellationToken);
+            return changed ? Ok() : NoContent();
+        }
+        catch (OperationCanceledException)
+        {
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
+        }
     }
 
     private int GetCurrentMemberId()

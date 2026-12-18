@@ -9,7 +9,7 @@ namespace IME.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [AllowAnonymous]
-public class MunicipalCorpController : ControllerBase
+public class MunicipalCorpController : BaseApiController
 {
     private readonly IMunicipalCorpRepository _repo;
     private readonly IWebScraperService _scraper;
@@ -56,12 +56,12 @@ public class MunicipalCorpController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             sw.Stop();
             return Ok(new
             {
                 url,
-                error      = ex.Message,
-                errorType  = ex.GetType().Name,
+                error      = GenericErrorMessage,
                 elapsedMs  = sw.ElapsedMilliseconds,
             });
         }
@@ -86,10 +86,11 @@ public class MunicipalCorpController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<CorpScrapeDTO>
             {
                 Success = false,
-                Message = ex.Message
+                Message = GenericErrorMessage
             });
         }
     }
@@ -104,7 +105,8 @@ public class MunicipalCorpController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<DistrictDTO>> { Success = false, Message = ex.Message });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<DistrictDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -118,7 +120,8 @@ public class MunicipalCorpController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<MunicipalCorpDTO>> { Success = false, Message = ex.Message });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<MunicipalCorpDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -132,7 +135,8 @@ public class MunicipalCorpController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<MunicipalCorpDTO>> { Success = false, Message = ex.Message });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<MunicipalCorpDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -149,7 +153,8 @@ public class MunicipalCorpController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<MunicipalCorpDTO> { Success = false, Message = ex.Message });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<MunicipalCorpDTO> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -158,46 +163,54 @@ public class MunicipalCorpController : ControllerBase
     [HttpPost("ai-detail")]
     public async Task<ActionResult> GetAIDetail([FromBody] AiDetailRequest request)
     {
-        var apiKey = _configuration["OpenAI:ApiKey"];
-        if (string.IsNullOrWhiteSpace(apiKey))
-            return StatusCode(500, new { success = false, message = "OpenAI not configured on server" });
-
-        var payload = System.Text.Json.JsonSerializer.Serialize(new
+        try
         {
-            model       = "gpt-4o-mini",
-            response_format = new { type = "json_object" },
-            messages    = new[]
+            var apiKey = _configuration["OpenAI:ApiKey"];
+            if (string.IsNullOrWhiteSpace(apiKey))
+                return StatusCode(500, new { success = false, message = "OpenAI not configured on server" });
+
+            var payload = System.Text.Json.JsonSerializer.Serialize(new
             {
-                new { role = "system", content = request.SystemPrompt },
-                new { role = "user",   content = request.UserPrompt   }
-            },
-            temperature = 0,
-            max_tokens  = 3000
-        });
+                model       = "gpt-4o-mini",
+                response_format = new { type = "json_object" },
+                messages    = new[]
+                {
+                    new { role = "system", content = request.SystemPrompt },
+                    new { role = "user",   content = request.UserPrompt   }
+                },
+                temperature = 0,
+                max_tokens  = 3000
+            });
 
-        var httpClient = _httpClientFactory.CreateClient();
-        httpClient.DefaultRequestHeaders.Authorization =
-            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
+            var httpClient = _httpClientFactory.CreateClient();
+            httpClient.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
 
-        using var requestContent = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(55));
-        using var httpResponse = await httpClient.PostAsync(
-            "https://api.openai.com/v1/chat/completions", requestContent, cts.Token);
+            using var requestContent = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(55));
+            using var httpResponse = await httpClient.PostAsync(
+                "https://api.openai.com/v1/chat/completions", requestContent, cts.Token);
 
-        if (!httpResponse.IsSuccessStatusCode)
-            return StatusCode((int)httpResponse.StatusCode,
-                new { success = false, message = $"OpenAI error {(int)httpResponse.StatusCode}" });
+            if (!httpResponse.IsSuccessStatusCode)
+                return StatusCode((int)httpResponse.StatusCode,
+                    new { success = false, message = $"OpenAI error {(int)httpResponse.StatusCode}" });
 
-        var responseText = await httpResponse.Content.ReadAsStringAsync();
+            var responseText = await httpResponse.Content.ReadAsStringAsync();
 
-        using var doc = System.Text.Json.JsonDocument.Parse(responseText);
-        var aiContent = doc.RootElement
-            .GetProperty("choices")[0]
-            .GetProperty("message")
-            .GetProperty("content")
-            .GetString() ?? "{}";
+            using var doc = System.Text.Json.JsonDocument.Parse(responseText);
+            var aiContent = doc.RootElement
+                .GetProperty("choices")[0]
+                .GetProperty("message")
+                .GetProperty("content")
+                .GetString() ?? "{}";
 
-        return Ok(new { success = true, data = aiContent });
+            return Ok(new { success = true, data = aiContent });
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new { success = false, message = GenericErrorMessage });
+        }
     }
 
     // GET /api/MunicipalCorp/ai-corps?district=Erode&state=Tamil%20Nadu
@@ -206,62 +219,70 @@ public class MunicipalCorpController : ControllerBase
     public async Task<ActionResult> GetAICorps(
         [FromQuery] string district, [FromQuery] string state = "Tamil Nadu")
     {
-        if (string.IsNullOrWhiteSpace(district))
-            return BadRequest(new { success = false, message = "district is required" });
-
-        var apiKey = _configuration["OpenAI:ApiKey"];
-        if (string.IsNullOrWhiteSpace(apiKey))
-            return StatusCode(500, new { success = false, message = "OpenAI not configured on server" });
-
-        var prompt =
-            $"List all municipal bodies in {district} district, {state}, India. " +
-            "Return JSON exactly: {\"corporations\":[{\"name\":\"string\",\"type\":\"string\",\"ward_count\":0,\"population\":0}]} " +
-            "where type is one of: Municipal Corporation, Municipality, Town Panchayat, Nagar Panchayat. " +
-            "Use null for unknown ward_count or population.";
-
-        var payload = System.Text.Json.JsonSerializer.Serialize(new
+        try
         {
-            model           = "gpt-4o-mini",
-            response_format = new { type = "json_object" },
-            messages        = new[]
+            if (string.IsNullOrWhiteSpace(district))
+                return BadRequest(new { success = false, message = "district is required" });
+
+            var apiKey = _configuration["OpenAI:ApiKey"];
+            if (string.IsNullOrWhiteSpace(apiKey))
+                return StatusCode(500, new { success = false, message = "OpenAI not configured on server" });
+
+            var prompt =
+                $"List all municipal bodies in {district} district, {state}, India. " +
+                "Return JSON exactly: {\"corporations\":[{\"name\":\"string\",\"type\":\"string\",\"ward_count\":0,\"population\":0}]} " +
+                "where type is one of: Municipal Corporation, Municipality, Town Panchayat, Nagar Panchayat. " +
+                "Use null for unknown ward_count or population.";
+
+            var payload = System.Text.Json.JsonSerializer.Serialize(new
             {
-                new { role = "system", content = "You are an expert on Institute of municipal governance. Always respond with valid JSON only." },
-                new { role = "user",   content = prompt }
-            },
-            temperature = 0,
-            max_tokens  = 4000
-        });
+                model           = "gpt-4o-mini",
+                response_format = new { type = "json_object" },
+                messages        = new[]
+                {
+                    new { role = "system", content = "You are an expert on Institute of municipal governance. Always respond with valid JSON only." },
+                    new { role = "user",   content = prompt }
+                },
+                temperature = 0,
+                max_tokens  = 4000
+            });
 
-        var httpClient = _httpClientFactory.CreateClient();
-        httpClient.DefaultRequestHeaders.Authorization =
-            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
+            var httpClient = _httpClientFactory.CreateClient();
+            httpClient.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
 
-        using var requestContent = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        using var httpResponse = await httpClient.PostAsync(
-            "https://api.openai.com/v1/chat/completions", requestContent, cts.Token);
+            using var requestContent = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            using var httpResponse = await httpClient.PostAsync(
+                "https://api.openai.com/v1/chat/completions", requestContent, cts.Token);
 
-        if (!httpResponse.IsSuccessStatusCode)
-            return StatusCode((int)httpResponse.StatusCode,
-                new { success = false, message = $"OpenAI error {(int)httpResponse.StatusCode}" });
+            if (!httpResponse.IsSuccessStatusCode)
+                return StatusCode((int)httpResponse.StatusCode,
+                    new { success = false, message = $"OpenAI error {(int)httpResponse.StatusCode}" });
 
-        var responseText = await httpResponse.Content.ReadAsStringAsync();
+            var responseText = await httpResponse.Content.ReadAsStringAsync();
 
-        string corpsJson;
-        using (var doc = System.Text.Json.JsonDocument.Parse(responseText))
-        {
-            var aiContent = doc.RootElement
-                .GetProperty("choices")[0]
-                .GetProperty("message")
-                .GetProperty("content")
-                .GetString() ?? "{}";
+            string corpsJson;
+            using (var doc = System.Text.Json.JsonDocument.Parse(responseText))
+            {
+                var aiContent = doc.RootElement
+                    .GetProperty("choices")[0]
+                    .GetProperty("message")
+                    .GetProperty("content")
+                    .GetString() ?? "{}";
 
-            using var aiDoc = System.Text.Json.JsonDocument.Parse(aiContent);
-            corpsJson = aiDoc.RootElement.TryGetProperty("corporations", out var arr)
-                ? arr.GetRawText()
-                : "[]";
+                using var aiDoc = System.Text.Json.JsonDocument.Parse(aiContent);
+                corpsJson = aiDoc.RootElement.TryGetProperty("corporations", out var arr)
+                    ? arr.GetRawText()
+                    : "[]";
+            }
+
+            return Content($"{{\"success\":true,\"data\":{corpsJson}}}", "application/json");
         }
-
-        return Content($"{{\"success\":true,\"data\":{corpsJson}}}", "application/json");
+        catch (Exception ex)
+        {
+            LogException(ex);
+            return StatusCode(500, new { success = false, message = GenericErrorMessage });
+        }
     }
 }

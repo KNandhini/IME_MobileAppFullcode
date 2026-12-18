@@ -11,7 +11,7 @@ namespace IME.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ClubController : ControllerBase
+public class ClubController : BaseApiController
 {
     private readonly IClubRepository _clubRepository;
     private readonly FileStorageService _fileStorageService;
@@ -40,7 +40,8 @@ public class ClubController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<ClubDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<ClubDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -58,7 +59,8 @@ public class ClubController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<ClubDTO> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<ClubDTO> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -76,7 +78,8 @@ public class ClubController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<ClubDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<ClubDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -118,7 +121,8 @@ public class ClubController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -164,7 +168,8 @@ public class ClubController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -199,7 +204,8 @@ public class ClubController : ControllerBase
          }
          catch (Exception ex)
          {
-             return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+             LogException(ex);
+             return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
          }
      }*/
     [HttpPost("{id:int}/logo")]
@@ -236,7 +242,8 @@ public class ClubController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -255,7 +262,8 @@ public class ClubController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -270,7 +278,8 @@ public class ClubController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -287,7 +296,8 @@ public class ClubController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<CountryDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<CountryDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -304,7 +314,8 @@ public class ClubController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<StateDTO>> { Success = false, Message = $"Error: {ex.Message}" });
+            LogException(ex);
+            return StatusCode(500, new ApiResponse<List<StateDTO>> { Success = false, Message = GenericErrorMessage });
         }
     }
 
@@ -375,10 +386,11 @@ public class ClubController : ControllerBase
         }
         catch (Exception ex)
         {
+            LogException(ex);
             return StatusCode(500, new ApiResponse<object>
             {
                 Success = false,
-                Message = ex.Message
+                Message = GenericErrorMessage
             });
         }
     }

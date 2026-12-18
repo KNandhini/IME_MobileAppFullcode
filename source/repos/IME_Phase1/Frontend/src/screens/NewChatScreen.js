@@ -121,7 +121,7 @@ export default function NewChatScreen({ navigation, route }) {
         keyExtractor={member => String(getId(member))}
         keyboardShouldPersistTaps="handled"
         ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListEmptyComponent={loading ? null : <Text style={styles.emptyText}>{error || 'No matching members'}</Text>}
+        ListEmptyComponent={loading ? null : <Text style={[styles.emptyText, { textAlign: 'center', marginTop: 24, paddingHorizontal: 16 }]}>{error || 'No matching members'}</Text>}
         ListFooterComponent={loading ? <ActivityIndicator color={COLORS.accent} /> : null}
         renderItem={({ item }) => {
           const name = getName(item);
@@ -134,9 +134,7 @@ export default function NewChatScreen({ navigation, route }) {
                 style={[styles.avatar, { backgroundColor: color }]}
                 initialStyle={styles.avatarLetter}
               />
-              <View style={styles.info}>
-                <Text style={styles.name} numberOfLines={1}>{name}</Text>
-              </View>
+              <Text style={styles.name} numberOfLines={1}>{name}</Text>
             </TouchableOpacity>
           );
         }}

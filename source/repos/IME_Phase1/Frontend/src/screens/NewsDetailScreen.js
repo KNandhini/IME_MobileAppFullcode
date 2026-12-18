@@ -1,3 +1,4 @@
+import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from 'react';
@@ -28,7 +29,7 @@ const NewsDetailScreen = ({ route }) => {
         setNews(response.data);
       }
     } catch (error) {
-      console.error('Failed to load news:', error);
+      logError('Failed to load news:', error);
     } finally {
       setLoading(false);
     }
@@ -52,7 +53,7 @@ const NewsDetailScreen = ({ route }) => {
         await Linking.openURL(url);
       }
     } catch (error) {
-      console.error('Failed to open attachment:', error);
+      logError('Failed to open attachment:', error);
     }
   };
 
