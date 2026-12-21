@@ -982,7 +982,7 @@ export const AboutScreenStyles = (() => {
       fontSize: 15,
       lineHeight: 24,
       color: '#444',
-      textAlign: 'left',
+      textAlign: 'justify',
       alignSelf: 'stretch',
       minWidth: 0,
       flexShrink: 1,
