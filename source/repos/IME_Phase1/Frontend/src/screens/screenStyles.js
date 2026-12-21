@@ -304,6 +304,7 @@ export const MembershipBenefitsScreenStyles = StyleSheet.create({
   },
 
   termsText: {
+    textAlign: 'justify',
     fontSize: 13,
     color: '#334155',
     lineHeight: 20,
