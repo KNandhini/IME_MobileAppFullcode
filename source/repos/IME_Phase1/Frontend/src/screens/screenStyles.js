@@ -304,6 +304,7 @@ export const MembershipBenefitsScreenStyles = StyleSheet.create({
   },
 
   termsText: {
+    textAlign: 'justify',
     fontSize: 13,
     color: '#334155',
     lineHeight: 20,
@@ -982,7 +983,7 @@ export const AboutScreenStyles = (() => {
       fontSize: 15,
       lineHeight: 24,
       color: '#444',
-      textAlign: 'left',
+      textAlign: 'justify',
       alignSelf: 'stretch',
       minWidth: 0,
       flexShrink: 1,
@@ -4045,7 +4046,7 @@ export const GovernanceDetailsStyles = (() => {
     },
     cardHeadRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
     advisoryTitle: { color: WHITE, fontSize: 15, fontWeight: '700' },
-    advisoryText: { color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 19 },
+    advisoryText: { color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 19, textAlign: 'justify' },
     sectionLabel: { fontSize: 13, fontWeight: '700', color: GREY, letterSpacing: 1, marginBottom: 10, textTransform: 'uppercase' },
     card: {
       backgroundColor: WHITE, borderRadius: 12, padding: 16, marginBottom: 10,
@@ -5477,7 +5478,7 @@ export const MembershipDetailsStyles = (() => {
       fontWeight: '800',
     },
     scroll: { padding: 16, paddingBottom: 40 },
-    introText: { fontSize: 14, lineHeight: 21, color: GREY, marginBottom: 16, textAlign: 'left' },
+    introText: { fontSize: 14, lineHeight: 21, color: GREY, marginBottom: 16, textAlign: 'justify' },
     card: {
       backgroundColor: WHITE,
       borderRadius: 12,
@@ -5505,7 +5506,7 @@ export const MembershipDetailsStyles = (() => {
       fontSize: 13,
       lineHeight: 19,
       color: '#444',
-      textAlign: 'left',
+      textAlign: 'justify',
       alignSelf: 'stretch',
       flexShrink: 1,
     },
@@ -5518,7 +5519,7 @@ export const MembershipDetailsStyles = (() => {
     },
     benefitsTitle: { color: WHITE, fontSize: 16, fontWeight: '700', marginBottom: 12 },
     benefitRow: { flexDirection: 'row', marginBottom: 10, gap: 8 },
-    benefitText: { flex: 1, fontSize: 13, lineHeight: 19, color: 'rgba(255,255,255,0.85)' },
+    benefitText: { textAlign: 'justify', flex: 1, fontSize: 13, lineHeight: 19, color: 'rgba(255,255,255,0.85)' },
   });
 })();
 

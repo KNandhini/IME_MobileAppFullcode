@@ -90,16 +90,16 @@ const isValidEmail = (email) => {
   return true;
 };
 
-// A single entry is valid if it's a 10-digit phone number OR a valid email.
-const isValidSingleContact = (val) => CONTACT_PHONE_REGEX.test(val) || isValidEmail(val);
+const MOBILE_REGEX = /^[6-9][0-9]{9}$/;
 
 // Contact field supports one or more comma-separated entries, e.g.
 // "name@x.com, 9677611569" — every non-empty entry must individually be
 // a valid email or a valid 10-digit number.
-const isValidContact = (val) => {
+const isValidContact = (val, isEdit) => {
   const parts = val.split(',').map(p => p.trim()).filter(p => p.length > 0);
   if (parts.length === 0) return false;
-  return parts.every(isValidSingleContact);
+  const phonePattern = isEdit ? CONTACT_PHONE_REGEX : MOBILE_REGEX;
+  return parts.every(entry => phonePattern.test(entry) || isValidEmail(entry));
 };
 
 // ── Field wrapper — local styles.field (own copy, matches AchievementFormScreen) ──
@@ -175,6 +175,9 @@ function ChipSelector({ label, options, value, onChange }) {
 const JobPostingFormScreen = ({ route, navigation }) => {
   const { item } = route.params || {};
   const isEdit = !!item;
+  const contactError = isEdit
+    ? `Each entry must be a valid ${MAX_CONTACT}-digit contact number or a valid email address.`
+    : 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9, or a valid email address.';
   const { user } = useAuth();
 
   const [currentUserName, setCurrentUserName] = useState('');
@@ -404,8 +407,8 @@ const JobPostingFormScreen = ({ route, navigation }) => {
 
     if (!contactInfo.trim()) {
       e.contactInfo = 'Contact info is required.';
-    } else if (!isValidContact(contactInfo.trim())) {
-      e.contactInfo = `Each entry must be a valid ${MAX_CONTACT}-digit contact number or a valid email address.`;
+    } else if (!isValidContact(contactInfo.trim(), isEdit)) {
+      e.contactInfo = contactError;
     }
 
     if (website.trim() && !isValidUrl(website.trim())) {
@@ -605,8 +608,8 @@ const JobPostingFormScreen = ({ route, navigation }) => {
               }}
               onBlur={() => {
                 const val = contactInfo.trim();
-                if (val && !isValidContact(val)) {
-                  setErrors(p => ({ ...p, contactInfo: `Each entry must be a valid ${MAX_CONTACT}-digit contact number or a valid email address.` }));
+                if (val && !isValidContact(val, isEdit)) {
+                  setErrors(p => ({ ...p, contactInfo: contactError }));
                 }
               }}
               hasError={!!errors.contactInfo}

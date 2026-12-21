@@ -2,7 +2,10 @@ import { logError } from '../utils/errorHandler';
 import GradientHeader from '../components/GradientHeader';
 import { COLORS } from './theme';
 import React, { useState, useEffect } from 'react';
-import { View, ScrollView, ActivityIndicator, Image, TouchableOpacity, Linking } from 'react-native';
+import { View, ScrollView, ActivityIndicator, Image, TouchableOpacity, Linking, Alert } from 'react-native';
+import { Directory, File, Paths } from 'expo-file-system';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BASE_URL } from '../utils/api';
 import { AppText as Text } from '../components/IMEText';
 import { Card, Chip, IconButton, List } from 'react-native-paper';
 import { podcastService } from '../services/podcastService';
@@ -13,6 +16,7 @@ const PodcastDetailScreen = ({ route }) => {
   const { podcastId } = route.params;
   const [podcast, setPodcast] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     loadPodcast();
@@ -77,6 +81,47 @@ const PodcastDetailScreen = ({ route }) => {
       }
     } catch (error) {
       logError('Failed to play audio:', error);
+    }
+  };
+
+  const handleDownload = async () => {
+    if (downloading) return;
+    const audio = podcast.attachments?.find(att =>
+      att.filePath && (att.fileType?.startsWith('audio') ||
+        /\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(att.fileName || att.filePath))
+    );
+    if (!audio) {
+      Alert.alert('Download unavailable', 'This podcast has no downloadable audio attachment.');
+      return;
+    }
+
+    setDownloading(true);
+    let tempDir;
+    try {
+      const folder = await Directory.pickDirectoryAsync();
+      const path = audio.filePath.replace(/\\/g, '/');
+      const uploads = path.match(/(?:^|\/)(Uploads\/.+)$/i);
+      const url = /^https?:\/\//i.test(path) ? path
+        : uploads ? `${BASE_URL}/${uploads[1]}` : fileService.getFileUrl(audio.filePath);
+      const token = url.startsWith(`${BASE_URL}/`) && await AsyncStorage.getItem('authToken');
+      const name = (audio.fileName || path.split('/').pop().split('?')[0])
+        .replace(/[\\/:*?"<>|]/g, '_');
+      if (!name || /^\.+$/.test(name)) throw new Error('Invalid podcast file name');
+
+      tempDir = new Directory(Paths.cache, `podcast-${Date.now()}`);
+      tempDir.create();
+      const file = await File.downloadFileAsync(url, new File(tempDir, name), {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      await file.copy(folder);
+      Alert.alert('Download complete', `${name} saved to the selected folder.`);
+    } catch (error) {
+      if (/cancel/i.test(error.code || '') || /cancel/i.test(error.message || '')) return;
+      logError('Failed to download podcast:', error);
+      Alert.alert('Download failed', 'Could not save the podcast. Please try again.');
+    } finally {
+      setDownloading(false);
+      if (tempDir?.exists) tempDir.delete();
     }
   };
 
@@ -255,9 +300,9 @@ const PodcastDetailScreen = ({ route }) => {
             <IconButton icon="share-variant" size={24} iconColor={COLORS.primary} />
             <Text style={styles.actionText}>Share</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionButton}>
-            <IconButton icon="download" size={24} iconColor={COLORS.primary} />
-            <Text style={styles.actionText}>Download</Text>
+          <TouchableOpacity style={styles.actionButton} onPress={handleDownload} disabled={downloading}>
+            <IconButton pointerEvents="none" icon="download" size={24} iconColor={COLORS.primary} />
+            <Text style={styles.actionText}>{downloading ? 'Downloading…' : 'Download'}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.actionButton}>
             <IconButton icon="playlist-plus" size={24} iconColor={COLORS.primary} />

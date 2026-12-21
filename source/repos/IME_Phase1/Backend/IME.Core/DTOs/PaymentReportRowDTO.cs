@@ -22,6 +22,11 @@ public class MemberMembershipPaymentRowDTO
     public decimal Amount { get; set; }
     public DateTime PaymentDate { get; set; }
     public string? PaymentId { get; set; }
+    public string? PaymentMode { get; set; }
+    public string? PaymentStatus { get; set; }
+    public string? MemberName { get; set; }
+    public string? MembershipNumber { get; set; }
+    public string? MembershipStatus { get; set; }
 }
 
 public class MemberFundraisePaymentRowDTO
