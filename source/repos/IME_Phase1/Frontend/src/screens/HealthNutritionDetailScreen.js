@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { View, ScrollView, TouchableOpacity, StatusBar, Image, Dimensions, Linking, ActivityIndicator } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StatusBar, Image, Dimensions, Alert, ActivityIndicator } from 'react-native';
+import { Directory, File, Paths } from 'expo-file-system';
+import { BASE_URL } from '../utils/api';
 import { AppText as Text } from '../components/IMEText';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -231,7 +233,7 @@ function VideoPreview({ uri }) {
 
 // Compact PDF card — no inline PDF viewer / big empty box.
 // Shows the PDF icon; if the file has a name, it is shown next to the icon.
-// The Download button below the attachment section opens the file.
+// The Download button below the attachment section saves the file.
 function PdfPreview({ fileName }) {
   const hasName = !!(fileName && String(fileName).trim());
 
@@ -275,6 +277,7 @@ function OtherFilePreview({ fileName }) {
 const HealthNutritionDetailScreen = ({ route, navigation }) => {
   const { id } = route.params || {};
   const [item, setItem] = useState(null);
+  const [downloading, setDownloading] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => { loadItem(); }, [id]);
@@ -303,8 +306,41 @@ const HealthNutritionDetailScreen = ({ route, navigation }) => {
     );
   }
 
-  const handleDownload = () => {
-    if (item.attachmentPath) Linking.openURL(item.attachmentPath);
+  const handleDownload = async () => {
+    if (downloading) return;
+    if (!item.attachmentPath) {
+      Alert.alert('Download unavailable', 'This podcast has no attachment.');
+      return;
+    }
+
+    setDownloading(true);
+    let tempDir;
+    try {
+      const folder = await Directory.pickDirectoryAsync();
+      const path = item.attachmentPath.replace(/\\/g, '/');
+      const url = /^https?:\/\//i.test(path) ? path : `${BASE_URL}/${path.replace(/^\/+/, '')}`;
+      const name = (item.attachmentFileName || path.split(/[?#]/)[0].split('/').pop() || 'Podcast')
+        .replace(/[\\/:*?"<>|]/g, '_');
+      if (/^\.+$/.test(name)) throw new Error('Invalid attachment name');
+
+      // Finish the transfer before copying to the selected device folder.
+      tempDir = new Directory(Paths.cache, `podcast-${Date.now()}`);
+      tempDir.create();
+      const file = await File.downloadFileAsync(url, new File(tempDir, name));
+      await file.copy(folder);
+      Alert.alert('Download complete', `${name} saved to the selected folder.`);
+    } catch (error) {
+      if (!/cancel/i.test(`${error.code} ${error.message}`)) {
+        Alert.alert('Download failed', 'Could not save the podcast. Please try again.');
+      }
+    } finally {
+      setDownloading(false);
+      try {
+        if (tempDir?.exists) tempDir.delete();
+      } catch (error) {
+        console.warn('Could not clear temporary podcast file', error);
+      }
+    }
   };
 
   const renderAttachment = () => {
@@ -366,9 +402,9 @@ const HealthNutritionDetailScreen = ({ route, navigation }) => {
           {renderAttachment()}
         </View>
 
-        <TouchableOpacity style={styles.downloadBtn} onPress={handleDownload} activeOpacity={0.85}>
+        <TouchableOpacity style={styles.downloadBtn} onPress={handleDownload} disabled={downloading} activeOpacity={0.85}>
           <MaterialCommunityIcons name="download-outline" size={18} color="#fff" />
-          <Text style={styles.downloadText}>Download</Text>
+          <Text style={styles.downloadText}>{downloading ? 'Downloading…' : 'Download'}</Text>
         </TouchableOpacity>
       </ScrollView>
     </View>

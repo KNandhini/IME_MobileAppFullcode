@@ -16,8 +16,8 @@ const NAVY = COLORS.dark;
 const ROYAL = COLORS.primary;
 const GOLD = COLORS.accent;
 const BG = COLORS.bg;
-const NumberedItem = (props) => <BaseNumberedItem {...props} textAlign="left" />;
-const BulletItem = (props) => <BaseBulletItem {...props} textAlign="left" />;
+const NumberedItem = (props) => <BaseNumberedItem {...props} textAlign="justify" />;
+const BulletItem = (props) => <BaseBulletItem {...props} textAlign="justify" />;
 
 // ─────────────────────────────────────────────────────────────────────────
 // Section registry — drives both the quick-nav chips and the scroll targets.
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
         fontSize: 13.5,
         color: '#1A1A1A',
         lineHeight: 21,
-        textAlign: 'left',
+        textAlign: 'justify',
     },
     documentAccordionTitle: { fontSize: 16, color: COLORS.text },
     docCard: {
@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
         fontSize: 14.5,
         color: '#334155',
         lineHeight: 23,
-        textAlign: 'left',
+        textAlign: 'justify',
     },
     inlineHeading: { color: '#1A1A1A', fontWeight: '700' },
 
