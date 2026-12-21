@@ -288,6 +288,11 @@ public class PaymentRepository : IPaymentRepository
                 Amount = reader.GetDecimal(reader.GetOrdinal("Amount")),
                 PaymentDate = reader.GetDateTime(reader.GetOrdinal("PaymentDate")),
                 PaymentId = reader.IsDBNull(reader.GetOrdinal("PaymentId")) ? null : reader.GetString(reader.GetOrdinal("PaymentId")),
+                PaymentMode = reader.IsDBNull(reader.GetOrdinal("PaymentMode")) ? null : reader.GetString(reader.GetOrdinal("PaymentMode")),
+                PaymentStatus = reader.IsDBNull(reader.GetOrdinal("PaymentStatus")) ? null : reader.GetString(reader.GetOrdinal("PaymentStatus")),
+                MemberName = reader.IsDBNull(reader.GetOrdinal("MemberName")) ? null : reader.GetString(reader.GetOrdinal("MemberName")),
+                MembershipNumber = reader.IsDBNull(reader.GetOrdinal("MembershipNumber")) ? null : reader.GetString(reader.GetOrdinal("MembershipNumber")),
+                MembershipStatus = reader.IsDBNull(reader.GetOrdinal("MembershipStatus")) ? null : reader.GetString(reader.GetOrdinal("MembershipStatus")),
             });
         }
         return rows;
