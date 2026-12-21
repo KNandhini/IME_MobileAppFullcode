@@ -880,6 +880,19 @@ public class PaymentController : BaseApiController
         {
             var membership = await _paymentRepository.GetMemberMembershipPaymentHistoryAsync(memberId);
             var fundraise = await _paymentRepository.GetMemberFundraisePaymentHistoryAsync(memberId);
+            var member = await _memberRepository.GetMemberProfileAsync(memberId);
+
+            if (member != null)
+            {
+                foreach (var payment in membership)
+                {
+                    if (!string.IsNullOrWhiteSpace(member.MembershipNumber))
+                        payment.MembershipNumber = member.MembershipNumber;
+
+                    if (!string.IsNullOrWhiteSpace(member.MembershipStatus))
+                        payment.MembershipStatus = member.MembershipStatus;
+                }
+            }
 
             return Ok(new ApiResponse<object>
             {
