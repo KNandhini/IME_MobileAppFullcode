@@ -294,6 +294,13 @@ BEGIN
 
         SET @RowsAffected = @@ROWCOUNT;
 
+        IF @RowsAffected > 0
+        BEGIN
+            DELETE FROM dbo.tbl_Notifications
+            WHERE ModuleName = 'Achievements'
+              AND ReferenceId = @AchievementId;
+        END
+
         COMMIT TRANSACTION;
 
         SELECT @RowsAffected AS RowsAffected;

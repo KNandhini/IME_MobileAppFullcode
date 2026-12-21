@@ -18,6 +18,13 @@ BEGIN
 
         SET @RowsAffected = @@ROWCOUNT;
 
+        IF @RowsAffected > 0
+        BEGIN
+            DELETE FROM [dbo].[tbl_Notifications]
+            WHERE [ModuleName] = 'Activities'
+              AND [ReferenceId] = @ActivityId;
+        END
+
         COMMIT TRANSACTION;
 
         SELECT @RowsAffected AS RowsAffected;

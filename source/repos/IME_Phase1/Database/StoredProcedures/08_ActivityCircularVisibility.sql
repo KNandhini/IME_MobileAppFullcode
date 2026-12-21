@@ -6,54 +6,34 @@ GO
 
 -- ══ ALTER TABLES ══════════════════════════════════════════════════════════════
 
--- Activities (used by CRUD SPs)
-IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('Activities') AND name='ClubId')
-    ALTER TABLE Activities ADD ClubId INT NULL;
+-- Activities
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.tbl_Activities') AND name='ClubId')
+    ALTER TABLE dbo.tbl_Activities ADD ClubId INT NULL;
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('Activities') AND name='Visibility')
-    ALTER TABLE Activities ADD Visibility NVARCHAR(20) NOT NULL CONSTRAINT DF_Activities_Visibility DEFAULT 'All';
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.tbl_Activities') AND name='Visibility')
+    ALTER TABLE dbo.tbl_Activities ADD Visibility NVARCHAR(20) NOT NULL CONSTRAINT DF_tblActivities_Visibility DEFAULT 'All';
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('Activities') AND name='Coordinator')
-    ALTER TABLE Activities ADD Coordinator NVARCHAR(200) NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.tbl_Activities') AND name='Coordinator')
+    ALTER TABLE dbo.tbl_Activities ADD Coordinator NVARCHAR(200) NULL;
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('Activities') AND name='Status')
-    ALTER TABLE Activities ADD Status NVARCHAR(50) NOT NULL CONSTRAINT DF_Activities_Status DEFAULT 'Upcoming';
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.tbl_Activities') AND name='Status')
+    ALTER TABLE dbo.tbl_Activities ADD Status NVARCHAR(50) NOT NULL CONSTRAINT DF_tblActivities_Status DEFAULT 'Upcoming';
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('Activities') AND name='RegistrationDeadline')
-    ALTER TABLE Activities ADD RegistrationDeadline DATE NULL;
-GO
-
--- tbl_Activities (used by feed SP — add if this variant exists in your DB)
-IF OBJECT_ID('tbl_Activities','U') IS NOT NULL
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('tbl_Activities') AND name='ClubId')
-        ALTER TABLE tbl_Activities ADD ClubId INT NULL;
-    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('tbl_Activities') AND name='Visibility')
-        ALTER TABLE tbl_Activities ADD Visibility NVARCHAR(20) NOT NULL CONSTRAINT DF_tblActivities_Visibility DEFAULT 'All';
-END
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.tbl_Activities') AND name='RegistrationDeadline')
+    ALTER TABLE dbo.tbl_Activities ADD RegistrationDeadline DATE NULL;
 GO
 
--- GOCircular (used by CRUD SPs)
-IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('GOCircular') AND name='ClubId')
-    ALTER TABLE GOCircular ADD ClubId INT NULL;
+-- GO Circular
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.tbl_GOCircular') AND name='ClubId')
+    ALTER TABLE dbo.tbl_GOCircular ADD ClubId INT NULL;
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('GOCircular') AND name='Visibility')
-    ALTER TABLE GOCircular ADD Visibility NVARCHAR(20) NOT NULL CONSTRAINT DF_GOCircular_Visibility DEFAULT 'All';
-GO
-
--- tbl_Circular (used by feed SP — add if this variant exists in your DB)
-IF OBJECT_ID('tbl_Circular','U') IS NOT NULL
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('tbl_Circular') AND name='ClubId')
-        ALTER TABLE tbl_Circular ADD ClubId INT NULL;
-    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('tbl_Circular') AND name='Visibility')
-        ALTER TABLE tbl_Circular ADD Visibility NVARCHAR(20) NOT NULL CONSTRAINT DF_tblCircular_Visibility DEFAULT 'All';
-END
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.tbl_GOCircular') AND name='Visibility')
+    ALTER TABLE dbo.tbl_GOCircular ADD Visibility NVARCHAR(20) NOT NULL CONSTRAINT DF_tblGOCircular_Visibility DEFAULT 'All';
 GO
 
 -- Add ClubId to Members table (if it doesn't already exist)
-IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('Members') AND name='ClubId')
-    ALTER TABLE Members ADD ClubId INT NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.tbl_Members') AND name='ClubId')
+    ALTER TABLE dbo.tbl_Members ADD ClubId INT NULL;
 GO
 
 -- ══ sp_GetAllActivities ═══════════════════════════════════════════════════════
@@ -69,8 +49,8 @@ BEGIN
         a.ActivityId, a.ActivityName, a.Description, a.ActivityDate,
         a.Venue, a.Time, a.ChiefGuest, a.Coordinator, a.Status, a.RegistrationDeadline,
         a.ClubId, a.Visibility, a.CreatedBy, a.CreatedDate,
-        (SELECT COUNT(*) FROM ActivityAttachments WHERE ActivityId = a.ActivityId) AS AttachmentCount
-    FROM Activities a
+        (SELECT COUNT(*) FROM dbo.tbl_ActivityAttachments WHERE ActivityId = a.ActivityId) AS AttachmentCount
+    FROM dbo.tbl_Activities a
     WHERE @ClubId IS NULL OR a.ClubId = @ClubId
     ORDER BY a.ActivityDate DESC
     OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
@@ -95,7 +75,7 @@ CREATE OR ALTER PROCEDURE sp_CreateActivity
 AS
 BEGIN
     SET NOCOUNT ON;
-    INSERT INTO Activities
+    INSERT INTO dbo.tbl_Activities
         (ActivityName, Description, ActivityDate, Venue, Time, ChiefGuest,
          Coordinator, Status, RegistrationDeadline, ClubId, Visibility, CreatedBy, CreatedDate)
     VALUES
@@ -123,7 +103,7 @@ CREATE OR ALTER PROCEDURE sp_UpdateActivity
 AS
 BEGIN
     SET NOCOUNT ON;
-    UPDATE Activities
+    UPDATE dbo.tbl_Activities
     SET ActivityName         = @ActivityName,
         Description          = @Description,
         ActivityDate         = @ActivityDate,
@@ -149,8 +129,8 @@ BEGIN
     SELECT
         c.CircularId, c.Title, c.Description, c.CircularNumber, c.PublishDate,
         c.ClubId, c.Visibility, c.CreatedDate,
-        (SELECT COUNT(*) FROM GOCircularAttachments WHERE CircularId = c.CircularId) AS AttachmentCount
-    FROM GOCircular c
+        (SELECT COUNT(*) FROM dbo.tbl_GOCircularAttachments WHERE CircularId = c.CircularId) AS AttachmentCount
+    FROM dbo.tbl_GOCircular c
     WHERE @ClubId IS NULL OR c.ClubId = @ClubId
     ORDER BY c.PublishDate DESC;
 END
@@ -168,7 +148,7 @@ CREATE OR ALTER PROCEDURE sp_CreateCircular
 AS
 BEGIN
     SET NOCOUNT ON;
-    INSERT INTO GOCircular (Title, Description, CircularNumber, PublishDate, ClubId, Visibility, CreatedBy)
+    INSERT INTO dbo.tbl_GOCircular (Title, Description, CircularNumber, PublishDate, ClubId, Visibility, CreatedBy)
     VALUES (@Title, @Description, @CircularNumber, @PublishDate, @ClubId, @Visibility, @CreatedBy);
     SELECT SCOPE_IDENTITY() AS CircularId;
 END
@@ -185,7 +165,7 @@ CREATE OR ALTER PROCEDURE sp_UpdateCircular
 AS
 BEGIN
     SET NOCOUNT ON;
-    UPDATE GOCircular
+    UPDATE dbo.tbl_GOCircular
     SET Title          = @Title,
         Description    = @Description,
         CircularNumber = @CircularNumber,
@@ -197,6 +177,40 @@ BEGIN
 END
 GO
 
+-- ══ sp_DeleteCircular ════════════════════════════════════════════════════════
+CREATE OR ALTER PROCEDURE sp_DeleteCircular
+    @CircularId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @RowsAffected INT;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DELETE FROM dbo.tbl_GOCircularAttachments WHERE CircularId = @CircularId;
+        DELETE FROM dbo.tbl_GOCircular WHERE CircularId = @CircularId;
+        SET @RowsAffected = @@ROWCOUNT;
+
+        IF @RowsAffected > 0
+            DELETE FROM dbo.tbl_Notifications
+            WHERE ModuleName = 'Circular' AND ReferenceId = @CircularId;
+
+        COMMIT TRANSACTION;
+
+        SELECT @RowsAffected AS RowsAffected;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH
+END
+GO
+
 -- ══ sp_GetCircularById (updated to return new fields) ════════════════════════
 CREATE OR ALTER PROCEDURE sp_GetCircularById
     @CircularId INT
@@ -205,11 +219,11 @@ BEGIN
     SET NOCOUNT ON;
     SELECT c.CircularId, c.Title, c.Description, c.CircularNumber,
            c.PublishDate, c.ClubId, c.Visibility, c.CreatedDate
-    FROM GOCircular c
+    FROM dbo.tbl_GOCircular c
     WHERE c.CircularId = @CircularId;
 
     SELECT a.AttachmentId, a.CircularId, a.FileName, a.FilePath, a.UploadedDate
-    FROM GOCircularAttachments a
+    FROM dbo.tbl_GOCircularAttachments a
     WHERE a.CircularId = @CircularId;
 END
 GO
@@ -227,14 +241,9 @@ BEGIN
     DECLARE @Offset      INT = (@PageNumber - 1) * @PageSize;
     DECLARE @ViewerClubId INT = NULL;
 
-    -- Resolve viewer's club (works with both Members and tbl_Members)
+    -- Resolve viewer's club
     IF @ViewerUserId IS NOT NULL
-    BEGIN
-        IF OBJECT_ID('Members','U') IS NOT NULL
-            SELECT @ViewerClubId = ClubId FROM Members WHERE UserId = @ViewerUserId;
-        ELSE IF OBJECT_ID('tbl_Members','U') IS NOT NULL
-            SELECT @ViewerClubId = ClubId FROM tbl_Members WHERE UserId = @ViewerUserId;
-    END
+        SELECT @ViewerClubId = ClubId FROM dbo.tbl_Members WHERE UserId = @ViewerUserId;
 
     SELECT * FROM (
 
@@ -251,9 +260,9 @@ BEGIN
                  THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END AS HasImage,
             CAST(NULL AS NVARCHAR(500))        AS ImagePath,
             p.CreatedDate                      AS PostedDate
-        FROM tbl_Posts p
-        LEFT JOIN tbl_Members m ON m.MemberId = p.MemberId
-        LEFT JOIN tbl_Users   u ON u.UserId   = m.UserId
+        FROM dbo.tbl_Posts p
+        LEFT JOIN dbo.tbl_Members m ON m.MemberId = p.MemberId
+        LEFT JOIN dbo.tbl_Users   u ON u.UserId   = m.UserId
 
         UNION ALL
 
@@ -269,9 +278,9 @@ BEGIN
             CAST(0 AS BIT) AS HasImage,
             CAST(NULL AS NVARCHAR(500)) AS ImagePath,
             COALESCE(CAST(a.ActivityDate AS DATETIME), a.CreatedDate) AS PostedDate
-        FROM Activities a
-        LEFT JOIN Members m ON m.UserId = a.CreatedBy
-        LEFT JOIN Users   u ON u.UserId = a.CreatedBy
+        FROM dbo.tbl_Activities a
+        LEFT JOIN dbo.tbl_Members m ON m.UserId = a.CreatedBy
+        LEFT JOIN dbo.tbl_Users   u ON u.UserId = a.CreatedBy
         WHERE a.Visibility = 'All'
            OR (@ViewerClubId IS NOT NULL AND a.Visibility = 'Club' AND a.ClubId = @ViewerClubId)
 
@@ -286,12 +295,12 @@ BEGIN
             u.Email,
             n.Title,
             n.ShortDescription AS Description,
-            CASE WHEN n.CoverImagePath IS NOT NULL THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END AS HasImage,
+            CASE WHEN n.CoverImagePath IS NOT NULL             THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END AS HasImage,
             n.CoverImagePath   AS ImagePath,
             CAST(n.PublishDate AS DATETIME) AS PostedDate
-        FROM News n
-        LEFT JOIN Members m ON m.UserId = n.CreatedBy
-        LEFT JOIN Users   u ON u.UserId = n.CreatedBy
+        FROM dbo.tbl_News n
+        LEFT JOIN dbo.tbl_Members m ON m.UserId = n.CreatedBy
+        LEFT JOIN dbo.tbl_Users   u ON u.UserId = n.CreatedBy
 
         UNION ALL
 
@@ -307,7 +316,7 @@ BEGIN
             CAST(0 AS BIT) AS HasImage,
             CAST(NULL AS NVARCHAR(500)) AS ImagePath,
             CAST(c.PublishDate AS DATETIME) AS PostedDate
-        FROM GOCircular c
+        FROM dbo.tbl_GOCircular c
         WHERE c.Visibility = 'All'
            OR (@ViewerClubId IS NOT NULL AND c.Visibility = 'Club' AND c.ClubId = @ViewerClubId)
 
@@ -339,12 +348,12 @@ BEGIN
             WHEN m.MembershipStatus = 'Pending' THEN 'Pending'
             ELSE m.MembershipStatus
         END AS LoginStatus
-    FROM Users u
-    INNER JOIN Roles r ON u.RoleId = r.RoleId
-    LEFT JOIN Members m ON u.UserId = m.UserId
+    FROM dbo.tbl_Users u
+    INNER JOIN dbo.tbl_Roles r ON u.RoleId = r.RoleId
+    LEFT JOIN dbo.tbl_Members m ON u.UserId = m.UserId
     WHERE u.Email = @Email AND u.PasswordHash = @PasswordHash AND u.IsActive = 1;
 
     IF @@ROWCOUNT > 0
-        UPDATE Users SET LastLoginDate = GETDATE() WHERE Email = @Email;
+        UPDATE dbo.tbl_Users SET LastLoginDate = GETDATE() WHERE Email = @Email;
 END
 GO

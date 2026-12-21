@@ -228,7 +228,7 @@ public class NotificationController : BaseApiController
         {
             using var connection = await _dbContext.CreateOpenConnectionAsync();
             using var command = _dbContext.CreateCommand(
-                "DELETE FROM Notifications WHERE NotificationId = @NotificationId",
+                "DELETE FROM dbo.tbl_Notifications WHERE NotificationId = @NotificationId",
                 connection);
 
             command.Parameters.AddWithValue("@NotificationId", notificationId);

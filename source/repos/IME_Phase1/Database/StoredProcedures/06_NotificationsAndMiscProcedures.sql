@@ -16,7 +16,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO Notifications (Title, Message, ModuleName, ReferenceId, UserId)
+    INSERT INTO dbo.tbl_Notifications (Title, Message, ModuleName, ReferenceId, UserId)
     VALUES (@Title, @Message, @ModuleName, @ReferenceId, @UserId);
 
     SELECT SCOPE_IDENTITY() AS NotificationId;
@@ -29,9 +29,23 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT * FROM Notifications
-    WHERE UserId = @UserId OR UserId IS NULL
-    ORDER BY SentDate DESC;
+    SELECT n.*
+    FROM dbo.tbl_Notifications n
+    WHERE (n.UserId = @UserId OR n.UserId IS NULL)
+      AND (
+          n.ModuleName IS NULL
+          OR n.ModuleName NOT IN ('Activities', 'Circular', 'Achievements')
+          OR (n.ModuleName = 'Activities' AND EXISTS (
+              SELECT 1 FROM dbo.tbl_Activities a WHERE a.ActivityId = n.ReferenceId
+          ))
+          OR (n.ModuleName = 'Circular' AND EXISTS (
+              SELECT 1 FROM dbo.tbl_GOCircular c WHERE c.CircularId = n.ReferenceId
+          ))
+          OR (n.ModuleName = 'Achievements' AND EXISTS (
+              SELECT 1 FROM dbo.tbl_Achievements a WHERE a.AchievementId = n.ReferenceId
+          ))
+      )
+    ORDER BY n.SentDate DESC;
 END
 GO
 
@@ -42,7 +56,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    UPDATE Notifications
+    UPDATE dbo.tbl_Notifications
     SET IsRead = 1
     WHERE NotificationId = @NotificationId AND (UserId = @UserId OR UserId IS NULL);
 
@@ -57,8 +71,22 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT COUNT(*) AS UnreadCount
-    FROM Notifications
-    WHERE (UserId = @UserId OR UserId IS NULL) AND IsRead = 0;
+    FROM dbo.tbl_Notifications n
+    WHERE (n.UserId = @UserId OR n.UserId IS NULL)
+      AND n.IsRead = 0
+      AND (
+          n.ModuleName IS NULL
+          OR n.ModuleName NOT IN ('Activities', 'Circular', 'Achievements')
+          OR (n.ModuleName = 'Activities' AND EXISTS (
+              SELECT 1 FROM dbo.tbl_Activities a WHERE a.ActivityId = n.ReferenceId
+          ))
+          OR (n.ModuleName = 'Circular' AND EXISTS (
+              SELECT 1 FROM dbo.tbl_GOCircular c WHERE c.CircularId = n.ReferenceId
+          ))
+          OR (n.ModuleName = 'Achievements' AND EXISTS (
+              SELECT 1 FROM dbo.tbl_Achievements a WHERE a.AchievementId = n.ReferenceId
+          ))
+      );
 END
 GO
 
@@ -352,7 +380,7 @@ BEGIN
     SET NOCOUNT ON;
 
     IF @TableName = 'Activities'
-        INSERT INTO ActivityAttachments (ActivityId, FileName, FilePath, FileSize)
+        INSERT INTO dbo.tbl_ActivityAttachments (ActivityId, FileName, FilePath, FileSize)
         VALUES (@ReferenceId, @FileName, @FilePath, @FileSize);
     ELSE IF @TableName = 'News'
         INSERT INTO NewsAttachments (NewsId, FileName, FilePath)
@@ -367,7 +395,7 @@ BEGIN
         INSERT INTO SupportAttachments (SupportId, FileName, FilePath)
         VALUES (@ReferenceId, @FileName, @FilePath);
     ELSE IF @TableName = 'GOCircular'
-        INSERT INTO GOCircularAttachments (CircularId, FileName, FilePath)
+        INSERT INTO dbo.tbl_GOCircularAttachments (CircularId, FileName, FilePath)
         VALUES (@ReferenceId, @FileName, @FilePath);
     ELSE IF @TableName = 'Achievements'
         INSERT INTO dbo.tbl_AchievementAttachments (AchievementId, FileName, FilePath)
@@ -384,7 +412,7 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT AttachmentId, FileName, FilePath, UploadedDate
-    FROM dbo.GOCircularAttachments
+    FROM dbo.tbl_GOCircularAttachments
     WHERE CircularId = @CircularId
     ORDER BY UploadedDate DESC, AttachmentId DESC;
 END
@@ -398,7 +426,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO dbo.GOCircularAttachments (CircularId, FileName, FilePath)
+    INSERT INTO dbo.tbl_GOCircularAttachments (CircularId, FileName, FilePath)
     VALUES (@CircularId, @FileName, @FilePath);
 END
 GO
@@ -409,7 +437,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    DELETE FROM dbo.GOCircularAttachments
+    DELETE FROM dbo.tbl_GOCircularAttachments
     WHERE AttachmentId = @AttachmentId;
 END
 GO
