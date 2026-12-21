@@ -389,7 +389,7 @@ const MembershipBenefitsScreen = ({ navigation }) => {
                             style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
                         >
                             <Text style={{ flex: 1, color: NAVY, fontSize: 13, fontWeight: '600' }}>
-                                To know about membership fee details
+                                To know more about membership fee details
                             </Text>
                             <MaterialCommunityIcons name="arrow-right" size={18} color={NAVY} />
                         </TouchableOpacity>
