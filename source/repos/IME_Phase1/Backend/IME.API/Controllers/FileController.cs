@@ -285,7 +285,7 @@ public class FileController : BaseApiController
             {
                 string? query = tableName switch
                 {
-                    "Activities" => "SELECT FilePath FROM ActivityAttachments WHERE AttachmentId = @AttachmentId",
+                    "Activities" => "SELECT FilePath FROM dbo.tbl_ActivityAttachments WHERE AttachmentId = @AttachmentId",
                     "News" => "SELECT FilePath FROM NewsAttachments WHERE AttachmentId = @AttachmentId",
                     "Media" => "SELECT FilePath FROM MediaAttachments WHERE AttachmentId = @AttachmentId",
                     "Podcasts" => "SELECT FilePath FROM PodcastAttachments WHERE AttachmentId = @AttachmentId",
@@ -341,7 +341,7 @@ public class FileController : BaseApiController
             {
                 string? query = tableName switch
                 {
-                    "Activities" => "SELECT FilePath FROM ActivityAttachments WHERE AttachmentId = @AttachmentId",
+                    "Activities" => "SELECT FilePath FROM dbo.tbl_ActivityAttachments WHERE AttachmentId = @AttachmentId",
                     "News" => "SELECT FilePath FROM NewsAttachments WHERE AttachmentId = @AttachmentId",
                     "Media" => "SELECT FilePath FROM MediaAttachments WHERE AttachmentId = @AttachmentId",
                     "Podcasts" => "SELECT FilePath FROM PodcastAttachments WHERE AttachmentId = @AttachmentId",
@@ -384,7 +384,7 @@ public class FileController : BaseApiController
             {
                 string? deleteQuery = tableName switch
                 {
-                    "Activities" => "DELETE FROM ActivityAttachments WHERE AttachmentId = @AttachmentId",
+                    "Activities" => "DELETE FROM dbo.tbl_ActivityAttachments WHERE AttachmentId = @AttachmentId",
                     "News" => "DELETE FROM NewsAttachments WHERE AttachmentId = @AttachmentId",
                     "Media" => "DELETE FROM MediaAttachments WHERE AttachmentId = @AttachmentId",
                     "Podcasts" => "DELETE FROM PodcastAttachments WHERE AttachmentId = @AttachmentId",

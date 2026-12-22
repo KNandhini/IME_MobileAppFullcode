@@ -49,11 +49,29 @@ BEGIN
         a.ActivityId, a.ActivityName, a.Description, a.ActivityDate,
         a.Venue, a.Time, a.ChiefGuest, a.Coordinator, a.Status, a.RegistrationDeadline,
         a.ClubId, a.Visibility, a.CreatedBy, a.CreatedDate,
-        (SELECT COUNT(*) FROM dbo.tbl_ActivityAttachments WHERE ActivityId = a.ActivityId) AS AttachmentCount
+        (SELECT COUNT(*) FROM dbo.tbl_ActivityAttachments
+         WHERE ActivityId = a.ActivityId) AS AttachmentCount
     FROM dbo.tbl_Activities a
     WHERE @ClubId IS NULL OR a.ClubId = @ClubId
     ORDER BY a.ActivityDate DESC
     OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+END
+GO
+
+-- ══ sp_GetActivityById ═══════════════════════════════════════════════════════
+CREATE OR ALTER PROCEDURE sp_GetActivityById
+    @ActivityId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT *
+    FROM dbo.tbl_Activities
+    WHERE ActivityId = @ActivityId;
+
+    SELECT AttachmentId, ActivityId, FileName, FilePath, FileSize, UploadedDate
+    FROM dbo.tbl_ActivityAttachments
+    WHERE ActivityId = @ActivityId;
 END
 GO
 

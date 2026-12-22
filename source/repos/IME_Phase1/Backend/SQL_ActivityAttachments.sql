@@ -3,26 +3,25 @@
 -- Run this in SSMS on your IME database
 -- ============================================================
 
--- ── 1. tbl_Attachments table ────────────────────────────────
-IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[tbl_Attachments]') AND type = 'U')
+-- ── 1. tbl_ActivityAttachments table ────────────────────────
+IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[tbl_ActivityAttachments]') AND type = 'U')
 BEGIN
-    CREATE TABLE [dbo].[tbl_Attachments] (
+    CREATE TABLE [dbo].[tbl_ActivityAttachments] (
         [AttachmentId]  INT            IDENTITY(1,1) PRIMARY KEY,
-        [ModuleName]    NVARCHAR(50)   NOT NULL,
-        [ReferenceId]   INT            NOT NULL,
-        [FileName]      NVARCHAR(255)  NOT NULL,
-        [FilePath]      NVARCHAR(500)  NOT NULL,
+        [ActivityId]    INT            NOT NULL,
+        [FileName]      NVARCHAR(255)  NULL,
+        [FilePath]      NVARCHAR(500)  NULL,
         [FileSize]      BIGINT         NULL,
-        [FileType]      NVARCHAR(100)  NULL,
-        [UploadedBy]    INT            NULL,
         [UploadedDate]  DATETIME       NOT NULL DEFAULT GETDATE(),
-        CONSTRAINT FK_Attachments_UploadedBy FOREIGN KEY ([UploadedBy]) REFERENCES [tbl_Members]([MemberId])
+        CONSTRAINT FK_tbl_ActivityAttachments_Activity
+            FOREIGN KEY ([ActivityId]) REFERENCES [dbo].[tbl_Activities]([ActivityId]) ON DELETE CASCADE
     );
-    CREATE INDEX IX_Attachments_Module_Ref ON tbl_Attachments (ModuleName, ReferenceId);
-    PRINT 'tbl_Attachments table created.';
+    CREATE INDEX IX_tbl_ActivityAttachments_ActivityId
+        ON dbo.tbl_ActivityAttachments (ActivityId);
+    PRINT 'tbl_ActivityAttachments table created.';
 END
 ELSE
-    PRINT 'tbl_Attachments table already exists.';
+    PRINT 'tbl_ActivityAttachments table already exists.';
 GO
 
 -- ── 2. sp_AddActivityAttachment ─────────────────────────────
@@ -34,8 +33,8 @@ CREATE OR ALTER PROCEDURE sp_AddActivityAttachment
 AS
 BEGIN
     SET NOCOUNT ON;
-    INSERT INTO tbl_Attachments (ModuleName, ReferenceId, FileName, FilePath, FileSize)
-    VALUES ('Activities', @ActivityId, @FileName, @FilePath, @FileSize);
+    INSERT INTO dbo.tbl_ActivityAttachments (ActivityId, FileName, FilePath, FileSize)
+    VALUES (@ActivityId, @FileName, @FilePath, @FileSize);
     SELECT SCOPE_IDENTITY() AS AttachmentId;
 END;
 GO
@@ -48,18 +47,13 @@ BEGIN
     SET NOCOUNT ON;
     SELECT
         a.AttachmentId,
-        a.ReferenceId  AS ActivityId,
+        a.ActivityId,
         a.FileName,
         a.FilePath,
         a.FileSize,
-        a.FileType,
-        a.UploadedBy,
-        a.UploadedDate,
-        COALESCE(m.FullName, 'IME Admin') AS UploadedByName
-    FROM tbl_Attachments a
-    LEFT JOIN tbl_Members m ON m.MemberId = a.UploadedBy
-    WHERE a.ModuleName = 'Activities'
-      AND a.ReferenceId = @ActivityId
+        a.UploadedDate
+    FROM dbo.tbl_ActivityAttachments a
+    WHERE a.ActivityId = @ActivityId
     ORDER BY a.UploadedDate DESC;
 END;
 GO
@@ -71,16 +65,16 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT FilePath FROM tbl_Attachments
-    WHERE AttachmentId = @AttachmentId AND ModuleName = 'Activities';
+    SELECT FilePath FROM dbo.tbl_ActivityAttachments
+    WHERE AttachmentId = @AttachmentId;
 
-    DELETE FROM tbl_Attachments
-    WHERE AttachmentId = @AttachmentId AND ModuleName = 'Activities';
+    DELETE FROM dbo.tbl_ActivityAttachments
+    WHERE AttachmentId = @AttachmentId;
 
     SELECT @@ROWCOUNT AS RowsAffected;
 END;
 GO
 
 -- ── Verify ───────────────────────────────────────────────────
-SELECT 'tbl_Attachments ready' AS Status;
+SELECT 'tbl_ActivityAttachments ready' AS Status;
 GO

@@ -98,7 +98,9 @@ CREATE OR ALTER PROCEDURE sp_GetAllRoles
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT * FROM Roles ORDER BY RoleName;
+    SELECT RoleId, RoleName, IsActive
+    FROM dbo.tbl_Roles
+    ORDER BY RoleName;
 END
 GO
 
@@ -160,13 +162,43 @@ GO
 -- =============================================
 
 CREATE OR ALTER PROCEDURE sp_GetCurrentMembershipFee
+    @RoleId INT
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT TOP 1 * FROM MembershipFee
-    WHERE IsActive = 1 AND EffectiveFrom <= CAST(GETDATE() AS DATE)
-    ORDER BY EffectiveFrom DESC;
+    SELECT TOP 1
+        fee.FeeId,
+        fee.RoleId,
+        role.RoleName,
+        fee.Amount,
+        fee.EffectiveFrom,
+        fee.IsActive
+    FROM dbo.tbl_MembershipFee fee
+    INNER JOIN dbo.tbl_Roles role ON role.RoleId = fee.RoleId
+    WHERE fee.RoleId = @RoleId
+      AND fee.IsActive = 1
+      AND fee.EffectiveFrom <= CAST(GETDATE() AS DATE)
+    ORDER BY fee.EffectiveFrom DESC;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_GetAllCurrentMembershipFees
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT fee.FeeId,
+           fee.RoleId,
+           role.RoleName,
+           fee.Amount,
+           fee.EffectiveFrom,
+           fee.IsActive
+    FROM dbo.tbl_MembershipFee fee
+    INNER JOIN dbo.tbl_Roles role ON role.RoleId = fee.RoleId
+    WHERE fee.IsActive = 1
+      AND fee.EffectiveFrom <= CAST(GETDATE() AS DATE)
+    ORDER BY role.RoleName;
 END
 GO
 
@@ -175,7 +207,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SELECT TOP 1 FeeId, Amount, EffectiveFrom, IsActive
-    FROM MembershipFee
+    FROM dbo.tbl_MembershipFee
     WHERE IsActive = 1
     ORDER BY EffectiveFrom DESC;
 END
@@ -214,6 +246,7 @@ END
 GO
 
 CREATE OR ALTER PROCEDURE sp_CreateMembershipFee
+    @RoleId INT,
     @Amount DECIMAL(10,2),
     @EffectiveFrom DATE,
     @CreatedBy INT
@@ -224,14 +257,14 @@ BEGIN
 
     BEGIN TRY
         -- Deactivate previous fees
-        UPDATE MembershipFee
+        UPDATE dbo.tbl_MembershipFee
         SET IsActive = 0,
             EffectiveTo = @EffectiveFrom
-        WHERE IsActive = 1;
+        WHERE RoleId = @RoleId AND IsActive = 1;
 
         -- Insert new fee
-        INSERT INTO MembershipFee (Amount, IsActive, EffectiveFrom, CreatedBy)
-        VALUES (@Amount, 1, @EffectiveFrom, @CreatedBy);
+        INSERT INTO dbo.tbl_MembershipFee (RoleId, Amount, IsActive, EffectiveFrom, CreatedBy)
+        VALUES (@RoleId, @Amount, 1, @EffectiveFrom, @CreatedBy);
 
         COMMIT TRANSACTION;
         SELECT SCOPE_IDENTITY() AS FeeId, 'Success' AS Message;

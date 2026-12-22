@@ -213,8 +213,9 @@ BEGIN
     SET NOCOUNT ON;
     SELECT
         a.AchievementId,
-        a.MemberName,
-        a.PhotoPath       AS MemberPhotoPath,
+        a.MemberId,
+        COALESCE(m.FullName, a.MemberName) AS MemberName,
+        a.PhotoPath,
         a.Title,
         a.Description,
         a.AchievementDate,
@@ -225,7 +226,8 @@ BEGIN
             WHERE aa.AchievementId = a.AchievementId
             ORDER BY aa.AttachmentId
         ) AS AttachmentPath
-    FROM Achievements a
+    FROM dbo.tbl_Achievements a
+    LEFT JOIN dbo.tbl_Members m ON m.MemberId = a.MemberId
     ORDER BY a.CreatedDate DESC;
 END;
 GO
@@ -233,17 +235,27 @@ GO
 -- ── 6. sp_CreateAchievement ───────────────────────────────
 --   Open to all users (role control is in the C# controller)
 CREATE OR ALTER PROCEDURE sp_CreateAchievement
-    @MemberName      NVARCHAR(200),
-    @PhotoPath       NVARCHAR(500) = NULL,
+    @MemberId        INT,
     @Title           NVARCHAR(300),
+    @PhotoPath       NVARCHAR(500) = NULL,
     @Description     NVARCHAR(MAX) = NULL,
     @AchievementDate DATE          = NULL,
-    @CreatedBy       INT
+    @CreatedBy       INT            = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    INSERT INTO Achievements (MemberName, PhotoPath, Title, Description, AchievementDate, CreatedDate)
-    VALUES (@MemberName, @PhotoPath, @Title, @Description, @AchievementDate, GETDATE());
+
+    DECLARE @MemberName NVARCHAR(200);
+    SELECT @MemberName = FullName FROM dbo.tbl_Members WHERE MemberId = @MemberId;
+
+    IF @MemberName IS NULL
+        THROW 50001, 'Achievement member was not found.', 1;
+
+    INSERT INTO dbo.tbl_Achievements
+        (MemberId, MemberName, PhotoPath, Title, Description, AchievementDate, CreatedBy, CreatedDate)
+    VALUES
+        (@MemberId, @MemberName, @PhotoPath, @Title, @Description, @AchievementDate, @CreatedBy, GETDATE());
+
     SELECT SCOPE_IDENTITY() AS AchievementId;
 END;
 GO
@@ -251,7 +263,7 @@ GO
 -- ── 7. sp_UpdateAchievement ──────────────────────────────
 CREATE OR ALTER PROCEDURE sp_UpdateAchievement
     @AchievementId   INT,
-    @MemberName      NVARCHAR(200),
+    @MemberId        INT,
     @Title           NVARCHAR(300),
     @Description     NVARCHAR(MAX) = NULL,
     @AchievementDate DATE          = NULL,
@@ -259,16 +271,45 @@ CREATE OR ALTER PROCEDURE sp_UpdateAchievement
 AS
 BEGIN
     SET NOCOUNT ON;
-    UPDATE Achievements SET
+
+    DECLARE @MemberName NVARCHAR(200);
+    SELECT @MemberName = FullName FROM dbo.tbl_Members WHERE MemberId = @MemberId;
+
+    IF @MemberName IS NULL
+        THROW 50001, 'Achievement member was not found.', 1;
+
+    UPDATE dbo.tbl_Achievements SET
+        MemberId        = @MemberId,
         MemberName      = @MemberName,
         Title           = @Title,
         Description     = @Description,
         AchievementDate = @AchievementDate,
-        PhotoPath       = CASE WHEN @PhotoPath IS NOT NULL THEN @PhotoPath ELSE PhotoPath END,
+        PhotoPath       = COALESCE(@PhotoPath, PhotoPath),
         UpdatedDate     = GETDATE()
     WHERE AchievementId = @AchievementId;
 
     SELECT @@ROWCOUNT AS RowsAffected;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE sp_GetAchievementById
+    @AchievementId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        a.AchievementId,
+        a.MemberId,
+        COALESCE(m.FullName, a.MemberName) AS MemberName,
+        a.Title,
+        a.Description,
+        a.AchievementDate,
+        a.PhotoPath,
+        a.CreatedDate
+    FROM dbo.tbl_Achievements a
+    LEFT JOIN dbo.tbl_Members m ON m.MemberId = a.MemberId
+    WHERE a.AchievementId = @AchievementId;
 END;
 GO
 

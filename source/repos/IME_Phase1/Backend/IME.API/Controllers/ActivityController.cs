@@ -4,6 +4,7 @@ using IME.Core.DTOs;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Services;
+using Microsoft.AspNetCore.StaticFiles;
 using System.Security.Claims;
 
 namespace IME.API.Controllers;
@@ -326,17 +327,16 @@ public class ActivityController : ControllerBase
         {
             using var connection = await GetDbContext().CreateOpenConnectionAsync();
             using var cmd = GetDbContext().CreateCommand(
-                "SELECT FileName, FilePath, FileType FROM Attachments WHERE AttachmentId = @Id AND ModuleName = 'Activities'",
+                "SELECT FileName, FilePath FROM dbo.tbl_ActivityAttachments WHERE AttachmentId = @Id",
                 connection);
             cmd.Parameters.AddWithValue("@Id", attachmentId);
 
-            string? fileName = null, filePath = null, fileType = null;
+            string? fileName = null, filePath = null;
             using var reader = await cmd.ExecuteReaderAsync();
             if (await reader.ReadAsync())
             {
                 fileName = reader.IsDBNull(0) ? null : reader.GetString(0);
                 filePath = reader.IsDBNull(1) ? null : reader.GetString(1);
-                fileType = reader.IsDBNull(2) ? null : reader.GetString(2);
             }
 
             if (filePath == null || !_fileStorageService.FileExists(filePath))
@@ -344,7 +344,9 @@ public class ActivityController : ControllerBase
 
             var fullPath = _fileStorageService.GetFullPath(filePath);
             var bytes = await System.IO.File.ReadAllBytesAsync(fullPath);
-            var mime = fileType ?? "application/octet-stream";
+            var contentTypeProvider = new FileExtensionContentTypeProvider();
+            if (!contentTypeProvider.TryGetContentType(fileName ?? filePath, out var mime))
+                mime = "application/octet-stream";
 
             return File(bytes, mime, fileName ?? Path.GetFileName(filePath));
         }
