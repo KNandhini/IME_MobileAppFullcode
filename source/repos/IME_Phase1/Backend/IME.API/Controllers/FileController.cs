@@ -30,6 +30,9 @@ public class FileController : BaseApiController
         [FromForm] string moduleName,
         [FromForm] int recordId)
     {
+        // Circular uploads must use the controller that checks club ownership.
+        if (string.Equals(moduleName?.Trim(), "GOCircular", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(moduleName?.Trim(), "Circular", StringComparison.OrdinalIgnoreCase)) return Forbid();
         try
         {
             if (file == null || file.Length == 0)
@@ -118,6 +121,9 @@ public class FileController : BaseApiController
         [FromForm] string moduleName,
         [FromForm] int recordId)
     {
+        // Circular uploads must use the controller that checks club ownership.
+        if (string.Equals(moduleName?.Trim(), "GOCircular", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(moduleName?.Trim(), "Circular", StringComparison.OrdinalIgnoreCase)) return Forbid();
         try
         {
             if (files == null || files.Count == 0)
@@ -290,7 +296,6 @@ public class FileController : BaseApiController
                     "Media" => "SELECT FilePath FROM MediaAttachments WHERE AttachmentId = @AttachmentId",
                     "Podcasts" => "SELECT FilePath FROM PodcastAttachments WHERE AttachmentId = @AttachmentId",
                     "Support" => "SELECT FilePath FROM SupportAttachments WHERE AttachmentId = @AttachmentId",
-                    "GOCircular" => "SELECT FilePath FROM GOCircularAttachments WHERE AttachmentId = @AttachmentId",
                     "Achievements" => "SELECT FilePath FROM dbo.tbl_AchievementAttachments WHERE AttachmentId = @AttachmentId",
                     _ => null
                 };
@@ -346,7 +351,6 @@ public class FileController : BaseApiController
                     "Media" => "SELECT FilePath FROM MediaAttachments WHERE AttachmentId = @AttachmentId",
                     "Podcasts" => "SELECT FilePath FROM PodcastAttachments WHERE AttachmentId = @AttachmentId",
                     "Support" => "SELECT FilePath FROM SupportAttachments WHERE AttachmentId = @AttachmentId",
-                    "GOCircular" => "SELECT FilePath FROM GOCircularAttachments WHERE AttachmentId = @AttachmentId",
                     "Achievements" => "SELECT FilePath FROM dbo.tbl_AchievementAttachments WHERE AttachmentId = @AttachmentId",
                     _ => null
                 };
@@ -389,7 +393,6 @@ public class FileController : BaseApiController
                     "Media" => "DELETE FROM MediaAttachments WHERE AttachmentId = @AttachmentId",
                     "Podcasts" => "DELETE FROM PodcastAttachments WHERE AttachmentId = @AttachmentId",
                     "Support" => "DELETE FROM SupportAttachments WHERE AttachmentId = @AttachmentId",
-                    "GOCircular" => "DELETE FROM GOCircularAttachments WHERE AttachmentId = @AttachmentId",
                     "Achievements" => "DELETE FROM dbo.tbl_AchievementAttachments WHERE AttachmentId = @AttachmentId",
                     _ => null
                 };
