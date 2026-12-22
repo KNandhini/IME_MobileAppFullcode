@@ -28,7 +28,7 @@ export const clubService = {
       const response = await api.get('/club/all', { params });
       return response.data;
     } catch (error) {
-      logError('Get all clubs error:', error);
+      logError('Get all regions error:', error);
       return toSafeServiceError(error, { source: 'clubService' });
     }
   },
@@ -171,15 +171,15 @@ export const clubService = {
       return toSafeServiceError(error, { source: 'clubService' });
     }
   },
- updateClubByMemberId: async (memberIds, clubId) => {
-  try {
-    const response = await api.put(
-      `/club/updateclubbymemberid?memberIds=${memberIds}&clubId=${clubId}`
-    );
-    return response.data;
-  } catch (error) {
-    logError('Update club by member id error:', error);
-    return toSafeServiceError(error, { source: 'clubService' });
-  }
-},
+  updateClubByMemberId: async (memberIds, clubId) => {
+    try {
+      const response = await api.put(
+        `/club/updateclubbymemberid?memberIds=${memberIds}&clubId=${clubId}`
+      );
+      return response.data;
+    } catch (error) {
+      logError('Update club by member id error:', error);
+      return toSafeServiceError(error, { source: 'clubService' });
+    }
+  },
 };
