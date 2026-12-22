@@ -156,7 +156,7 @@ function StyledInput({ hasError, multiline, style, ...props }) {
 }
 
 // ── Simple Dropdown ───────────────────────────────────────────────────────────
-function SimpleDropdown({ label, options, value, onChange, placeholder = 'Select…', loading, error }) {
+function SimpleDropdown({ label, options, value, onChange, placeholder = 'Select…', loading, error, emptyMessage = 'No options available' }) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
 
@@ -188,13 +188,16 @@ function SimpleDropdown({ label, options, value, onChange, placeholder = 'Select
             </TouchableOpacity>
           </View>
           <ScrollView>
-            {options.map((opt) => (
+            {options.length === 0 ? (
+              <Text style={{ padding: 18, color: '#64748B', textAlign: 'center' }}>
+                {emptyMessage}
+              </Text>
+            ) : options.map((opt) => (
               <TouchableOpacity
                 key={String(opt.value)}
                 style={[drop.option, opt.value === value && drop.optionActive]}
                 onPress={() => { onChange(opt.value); setOpen(false); }}
               >
-                {/* Show photo in dropdown */}
                 <View style={drop.optionRow}>
                   {opt.photoUri ? (
                     <Image source={{ uri: opt.photoUri }} style={drop.optionPhoto} />
@@ -233,6 +236,7 @@ const AchievementFormScreen = ({ route, navigation }) => {
 
   const [members, setMembers] = useState([]);
   const [membersLoading, setMembersLoading] = useState(false);
+  const [membersLoadError, setMembersLoadError] = useState('');
 
   const [memberPhotoUri, setMemberPhotoUri] = useState(null);
   const [memberImgError, setMemberImgError] = useState(false);
@@ -338,26 +342,37 @@ const AchievementFormScreen = ({ route, navigation }) => {
     }
   }, [members, isEdit, item]);
 
-  // ── Load members by club — uses by-club endpoint (no blob) ───────────────
+  // ── Load available achievement members ──────────────────────────────────
   const loadMembersForClub = async (clubId) => {
-    if (!clubId) return;
     setMembersLoading(true);
+    setMembersLoadError('');
+    setMembers([]);
     try {
-      // ✅ Use by-club endpoint — fast, no blob
-      const res = await memberService.getMembersByClub(clubId, 1, 200);
-      if (res?.success) {
-        const list = (res.data ?? []).map((m) => ({
-          label: m.fullName ?? '',
-          value: m.memberId,
-          // ProfilePhotoPath only — no blob
-          photoUri: m.profilePhotoPath
-            ? toPublicUrl(m.profilePhotoPath)
+      const parsedClubId = Number(clubId);
+      const hasClubId = Number.isInteger(parsedClubId) && parsedClubId > 0;
+      const res = hasClubId
+        ? await memberService.getMembersByClub(parsedClubId, 1, 200)
+        : await memberService.getAllMembers(1, 200);
+
+      if (!res?.success || !Array.isArray(res.data)) {
+        setMembersLoadError(res?.message || 'Could not load member names.');
+        return;
+      }
+
+      const list = res.data
+        .filter((member) => member.memberId != null && member.fullName?.trim())
+        .map((member) => ({
+          label: member.fullName.trim(),
+          value: member.memberId,
+          photoUri: member.profilePhotoPath
+            ? toPublicUrl(member.profilePhotoPath)
             : null,
         }));
-        setMembers(list);
-      }
+      setMembers(list);
+      if (list.length === 0) setMembersLoadError('No members found.');
     } catch (e) {
       logError('Load members error:', e);
+      setMembersLoadError(getSafeErrorMessage(e));
     } finally {
       setMembersLoading(false);
     }
@@ -570,6 +585,7 @@ const AchievementFormScreen = ({ route, navigation }) => {
               placeholder="Select person name"
               loading={membersLoading}
               error={errors.member}
+              emptyMessage={membersLoadError || 'No members found.'}
             />
           ) : (
             <Field label="Member Name">

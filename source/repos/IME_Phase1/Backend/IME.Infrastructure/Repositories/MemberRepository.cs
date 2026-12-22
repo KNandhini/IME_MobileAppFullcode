@@ -197,29 +197,22 @@ public class MemberRepository : IMemberRepository
                 MemberId = reader.GetInt32(reader.GetOrdinal("MemberId")),
                 Email = reader.GetString(reader.GetOrdinal("Email")),
                 FullName = reader.GetString(reader.GetOrdinal("FullName")),
-                ContactNumber = reader.IsDBNull(reader.GetOrdinal("ContactNumber")) ? null : reader.GetString(reader.GetOrdinal("ContactNumber")),
-                Address = reader.IsDBNull(reader.GetOrdinal("Address")) ? null : reader.GetString(reader.GetOrdinal("Address")),
-                Place = reader.IsDBNull(reader.GetOrdinal("Place")) ? null : reader.GetString(reader.GetOrdinal("Place")),
-                DateOfBirth = reader.IsDBNull(reader.GetOrdinal("DateOfBirth")) ? null : reader.GetDateTime(reader.GetOrdinal("DateOfBirth")), // NEW
-
-                Age = reader.IsDBNull(reader.GetOrdinal("Age")) ? null : reader.GetInt32(reader.GetOrdinal("Age")),
-                Gender = reader.IsDBNull(reader.GetOrdinal("Gender")) ? null : reader.GetString(reader.GetOrdinal("Gender")),
-                MembershipStatus = reader.GetString(reader.GetOrdinal("MembershipStatus")), // already computed by SP
-                CountryId = reader.IsDBNull(reader.GetOrdinal("CountryId")) ? null : reader.GetInt32(reader.GetOrdinal("CountryId")),
-                CountryName = reader.IsDBNull(reader.GetOrdinal("CountryName")) ? null : reader.GetString(reader.GetOrdinal("CountryName")),
-                StateId = reader.IsDBNull(reader.GetOrdinal("StateId")) ? null : reader.GetInt32(reader.GetOrdinal("StateId")),
-                StateName = reader.IsDBNull(reader.GetOrdinal("StateName")) ? null : reader.GetString(reader.GetOrdinal("StateName")),
-                ClubId = reader.IsDBNull(reader.GetOrdinal("ClubId")) ? null : reader.GetString(reader.GetOrdinal("ClubId")),
-                ClubName = reader.IsDBNull(reader.GetOrdinal("ClubName")) ? null : reader.GetString(reader.GetOrdinal("ClubName")),
-                ProfilePhotoPath = reader.IsDBNull(reader.GetOrdinal("ProfilePhotoPath")) ? null : reader.GetString(reader.GetOrdinal("ProfilePhotoPath")),
-                //  ProfilePhoto = reader.IsDBNull(reader.GetOrdinal("ProfilePhoto")) ? null : (byte[])reader["ProfilePhoto"],
-
-                // Do this — convert to base64 string:
-                //            ProfilePhotoBase64 = reader.IsDBNull(reader.GetOrdinal("ProfilePhoto"))
-                //? null
-                //: Convert.ToBase64String((byte[])reader["ProfilePhoto"]),
-                GraceExpiryDate = reader.IsDBNull(reader.GetOrdinal("GraceExpiryDate")) ? null : reader.GetDateTime(reader.GetOrdinal("GraceExpiryDate")), // NEW
-                CreatedDate = reader.GetDateTime(reader.GetOrdinal("CreatedDate"))
+                ContactNumber = ReadOptionalString(reader, "ContactNumber"),
+                Address = ReadOptionalString(reader, "Address"),
+                Place = ReadOptionalString(reader, "Place"),
+                DateOfBirth = ReadOptionalDateTime(reader, "DateOfBirth"),
+                Age = ReadOptionalInt32(reader, "Age"),
+                Gender = ReadOptionalString(reader, "Gender"),
+                MembershipStatus = ReadOptionalString(reader, "MembershipStatus") ?? "Pending",
+                CountryId = ReadOptionalInt32(reader, "CountryId"),
+                CountryName = ReadOptionalString(reader, "CountryName"),
+                StateId = ReadOptionalInt32(reader, "StateId"),
+                StateName = ReadOptionalString(reader, "StateName"),
+                ClubId = ReadOptionalString(reader, "ClubId"),
+                ClubName = ReadOptionalString(reader, "ClubName"),
+                ProfilePhotoPath = ReadOptionalString(reader, "ProfilePhotoPath"),
+                GraceExpiryDate = ReadOptionalDateTime(reader, "GraceExpiryDate"),
+                CreatedDate = ReadOptionalDateTime(reader, "CreatedDate")
 
                 // NOTE: Occupation/OccupationDetails/Qualification intentionally omitted here.
                 // This is the admin list view (sp_GetAllMembers) — add columns to that SP
@@ -228,6 +221,31 @@ public class MemberRepository : IMemberRepository
         }
         return members;
     }
+
+    private static string? ReadOptionalString(SqlDataReader reader, string columnName)
+    {
+        var ordinal = GetOptionalOrdinal(reader, columnName);
+        return ordinal < 0 || reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
+    }
+
+    private static int? ReadOptionalInt32(SqlDataReader reader, string columnName)
+    {
+        var ordinal = GetOptionalOrdinal(reader, columnName);
+        return ordinal < 0 || reader.IsDBNull(ordinal) ? null : reader.GetInt32(ordinal);
+    }
+
+    private static DateTime? ReadOptionalDateTime(SqlDataReader reader, string columnName)
+    {
+        var ordinal = GetOptionalOrdinal(reader, columnName);
+        return ordinal < 0 || reader.IsDBNull(ordinal) ? null : reader.GetDateTime(ordinal);
+    }
+
+    private static int GetOptionalOrdinal(SqlDataReader reader, string columnName)
+    {
+        try { return reader.GetOrdinal(columnName); }
+        catch (IndexOutOfRangeException) { return -1; }
+    }
+
     public async Task<List<MemberPhoto>> GetAllMemberPhotosAsync(string memberIds)
     {
         var photos = new List<MemberPhoto>();
