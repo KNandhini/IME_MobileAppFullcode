@@ -195,7 +195,7 @@ await jobPostingService.delete(job.jobPostingId, currentUserName);
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Job Postings</Text>
-          <Text style={styles.headerSub}>All clubs</Text>
+          <Text style={styles.headerSub}>All Regions</Text>
         </View>
       </GradientHeader>
 

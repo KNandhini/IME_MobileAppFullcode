@@ -511,6 +511,19 @@ if (!Directory.Exists(uploadsPath))
 // STATIC FILES
 // =====================================================
 
+// Circular downloads require an authenticated audience check, even for old URLs.
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value?.Replace('\\', '/');
+    if (path?.Contains("/Uploads/Circular-", StringComparison.OrdinalIgnoreCase) == true ||
+        path?.Contains("/Uploads/GOCircular-", StringComparison.OrdinalIgnoreCase) == true)
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next();
+});
+
 app.UseStaticFiles();
 
 app.UseStaticFiles(new StaticFileOptions

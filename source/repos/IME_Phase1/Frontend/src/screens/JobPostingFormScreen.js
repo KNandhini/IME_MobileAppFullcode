@@ -60,7 +60,7 @@ const HOURS_REGEX = /^[0-9A-Za-z:.\s-]*$/;
 // Salary Package: numbers, letters (LPA), hyphen, spaces e.g. "6-7 LPA", "25000 - 40000"
 const SALARY_REGEX = /^[0-9A-Za-z\s-]*$/;
 // Contact: either a 10-digit phone number OR an email address
-const MAX_CONTACT_LEN = 100; // generous cap since emails can be long
+const MAX_CONTACT_LEN = 300;
 const CONTACT_PHONE_REGEX = new RegExp(`^[0-9]{${MAX_CONTACT}}$`);
 const CONTACT_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 // Website / URL
@@ -71,9 +71,7 @@ const sanitizeCompany = (v) => v.replace(/[^A-Za-z\s.-]/g, '').slice(0, MAX_COMP
 const sanitizeLocation = (v) => v.replace(/[^A-Za-z\s]/g, '').slice(0, MAX_LOCATION);
 const sanitizeHours = (v) => v.replace(/[^0-9A-Za-z:.\s-]/g, '');
 const sanitizeSalary = (v) => v.replace(/[^0-9A-Za-z\s-]/g, '');
-// Allows digits (for a phone number), the characters emails use, plus "," and
-// space so multiple contacts can be listed e.g. "name@x.com, 9677611569".
-const sanitizeContact = (v) => v.replace(/[^A-Za-z0-9@._%+,\s-]/g, '').slice(0, MAX_CONTACT_LEN);
+const contactEntries = value => value.split(/[,;/\s]+/).filter(Boolean);
 
 // Validates on blur/submit only (not sanitized while typing).
 const isValidUrl = (url) => URL_REGEX.test(url);
@@ -92,12 +90,9 @@ const isValidEmail = (email) => {
 
 const MOBILE_REGEX = /^[6-9][0-9]{9}$/;
 
-// Contact field supports one or more comma-separated entries, e.g.
-// "name@x.com, 9677611569" — every non-empty entry must individually be
-// a valid email or a valid 10-digit number.
 const isValidContact = (val, isEdit) => {
-  const parts = val.split(',').map(p => p.trim()).filter(p => p.length > 0);
-  if (parts.length === 0) return false;
+  const parts = contactEntries(val);
+  if (!parts.length || parts.join(', ').length > MAX_CONTACT_LEN) return false;
   const phonePattern = isEdit ? CONTACT_PHONE_REGEX : MOBILE_REGEX;
   return parts.every(entry => phonePattern.test(entry) || isValidEmail(entry));
 };
@@ -416,7 +411,10 @@ const JobPostingFormScreen = ({ route, navigation }) => {
     }
 
     setErrors(e);
-    if (Object.keys(e).length > 0) return;
+    if (Object.keys(e).length > 0) {
+      if (__DEV__ && !isEdit) debugger;
+      return;
+    }
 
     setLoading(true);
     try {
@@ -429,7 +427,7 @@ const JobPostingFormScreen = ({ route, navigation }) => {
         workMode,
         aboutRole: aboutRole.trim(),
         requiredSkillsExperience: requiredSkills.trim(),
-        contactInfo: contactInfo.trim(),
+        contactInfo: contactEntries(contactInfo).join(', '),
         salaryPackage: salaryPackage.trim(),
         website: website.trim(),
         vacancyClosingDate: formatDate(closingDate),
@@ -442,11 +440,14 @@ const JobPostingFormScreen = ({ route, navigation }) => {
         res = await jobPostingService.update(item.jobPostingId, { ...payload, modifiedBy: currentUserName });
         recordId = item.jobPostingId;
       } else {
-        res = await jobPostingService.create({
+        const createPayload = {
           ...payload,
           clubId: Number(currentClubId),
           createdBy: currentUserName,
-        });
+        };
+        if (__DEV__) debugger;
+        res = await jobPostingService.create(createPayload);
+        if (__DEV__) debugger;
         recordId = res?.data?.jobPostingId ?? res?.data?.JobPostingId;
       }
 
@@ -473,6 +474,7 @@ const JobPostingFormScreen = ({ route, navigation }) => {
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
     } catch (e) {
+      if (__DEV__ && !isEdit) debugger;
       Alert.alert('Error', getSafeErrorMessage(e));
     } finally {
       setLoading(false);
@@ -596,14 +598,13 @@ const JobPostingFormScreen = ({ route, navigation }) => {
           </Field>
 
           {/* ── Contact Info (number and/or email, comma-separated) ── */}
-          <Field label="If Interested, Please Contact" required error={errors.contactInfo} hint={`e.g. name@example.com, ${'9'.repeat(MAX_CONTACT)}`}>
+          <Field label="If Interested, Please Contact" required error={errors.contactInfo} hint="Enter a mobile number, an email address, or both. Separate them with a comma or space.">
             <StyledInput
-              placeholder="Email and/or phone number"
+              placeholder="9876543210, jobs@example.com"
               value={contactInfo}
               maxLength={MAX_CONTACT_LEN}
               onChangeText={(t) => {
-                const clean = sanitizeContact(t);
-                setContactInfo(clean);
+                setContactInfo(t);
                 if (errors.contactInfo) setErrors(p => ({ ...p, contactInfo: '' }));
               }}
               onBlur={() => {

@@ -23,7 +23,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { circularService } from '../services/circularService';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import api from '../utils/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Sharing from 'expo-sharing';
 import { AddCircularScreenStyles as styles } from './screenStyles';
 import { getSafeErrorMessage } from '../utils/errorHandler';
 import DOBField from '../components/DOBField';
@@ -57,26 +58,6 @@ const sanitizeCircularNumber = (v) =>
   v.replace(/[^A-Za-z0-9\s/\-]/g, '')
     .slice(0, MAX_CIRCULAR_NUMBER);
 
-const API_BASE = (api.defaults.baseURL || '')
-  .replace(/\/api\/?$/, '')
-  .replace(/\/+$/, '');
-
-const toPublicUrl = (filePath) => {
-  if (!filePath) return null;
-
-  if (/^https?:\/\//i.test(filePath)) {
-    return filePath;
-  }
-
-  const idx = filePath.search(/uploads[\\/]/i);
-
-  if (idx === -1) return filePath;
-
-  return `${API_BASE}/${filePath
-    .substring(idx)
-    .replace(/\\/g, '/')}`;
-};
-
 // FIX: copy the picked file into our own cache folder under a clean,
 // URL-safe name so the upload task can always read it.
 const stageFile = async (asset, fileName, index) => {
@@ -106,14 +87,18 @@ const stageFile = async (asset, fileName, index) => {
   throw new Error('Could not prepare the file. Please try again.');
 };
 
+// Older circulars stored display labels, sometimes truncated to 20 characters.
+const normalizeVisibility = value =>
+  /^(club$|private)/i.test(value || '') ? 'Club' : 'All';
+
 const VISIBILITY_OPTIONS = [
   {
-    value: 'Public(All Regions)',
+    value: 'All',
     label: 'Public',
     sub: 'All Regions',
   },
   {
-    value: 'Private(This Region Only)',
+    value: 'Club',
     label: 'Private',
     sub: 'This Region Only',
   },
@@ -233,7 +218,7 @@ const AddCircularScreen = ({ route, navigation }) => {
     description: editData?.description || '',
     circularNumber: editData?.circularNumber || '',
     visibility:
-      editData?.visibility || 'Public(All Regions)',
+      normalizeVisibility(editData?.visibility),
   });
 
   const [publishDate, setPublishDate] = useState(
@@ -359,21 +344,18 @@ const AddCircularScreen = ({ route, navigation }) => {
       if (res?.success) {
         const raw = res.data?.attachments || [];
 
-        const mapped = raw.map((a) => ({
+        const token = await AsyncStorage.getItem('authToken');
+        if (!token) throw new Error('Sign in required.');
+        setExistingAttachments(raw.map(a => ({
           ...a,
-          filePath: a.filePath
-            ? toPublicUrl(a.filePath)
-            : circularService.getAttachmentUrl(
-                a.attachmentId
-              ),
-        }));
-
-        setExistingAttachments(mapped);
+          filePath: circularService.getAttachmentUrl(a.attachmentId),
+          headers: { Authorization: 'Bearer ' + token },
+        })));
 
         if (res.data?.visibility) {
           update(
             'visibility',
-            res.data.visibility
+            normalizeVisibility(res.data.visibility)
           );
         }
       }
@@ -676,7 +658,7 @@ const AddCircularScreen = ({ route, navigation }) => {
     setAttachmentPickerVisible(true);
   };
 
-  const openFile = (uri, type) => {
+  const openFile = async (uri, type, attachment) => {
     if (!uri) {
       Alert.alert(
         'Error',
@@ -689,7 +671,20 @@ const AddCircularScreen = ({ route, navigation }) => {
       setFileViewer({
         visible: true,
         uri,
+        headers: attachment?.headers,
       });
+    } else if (attachment) {
+      const name = (attachment.fileName || 'file').replace(/[^A-Za-z0-9._-]/g, '_');
+      const path = FileSystem.cacheDirectory + 'circular-' + Date.now() + '-' + name;
+      try {
+        const result = await FileSystem.downloadAsync(uri, path, { headers: attachment.headers });
+        if (result.status !== 200) throw new Error('Download failed');
+        await Sharing.shareAsync(path);
+      } catch {
+        Alert.alert('Error', 'Cannot open this file.');
+      } finally {
+        await FileSystem.deleteAsync(path, { idempotent: true }).catch(() => {});
+      }
     } else {
       Linking.openURL(uri).catch(() => {
         Alert.alert(
@@ -902,7 +897,7 @@ const AddCircularScreen = ({ route, navigation }) => {
 
       Alert.alert(
         'Error',
-        'Something went wrong.'
+        getSafeErrorMessage(error, 'Could not save the circular. Please try again.')
       );
     } finally {
       setSaving(false);
@@ -1153,7 +1148,7 @@ const AddCircularScreen = ({ route, navigation }) => {
                       }
                     >
                       {opt.value ===
-                      'Public(All Regions)'
+                      'All'
                         ? '🌐'
                         : '🔒'}
                     </Text>
@@ -1192,13 +1187,14 @@ const AddCircularScreen = ({ route, navigation }) => {
                           uri,
                           isImage
                             ? 'image'
-                            : 'file'
+                            : 'file',
+                          a
                         )
                       }
                     >
                       {isImage ? (
                         <Image
-                          source={{ uri }}
+                          source={{ uri, headers: a.headers }}
                           style={
                             styles.thumbImg
                           }
@@ -1412,6 +1408,7 @@ const AddCircularScreen = ({ route, navigation }) => {
             <Image
               source={{
                 uri: fileViewer.uri,
+                headers: fileViewer.headers,
               }}
               style={
                 styles.viewerImage

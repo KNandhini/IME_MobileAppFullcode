@@ -28,7 +28,7 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
         while (await reader.ReadAsync())
         {
             int? rowClubId = null;
-            string rowVisibility = "All";
+            string rowVisibility = "";
             try { var o = reader.GetOrdinal("ClubId");     if (!reader.IsDBNull(o)) rowClubId    = reader.GetInt32(o);  } catch { }
             try { var o = reader.GetOrdinal("Visibility"); if (!reader.IsDBNull(o)) rowVisibility = reader.GetString(o); } catch { }
 
@@ -59,7 +59,7 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
         if (!await reader.ReadAsync()) return null;
 
         int? detailClubId = null;
-        string detailVisibility = "All";
+        string detailVisibility = "";
         try { var o = reader.GetOrdinal("ClubId");     if (!reader.IsDBNull(o)) detailClubId    = reader.GetInt32(o);  } catch { }
         try { var o = reader.GetOrdinal("Visibility"); if (!reader.IsDBNull(o)) detailVisibility = reader.GetString(o); } catch { }
 
@@ -84,7 +84,7 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
     // ── CREATE ────────────────────────────────────────────────
     public async Task<int> CreateCircularAsync(
         string title, string? description, string? circularNumber,
-        DateTime publishDate, int createdBy, int? clubId = null, string visibility = "Public(All Clubs)")
+        DateTime publishDate, int createdBy, int? clubId = null, string visibility = "All")
     {
         var spName = SPNames.SP_CREATECIRCULAR;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
@@ -95,15 +95,15 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
         command.Parameters.AddWithValue("@PublishDate",    publishDate);
         command.Parameters.AddWithValue("@CreatedBy",      createdBy);
         command.Parameters.AddWithValue("@ClubId",         (object?)clubId ?? DBNull.Value);
-        command.Parameters.AddWithValue("@Visibility",     visibility ?? "Public(All Clubs)");
+        command.Parameters.AddWithValue("@Visibility",     visibility);
         var result = await command.ExecuteScalarAsync();
         return Convert.ToInt32(result);
     }
 
     // ── UPDATE ────────────────────────────────────────────────
-    public async Task UpdateCircularAsync(
+    public async Task<bool> UpdateCircularAsync(
         int circularId, string title, string? description,
-        string? circularNumber, DateTime publishDate, int? clubId = null, string? visibility = null )
+        string? circularNumber, DateTime publishDate, int clubId, string visibility)
     {
         var spName = SPNames.SP_UPDATECIRCULAR;
         using var connection = await _dbContext.CreateOpenConnectionAsync();
@@ -114,8 +114,8 @@ public class CircularRepository(DatabaseContext dbContext) : ICircularRepository
         command.Parameters.AddWithValue("@CircularNumber", (object?)circularNumber ?? DBNull.Value);
         command.Parameters.AddWithValue("@PublishDate",    publishDate);     
         command.Parameters.AddWithValue("@Visibility",     (object?)visibility ?? DBNull.Value);
-        command.Parameters.AddWithValue("@ClubId", (object?)clubId ?? DBNull.Value); // ← add this
-        await command.ExecuteNonQueryAsync();
+        command.Parameters.AddWithValue("@ClubId", clubId);
+        return Convert.ToInt32(await command.ExecuteScalarAsync()) == 1;
     }
 
     // ── DELETE ────────────────────────────────────────────────
