@@ -187,6 +187,7 @@ BEGIN
         m.FullName,
         m.ProfilePhotoPath,
         m.ProfilePhoto,
+        m.ClubId,
         m.MembershipStatus,
         m.GraceExpiryDate,
         CASE

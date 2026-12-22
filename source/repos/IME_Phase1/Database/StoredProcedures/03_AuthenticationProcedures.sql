@@ -17,6 +17,7 @@ BEGIN
         r.RoleName,
         m.MemberId,
         m.FullName,
+        m.ClubId,
         m.ProfilePhotoPath,
         u.IsActive
     FROM Users u

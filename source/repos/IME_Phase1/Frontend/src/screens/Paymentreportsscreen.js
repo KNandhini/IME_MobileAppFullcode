@@ -44,7 +44,6 @@ import { AppText as Text } from '../components/IMEText';
 // import to:  import * as FileSystem from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { useAuth } from '../context/AuthContext';
 import { paymentService } from '../services/paymentService';
 import api from '../utils/api'; // used to read the base URL for the raw file download
 // ✅ fixed — was './screenStyles', which never exported PaymentReportsScreenStyles.
@@ -304,10 +303,6 @@ const monthPickerStyles = StyleSheet.create({
 /* ─────────────────────────────── end MonthYearPicker ───────────────────────────────── */
 
 const PaymentReportsScreen = ({ navigation }) => {
-  const { user } = useAuth();
-  // ⚠️ Adjust this to wherever the admin's club id actually lives on the user object.
-  const clubId = user?.clubId;
-
   const now = new Date();
 
   // month is 0-11, year is a 4-digit number — plain values, no Date object
@@ -328,11 +323,6 @@ const PaymentReportsScreen = ({ navigation }) => {
   );
 
   const handleGetPayments = async () => {
-    if (!clubId) {
-      Alert.alert('Missing Club', 'Could not determine your club. Please re-login and try again.');
-      return;
-    }
-
     // Local sanity check with real Date objects (0-11 months are fine here,
     // this never leaves the device).
     const rangeStart = new Date(startYear, startMonth, 1);
@@ -345,10 +335,9 @@ const PaymentReportsScreen = ({ navigation }) => {
     setLoading(true);
     setFetched(false);
     try {
-      // paymentService.getPaymentReport(clubId, startMonth, startYear, endMonth, endYear)
-      // — flat 1-12 month ints, matching the controller's [FromQuery] signature.
+      // The API resolves the admin's club from the authenticated user.
       const res = await paymentService.getPaymentReport(
-        clubId,
+        0,
         toApiMonth(startMonth),
         startYear,
         toApiMonth(endMonth),
@@ -397,7 +386,7 @@ const PaymentReportsScreen = ({ navigation }) => {
       // controller validates the exact same range and 400s otherwise.
       const downloadUrl =
         `${baseUrl}/payment/report/excel` +
-        `?clubId=${encodeURIComponent(clubId)}` +
+        `?clubId=0` +
         `&startMonth=${encodeURIComponent(toApiMonth(startMonth))}` +
         `&startYear=${encodeURIComponent(startYear)}` +
         `&endMonth=${encodeURIComponent(toApiMonth(endMonth))}` +

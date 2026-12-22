@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Globalization;
 using ClosedXML.Excel;
 using IME.Core.DTOs;
 using IME.Core.Interfaces;
@@ -743,16 +744,19 @@ public class PaymentController : BaseApiController
     [HttpGet("report")]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ApiResponse<List<PaymentReportRowDTO>>>> GetPaymentReport(
-    [FromQuery] int clubId,
     [FromQuery] int startMonth,
     [FromQuery] int startYear,
     [FromQuery] int endMonth,
-    [FromQuery] int endYear)
+    [FromQuery] int endYear,
+    [FromQuery] int? clubId = null)
     {
         try
         {
-            if (clubId <= 0)
-                return BadRequest(new ApiResponse<List<PaymentReportRowDTO>> { Success = false, Message = "Invalid ClubId" });
+            var assignedClubId = await GetAdminClubIdAsync();
+            if (assignedClubId is null)
+                return BadRequest(new ApiResponse<List<PaymentReportRowDTO>> { Success = false, Message = "No club is assigned to this admin." });
+            if (clubId is > 0 && clubId != assignedClubId)
+                return Forbid();
 
             if (startMonth < 1 || startMonth > 12 || endMonth < 1 || endMonth > 12)
                 return BadRequest(new ApiResponse<List<PaymentReportRowDTO>> { Success = false, Message = "Month must be between 1 and 12" });
@@ -763,7 +767,7 @@ public class PaymentController : BaseApiController
             if (endDate < startDate)
                 return BadRequest(new ApiResponse<List<PaymentReportRowDTO>> { Success = false, Message = "End date must be on or after start date" });
 
-            var rows = await _paymentRepository.GetPaymentReportByClubAsync(clubId, startDate, endDate);
+            var rows = await _paymentRepository.GetPaymentReportByClubAsync(assignedClubId.Value, startDate, endDate);
             return Ok(new ApiResponse<List<PaymentReportRowDTO>> { Success = true, Data = rows });
         }
         catch (Exception ex)
@@ -777,14 +781,17 @@ public class PaymentController : BaseApiController
     [HttpGet("report/excel")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DownloadPaymentReportExcel(
-     [FromQuery] int clubId,
      [FromQuery] int startMonth,
      [FromQuery] int startYear,
      [FromQuery] int endMonth,
-     [FromQuery] int endYear)
+     [FromQuery] int endYear,
+     [FromQuery] int? clubId = null)
     {
-        if (clubId <= 0)
-            return BadRequest("Invalid ClubId");
+        var assignedClubId = await GetAdminClubIdAsync();
+        if (assignedClubId is null)
+            return BadRequest("No club is assigned to this admin.");
+        if (clubId is > 0 && clubId != assignedClubId)
+            return Forbid();
 
         if (startMonth < 1 || startMonth > 12 || endMonth < 1 || endMonth > 12)
             return BadRequest("Month must be between 1 and 12");
@@ -797,7 +804,7 @@ public class PaymentController : BaseApiController
 
         try
         {
-            var rows = await _paymentRepository.GetPaymentReportByClubAsync(clubId, startDate, endDate);
+            var rows = await _paymentRepository.GetPaymentReportByClubAsync(assignedClubId.Value, startDate, endDate);
             var clubName = rows.FirstOrDefault()?.ClubName ?? "Unknown Club";
 
             using var workbook = new XLWorkbook();
@@ -869,6 +876,24 @@ public class PaymentController : BaseApiController
             LogException(ex);
             return StatusCode(500, new ApiResponse<object> { Success = false, Message = GenericErrorMessage });
         }
+    }
+
+    private async Task<int?> GetAdminClubIdAsync()
+    {
+        if (!TryGetUserId(out var userId))
+            return null;
+
+        var dbContext = HttpContext.RequestServices.GetRequiredService<IME.Infrastructure.Data.DatabaseContext>();
+        using var connection = await dbContext.CreateOpenConnectionAsync();
+        using var command = dbContext.CreateCommand(
+            "SELECT ClubId FROM dbo.tbl_Members WHERE UserId = @UserId",
+            connection);
+        command.Parameters.AddWithValue("@UserId", userId);
+
+        var result = await command.ExecuteScalarAsync();
+        return result is null || result == DBNull.Value
+            ? null
+            : Convert.ToInt32(result, CultureInfo.InvariantCulture);
     }
 
 

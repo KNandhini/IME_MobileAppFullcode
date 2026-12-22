@@ -62,7 +62,8 @@ BEGIN
         m.MemberId,
         m.FullName,
         m.ProfilePhotoPath,
-        m.ProfilePhoto
+        m.ProfilePhoto,
+        m.ClubId
     FROM tbl_Users u
     LEFT JOIN tbl_Roles r ON r.RoleId = u.RoleId
     LEFT JOIN tbl_Members m ON m.UserId = u.UserId

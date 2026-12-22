@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.SqlClient;
+using System.Globalization;
 using IME.Core.Interfaces;
 using IME.Core.Models;
 using IME.Infrastructure.Data;
@@ -62,8 +63,11 @@ public class AuthRepository : IAuthRepository
                 profilePhotoBase64 = "data:image/jpeg;base64," + Convert.ToBase64String(photoBytes);
             }
 
-            string? authClubId = null;
-            try { var o = reader.GetOrdinal("ClubId"); if (!reader.IsDBNull(o)) authClubId = reader.GetString(o); } catch { }
+            var clubIdOrdinal = Enumerable.Range(0, reader.FieldCount)
+                .FirstOrDefault(ordinal => string.Equals(reader.GetName(ordinal), "ClubId", StringComparison.OrdinalIgnoreCase), -1);
+            var authClubId = clubIdOrdinal >= 0 && !reader.IsDBNull(clubIdOrdinal)
+                ? Convert.ToString(reader.GetValue(clubIdOrdinal), CultureInfo.InvariantCulture)
+                : null;
             var occupationOrdinal = Enumerable.Range(0, reader.FieldCount)
                 .FirstOrDefault(ordinal => string.Equals(reader.GetName(ordinal), "Occupation", StringComparison.OrdinalIgnoreCase), -1);
 
