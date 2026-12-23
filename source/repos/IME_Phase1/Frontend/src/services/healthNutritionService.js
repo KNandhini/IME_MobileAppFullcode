@@ -2,26 +2,40 @@ import api, { BASE_URL } from '../utils/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetch } from 'expo/fetch';
 import { File as ExpoFile } from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
+import { Platform } from 'react-native';
 
 // expo/fetch rejects the old React Native file part { uri, name, type }
 // ("Unsupported FormDataPart implementation"). The screens still build their
 // FormData that way, so convert it here: every { uri } part becomes a real
 // ExpoFile, text fields are copied across unchanged. No screen changes needed.
-const toExpoFormData = (formData) => {
+const toExpoFormData = async (formData, temporaryFiles) => {
   const converted = new FormData();
   const parts = formData?._parts || [];
 
-  parts.forEach(([key, value]) => {
+  for (const [key, value] of parts) {
     if (value && typeof value === 'object' && typeof value.uri === 'string') {
-      const file = new ExpoFile(value.uri);
       const fileName = typeof value.name === 'string' && value.name.trim()
         ? value.name
-        : file.name;
-      converted.append(key, file, fileName);
+        : value.uri.split(/[\\/]/).pop() || 'attachment';
+      let uri = value.uri;
+
+      if (Platform.OS === 'android') {
+        if (!FileSystem.cacheDirectory) {
+          throw new Error('App cache directory is unavailable.');
+        }
+
+        const safeFileName = fileName.replace(/[^A-Za-z0-9._-]/g, '_') || 'attachment';
+        uri = `${FileSystem.cacheDirectory}healthnutrition-upload-${Date.now()}-${Math.random().toString(36).slice(2)}-${safeFileName}`;
+        temporaryFiles.push(uri);
+        await FileSystem.copyAsync({ from: value.uri, to: uri });
+      }
+
+      converted.append(key, new ExpoFile(uri), fileName);
     } else {
       converted.append(key, value);
     }
-  });
+  }
 
   return converted;
 };
@@ -29,12 +43,13 @@ const toExpoFormData = (formData) => {
 const multipartRequest = async (method, url, formData) => {
   const token = await AsyncStorage.getItem('authToken');
   const fullUrl = `${BASE_URL}/api${url}`;
+  const temporaryFiles = [];
 
   try {
     const res = await fetch(fullUrl, {
       method,
       headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: toExpoFormData(formData),
+      body: await toExpoFormData(formData, temporaryFiles),
     });
 
     if (!res.ok) {
@@ -46,6 +61,14 @@ const multipartRequest = async (method, url, formData) => {
   } catch (error) {
     console.log(`[healthNutrition ${method}] ERROR:`, fullUrl, error?.message);
     throw error;
+  } finally {
+    await Promise.all(temporaryFiles.map(async (uri) => {
+      try {
+        await FileSystem.deleteAsync(uri, { idempotent: true });
+      } catch (cleanupError) {
+        console.warn('Unable to remove temporary upload copy:', cleanupError);
+      }
+    }));
   }
 };
 

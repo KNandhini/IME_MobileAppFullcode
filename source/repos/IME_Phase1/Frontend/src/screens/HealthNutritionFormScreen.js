@@ -120,7 +120,7 @@ const HealthNutritionFormScreen = ({ route, navigation }) => {
               'text/plain',
               'text/csv',
             ],
-            copyToCacheDirectory: true,
+            copyToCacheDirectory: false,
             multiple: false,
           });
           if (!result.canceled && result.assets?.length > 0) {
@@ -136,7 +136,7 @@ const HealthNutritionFormScreen = ({ route, navigation }) => {
         onPress: async () => {
           const result = await DocumentPicker.getDocumentAsync({
             type: 'audio/*',
-            copyToCacheDirectory: true,
+            copyToCacheDirectory: false,
             multiple: false,
           });
           if (!result.canceled && result.assets?.length > 0) {
@@ -196,7 +196,7 @@ const HealthNutritionFormScreen = ({ route, navigation }) => {
         onPress: async () => {
           const result = await DocumentPicker.getDocumentAsync({
             type: '*/*',
-            copyToCacheDirectory: true,
+            copyToCacheDirectory: false,
             multiple: false,
           });
           if (!result.canceled && result.assets?.length > 0) {
