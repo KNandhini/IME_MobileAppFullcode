@@ -13,7 +13,11 @@ const toExpoFormData = (formData) => {
 
   parts.forEach(([key, value]) => {
     if (value && typeof value === 'object' && typeof value.uri === 'string') {
-      converted.append(key, new ExpoFile(value.uri));
+      const file = new ExpoFile(value.uri);
+      const fileName = typeof value.name === 'string' && value.name.trim()
+        ? value.name
+        : file.name;
+      converted.append(key, file, fileName);
     } else {
       converted.append(key, value);
     }
