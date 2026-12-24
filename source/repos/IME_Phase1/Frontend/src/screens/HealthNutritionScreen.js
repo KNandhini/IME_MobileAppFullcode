@@ -111,6 +111,7 @@ const HealthNutritionScreen = ({ navigation }) => {
         onPress: async () => {
           try {
             await healthNutritionService.delete(item.id);
+            Alert.alert('Success', 'Podcast deleted successfully.');
             loadEpisodes();
           } catch (e) {
             Alert.alert('Error', 'Failed to delete. Please try again.');
