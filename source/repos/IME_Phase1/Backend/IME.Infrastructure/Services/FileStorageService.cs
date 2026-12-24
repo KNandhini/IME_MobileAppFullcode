@@ -6,7 +6,7 @@ public class FileStorageService
 
     public FileStorageService(string uploadBasePath)
     {
-        _uploadBasePath = uploadBasePath;
+        _uploadBasePath = Path.GetFullPath(uploadBasePath);
     }
 
     public async Task<string> SaveFileAsync(Stream fileStream, string moduleName, int recordId, string fileName)

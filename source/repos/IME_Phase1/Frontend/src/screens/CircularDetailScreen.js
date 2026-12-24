@@ -164,26 +164,38 @@ const CircularDetailScreen = ({ route, navigation }) => {
     setDownloadingId(attachmentId);
     const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
     const tempUri = FileSystem.cacheDirectory + 'circular-' + attachmentId + '-' + safeName;
+    let failureMessage = 'Could not download the attachment. Check your connection and try again.';
+    let failureStage = 'download';
     try {
       const token = await AsyncStorage.getItem('authToken');
-      if (!token) throw new Error('Please sign in again.');
+      if (!token) {
+        failureMessage = 'Please sign in again.';
+        throw new Error(failureMessage);
+      }
       const downloadResult = await FileSystem.downloadAsync(source.uri, tempUri, {
         headers: { Authorization: 'Bearer ' + token },
       });
       if (downloadResult.status !== 200) {
-        throw new Error(downloadResult.status === 404
-          ? 'The attachment was not found on the server.'
-          : 'Download failed (HTTP ' + downloadResult.status + ').');
+        failureMessage = downloadResult.status === 401
+          ? 'Please sign in again.'
+          : downloadResult.status === 403
+            ? 'You do not have permission to download this attachment.'
+            : downloadResult.status === 404
+              ? 'The attachment was not found on the server.'
+              : getSafeErrorMessage(downloadResult.status, 'The server could not provide the attachment.');
+        throw new Error(`Download failed (HTTP ${downloadResult.status}).`);
       }
 
       const mimeType = getMimeType(fileName);
 
       if (Platform.OS === 'android') {
+        failureStage = 'save';
+        failureMessage = 'The attachment downloaded, but could not be saved to that folder. Choose another folder and try again.';
         const perm = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
         if (!perm.granted) {
           Alert.alert(
             'Permission needed',
-            'Storage permission is required to save the file. Please try again and allow access.'
+            'Choose a folder where the attachment can be saved.'
           );
           return;
         }
@@ -194,7 +206,7 @@ const CircularDetailScreen = ({ route, navigation }) => {
 
         const destUri = await FileSystem.StorageAccessFramework.createFileAsync(
           perm.directoryUri,
-          fileName.replace(/\.[^/.]+$/, ''),
+          fileName,
           mimeType
         );
         await FileSystem.writeAsStringAsync(destUri, fileContent, {
@@ -203,6 +215,8 @@ const CircularDetailScreen = ({ route, navigation }) => {
 
         Alert.alert('Saved', `"${fileName}" was saved to the folder you selected.`);
       } else {
+        failureStage = 'share';
+        failureMessage = 'The attachment downloaded, but could not be opened for sharing.';
         const canShare = await Sharing.isAvailableAsync();
         if (!canShare) {
           Alert.alert('Save unavailable', 'Sharing is unavailable on this device.');
@@ -214,8 +228,8 @@ const CircularDetailScreen = ({ route, navigation }) => {
         });
       }
     } catch (err) {
-      logError('Attachment download error:', err);
-      Alert.alert('Download Failed', getSafeErrorMessage(err, 'Could not download the attachment.'));
+      logError(`Circular attachment ${failureStage} error:`, err);
+      Alert.alert('Download Failed', failureMessage);
     } finally {
       await FileSystem.deleteAsync(tempUri, { idempotent: true }).catch(() => {});
       setDownloadingId(null);
